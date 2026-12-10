@@ -20,6 +20,8 @@ import { activateWindow, describeWindow, findWindows, listWindows } from './wind
 import { registerWorkbenchTools } from './mcp-workbench'
 import { registerMemoryTools } from './mcp-memory'
 import { registerScheduleTools } from './mcp-schedule'
+import { registerBoardTools } from './mcp-board'
+import type { BoardToolsOptions } from './mcp-board'
 import { registerTodoTools } from './mcp-todos'
 import { registerWeatherTools } from './mcp-weather'
 import type { WeatherToolsOptions } from './mcp-weather'
@@ -102,6 +104,8 @@ export interface DesktopServerOptions {
   todos?: TodoToolsOptions
   /** A previsão do tempo (Fase 108): weather. */
   weather?: WeatherToolsOptions
+  /** O quadro de tarefas (Fase 113): board_list, board_add, board_start e board_status. */
+  board?: BoardToolsOptions
 }
 
 export interface DesktopServer {
@@ -325,6 +329,7 @@ function buildMcpServer(options: DesktopServerOptions, conversation?: string): M
   if (options.schedule) registerScheduleTools(server, options.schedule)
   if (options.todos) registerTodoTools(server, options.todos)
   if (options.weather) registerWeatherTools(server, options.weather)
+  if (options.board) registerBoardTools(server, options.board)
   if (options.skills) registerSkillTools(server, options.skills.configDir)
 
   const screenshot = options.screenshot

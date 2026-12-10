@@ -12,11 +12,12 @@ import { mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'fs
 import { join } from 'path'
 import type { ChatTabs } from './chat-tabs'
 import type { Conversation } from './conversation'
+import { lastReply } from './delivery'
 import { tilde } from './folders'
 import { DATA_DIR, expandHome } from './paths'
-import type { Worktrees } from './worktrees'
+import type { WorktreeChange, Worktrees } from './worktrees'
 import { IPC } from '../shared/ipc'
-import type { BoardCard, BoardColumn, BoardResult } from '../shared/ipc'
+import type { BoardCard, BoardColumn, BoardResult, PermissionMode } from '../shared/ipc'
 import { t } from '../shared/i18n'
 
 export const BOARD_FILE = join(DATA_DIR, 'quadro.json')
@@ -32,8 +33,8 @@ const COLUMNS: BoardColumn[] = ['todo', 'running', 'review', 'done']
 export interface BoardHost {
   tabs: ChatTabs
   worktrees: Worktrees | null
-  /** Uma conversa nova numa pasta (uma aba). */
-  open(folder: string): Conversation
+  /** Uma conversa nova numa pasta (uma aba); sem `mode`, no modo de sempre das conversas novas. */
+  open(folder: string, mode?: PermissionMode): Conversation
   show(): void
 }
 
@@ -59,8 +60,21 @@ export function readBoard(file = BOARD_FILE): BoardCard[] {
   }
 }
 
+/** Como um cartão está (Fase 113): a coluna, o que mudou na cópia e a última resposta. */
+export interface CardStatus {
+  card: BoardCard
+  /** O que mudou na cópia; null sem cópia (ou sem dar para ler). */
+  changes: WorktreeChange[] | null
+  /** A última resposta da conversa ('' com a aba fechada ou antes de responder). */
+  reply: string
+  /** A conversa está respondendo agora. */
+  busy: boolean
+}
+
 export class Board {
   private cards: BoardCard[]
+  /** Quem quer saber quando um cartão cai em Revisar (as tarefas agendadas, Fase 114). */
+  private readonly reviewed: ((card: BoardCard) => void)[] = []
   /** Os cartões rodando que já viram o Claude trabalhar (o fim da resposta vale depois disso). */
   private readonly sawBusy = new Set<string>()
   private readonly startedAt = new Map<string, number>()
@@ -132,7 +146,10 @@ export class Board {
     return { ok: true, message: '' }
   }
 
-  /** Começa o cartão: uma conversa numa cópia do projeto (ou na pasta, sem o Git), com o pedido. */
+  /**
+   * Começa o cartão: uma conversa numa cópia do projeto (ou na pasta, sem o Git), com o pedido.
+   * Os cartões das tarefas agendadas (Fase 114) rodam no modo Pedir, como toda tarefa.
+   */
   async start(id: string): Promise<BoardResult> {
     const card = this.byId(id)
     if (!card || card.column === 'running') return { ok: false, message: t('pedido inválido') }
@@ -152,7 +169,7 @@ export class Board {
         })
       }
     }
-    const conversation = this.host.open(folder)
+    const conversation = this.host.open(folder, card.by === 'task' ? 'default' : undefined)
     card.conversation = conversation.id
     card.column = 'running'
     this.sawBusy.delete(card.id)
@@ -163,6 +180,35 @@ export class Board {
     this.save()
     this.watch()
     return { ok: true, message: '' }
+  }
+
+  /** Como o cartão está, para o Claude acompanhar o que começou (Fase 113). */
+  async status(id: string): Promise<CardStatus | null> {
+    const card = this.byId(id)
+    if (!card) return null
+    const conversation = card.conversation
+      ? this.host.tabs.conversationById(card.conversation)
+      : undefined
+    const worktree = card.copy ? this.host.worktrees?.byDir(card.copy) : null
+    let changes: WorktreeChange[] | null = null
+    if (worktree && this.host.worktrees) {
+      try {
+        changes = await this.host.worktrees.changes(worktree)
+      } catch {
+        changes = null
+      }
+    }
+    return {
+      card: { ...card },
+      changes,
+      reply: conversation ? lastReply(conversation.history.events()) : '',
+      busy: !!conversation?.busy
+    }
+  }
+
+  /** Avisa quando um cartão cai em Revisar (a resposta acabou). */
+  onReview(listener: (card: BoardCard) => void): void {
+    this.reviewed.push(listener)
   }
 
   /** Mostra a conversa do cartão, se a aba ainda está aberta. */
@@ -230,7 +276,7 @@ export class Board {
 
   /** Confere os cartões rodando: a resposta acabou (ou a aba fechou) vai para Revisar. */
   tick(now = Date.now()): void {
-    let moved = false
+    const moved: BoardCard[] = []
     for (const card of this.cards) {
       if (card.column !== 'running') continue
       const conversation = card.conversation
@@ -248,10 +294,11 @@ export class Board {
       if (!conversation || this.sawBusy.has(card.id) || ended || waited) {
         card.column = 'review'
         this.sawBusy.delete(card.id)
-        moved = true
+        moved.push(card)
       }
     }
-    if (moved) this.save()
+    if (moved.length) this.save()
+    for (const card of moved) for (const listener of this.reviewed) listener({ ...card })
     if (!this.cards.some((card) => card.column === 'running')) this.unwatch()
   }
 
@@ -294,6 +341,10 @@ export class Board {
   }
 }
 
+/** O quadro do painel, para o servidor MCP (Fase 113) e as tarefas (Fase 114); null antes de abrir. */
+let current: Board | null = null
+export const activeBoard = (): Board | null => current
+
 /** O IPC do quadro: só o painel pede. */
 export function setupBoard(
   fromChat: (event: IpcMainEvent | IpcMainInvokeEvent) => boolean,
@@ -301,6 +352,7 @@ export function setupBoard(
   page: () => WebContents | null
 ): Board {
   const board = new Board(host, (cards) => page()?.send(IPC.boardChanged, cards))
+  current = board
   const id = (value: unknown): string | null => (typeof value === 'string' ? value : null)
   const invalid: BoardResult = { ok: false, message: t('pedido inválido') }
   ipcMain.handle(IPC.boardList, (event) => (fromChat(event) ? board.list() : []))

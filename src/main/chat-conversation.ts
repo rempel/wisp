@@ -62,6 +62,11 @@ export const APPEND_SYSTEM_PROMPT =
   ) +
   t('o que o usuário deve acompanhar ou que continua rodando, use terminal_run e terminal_read. ') +
   t('Para clima e previsão do tempo, use a ferramenta weather (não o WebSearch nem o WebFetch). ') +
+  t('Quando o usuário pedir para quebrar uma tarefa grande em partes que rodam à parte, ponha ') +
+  t(
+    'cada uma no quadro com board_add (um pedido que se entenda sozinho), comece com board_start '
+  ) +
+  t('e acompanhe com board_status; juntar e descartar são com o usuário. ') +
   t('Para avisar depois só se algo acontecer ("me avisa se for chover"), agende uma tarefa cujo ') +
   t('prompt responda só NADA quando não houver o que avisar: aí nada é entregue.')
 

@@ -3688,5 +3688,19 @@ export const EN: Record<string, string> = {
   'Das issues': 'From issues',
   'pelo Claude': 'by Claude',
   'por uma tarefa': 'by a task',
-  'de uma issue': 'from an issue'
+  'de uma issue': 'from an issue',
+  'Quando o usuário pedir para quebrar uma tarefa grande em partes que rodam à parte, ponha ':
+    'When the user asks to break a big task into parts that run separately, put ',
+  'cada uma no quadro com board_add (um pedido que se entenda sozinho), comece com board_start ':
+    'each one on the board with board_add (a request that stands on its own), start it with board_start ',
+  'e acompanhe com board_status; juntar e descartar são com o usuário. ':
+    'and follow it with board_status; joining and discarding are up to the user. ',
+  'Lendo o quadro…': 'Reading the board…',
+  'Esse cartão não está no quadro ({id}).': "That card isn't on the board ({id}).",
+  'Roda sozinho numa cópia do Git do projeto, numa aba nova, no modo de sempre das conversas novas. Quando acabar, o cartão vai para Revisar, e juntar ou descartar é com você.':
+    'It runs on its own in a Git copy of the project, in a new tab, in the usual mode for new conversations. When it finishes, the card goes to Review, and joining or discarding is up to you.',
+  'Começar um cartão do quadro': 'Start a board card',
+  'olhando o quadro…': 'looking at the board…',
+  'pondo um cartão no quadro…': 'putting a card on the board…',
+  'começando um cartão…': 'starting a card…'
 }

@@ -59,6 +59,11 @@ export const SAFE_TOOLS = [
   'mcp__desktop__todo_done',
   // Fase 108: a previsão do tempo é só leitura (a Open-Meteo, sem conta).
   'mcp__desktop__weather',
+  // Fase 113: ver o quadro e pôr um cartão em A fazer só mexem no quadro do Wisp, à vista
+  // (começar um cartão pede o card).
+  'mcp__desktop__board_list',
+  'mcp__desktop__board_add',
+  'mcp__desktop__board_status',
   // Fase 57: abrir, ver e ler a página do navegador da bancada (só desta máquina, à sua vista)
   // e ler o terminal do próprio Claude. Clicar, preencher e rodar passam pelo card.
   'mcp__desktop__preview_open',
@@ -72,14 +77,16 @@ export const SAFE_TOOLS = [
 
 /**
  * As ferramentas que sempre pedem o card, em qualquer modo (a regra "ask" vale até no
- * Automático): agendar e cancelar uma tarefa (Fase 83), que agem no futuro sem ninguém olhando, e
- * propor uma skill (Fase 86).
+ * Automático): agendar e cancelar uma tarefa (Fase 83), que agem no futuro sem ninguém olhando,
+ * propor uma skill (Fase 86) e começar um cartão do quadro (Fase 113).
  */
 export const ALWAYS_ASK = [
   'mcp__desktop__schedule_task',
   'mcp__desktop__cancel_task',
   // Fase 86: criar ou mudar uma skill mexe na sua configuração do Claude Code.
-  'mcp__desktop__propose_skill'
+  'mcp__desktop__propose_skill',
+  // Fase 113: é outro Claude rodando sozinho, com a sua cota.
+  'mcp__desktop__board_start'
 ]
 
 /** As regras "ask" das configurações do Claude Code: os arquivos de segredos e o ALWAYS_ASK. */
