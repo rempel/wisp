@@ -20,6 +20,7 @@ import type { MemoryScope } from './mcp-memory'
 import { memoryAccess, personalMemory } from './personal-memory'
 import { DATA_DIR, runtimeDir } from './paths'
 import { thumbnailOfBase64 } from './screenshot'
+import { copyPrompt } from './worktrees'
 import { readSecret } from './secrets'
 import type { AttachmentPreview, OutgoingAttachment, PermissionMode, Provider } from '../shared/ipc'
 import { t } from '../shared/i18n'
@@ -120,8 +121,8 @@ export function memoryScopeOf(conversation: Conversation): MemoryScope {
 }
 
 /**
- * A persona, a personalidade (Fase 82), a memória pessoal e, na Wisp, o diário: lidos de novo a
- * cada processo do Claude Code que sobe.
+ * A persona, a personalidade (Fase 82), a memória pessoal, na Wisp o diário e, numa cópia do Git,
+ * de onde ela é e como prepará-la (Fase 109): lidos de novo a cada processo do Claude Code.
  */
 export function personaOf(conversation: Conversation, memory = personalMemory()): string {
   const access = memoryScopeOf(conversation).access
@@ -129,7 +130,8 @@ export function personaOf(conversation: Conversation, memory = personalMemory())
     APPEND_SYSTEM_PROMPT,
     memory.personality(),
     memory.prompt(access),
-    conversation.history.main && access === 'full' ? memory.dayContext() : ''
+    conversation.history.main && access === 'full' ? memory.dayContext() : '',
+    copyPrompt(conversation.folder)
   ]
     .filter(Boolean)
     .join('\n\n')

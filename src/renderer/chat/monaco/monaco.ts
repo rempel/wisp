@@ -141,14 +141,17 @@ function separators(editor: monaco.editor.ICodeEditor, after: number[]): void {
 
 /**
  * O diff de uma edição: em linha (o padrão, que cabe no card) ou lado a lado; a altura acompanha
- * o conteúdo até MAX_DIFF_HEIGHT. `resize` recebe a altura para o contêiner.
+ * o conteúdo até MAX_DIFF_HEIGHT. `resize` recebe a altura para o contêiner. Com `onLine` (as
+ * notas da Fase 110), um clique no número de uma linha do lado novo a devolve: o número no arquivo
+ * e o texto dela.
  */
 export function createDiff(
   container: HTMLElement,
   sides: DiffSides,
   path: string,
   sideBySide: boolean,
-  resize: (height: number) => void
+  resize: (height: number) => void,
+  onLine?: (line: number, code: string) => void
 ): DiffHandle {
   const language = languageOf(path)
   const original = monaco.editor.createModel(sides.original, language, modelUri('antes', path))
@@ -193,6 +196,21 @@ export function createDiff(
     editor.getModifiedEditor().onDidContentSizeChange(fit),
     editor.getOriginalEditor().onDidContentSizeChange(fit)
   ]
+  if (onLine) {
+    const gutter = [
+      monaco.editor.MouseTargetType.GUTTER_LINE_NUMBERS,
+      monaco.editor.MouseTargetType.GUTTER_LINE_DECORATIONS
+    ]
+    listeners.push(
+      editor.getModifiedEditor().onMouseDown((event) => {
+        const line = event.target.position?.lineNumber
+        if (!line || !gutter.includes(event.target.type)) return
+        // Só as linhas com o número no arquivo (as de fora dos trechos não vieram).
+        const inFile = sides.modifiedLines[line - 1]
+        if (inFile) onLine(inFile, modified.getLineContent(line))
+      })
+    )
+  }
   fit()
   return {
     setSideBySide: (value) => editor.updateOptions({ renderSideBySide: value }),

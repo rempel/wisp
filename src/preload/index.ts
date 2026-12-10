@@ -157,7 +157,8 @@ const api: WispApi = {
       ipcRenderer.invoke(IPC.tabsReviewPr, conversation, reference),
     worktreeStatus: (conversation) => ipcRenderer.invoke(IPC.worktreeStatus, conversation),
     worktreeJoin: (conversation) => ipcRenderer.invoke(IPC.worktreeJoin, conversation),
-    worktreeDiscard: (conversation) => ipcRenderer.invoke(IPC.worktreeDiscard, conversation)
+    worktreeDiscard: (conversation) => ipcRenderer.invoke(IPC.worktreeDiscard, conversation),
+    worktreePr: (conversation) => ipcRenderer.invoke(IPC.worktreePr, conversation)
   },
   voice: {
     toggle: () => ipcRenderer.send(IPC.voiceToggle),

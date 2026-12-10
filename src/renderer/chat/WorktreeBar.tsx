@@ -6,8 +6,9 @@ import { t } from '../../shared/i18n'
 
 /**
  * A barra de uma conversa numa cópia do Git (Fase 43): de qual projeto, o ramo, o que mudou nela,
- * e Juntar (na pasta original, sem commit) ou Descartar (a cópia e o ramo saem; pede uma
- * confirmação). Fora de uma cópia, nada. Relê depois de cada resposta (`busy` volta a false).
+ * e Juntar (na pasta original, sem commit), Commit e PR (o pedido pronto na caixa, Fase 111) ou
+ * Descartar (a cópia e o ramo saem; pede uma confirmação). Fora de uma cópia, nada. Relê depois de
+ * cada resposta (`busy` volta a false).
  */
 export function WorktreeBar({
   conversation,
@@ -43,14 +44,16 @@ export function WorktreeBar({
   const added = status.changes.reduce((sum, change) => sum + change.added, 0)
   const removed = status.changes.reduce((sum, change) => sum + change.removed, 0)
 
-  const run = async (action: 'join' | 'discard'): Promise<void> => {
+  const run = async (action: 'join' | 'discard' | 'pr'): Promise<void> => {
     setWorking(true)
     setMessage(null)
     try {
       const result =
         action === 'join'
           ? await window.wisp.tabs.worktreeJoin(conversation)
-          : await window.wisp.tabs.worktreeDiscard(conversation)
+          : action === 'pr'
+            ? await window.wisp.tabs.worktreePr(conversation)
+            : await window.wisp.tabs.worktreeDiscard(conversation)
       setMessage({ ok: result.ok, text: result.message })
       setConfirm(false)
     } finally {
@@ -83,6 +86,17 @@ export function WorktreeBar({
           onClick={() => void run('join')}
         >
           {t('Juntar na pasta original')}
+        </button>
+        <button
+          type="button"
+          className="settings-button"
+          disabled={working || busy || !status.changes.length}
+          title={t(
+            'Põe na caixa o pedido de commit, push e PR deste ramo; cada comando passa pelo card'
+          )}
+          onClick={() => void run('pr')}
+        >
+          {t('Commit e PR')}
         </button>
         {confirm ? (
           <button

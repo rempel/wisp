@@ -417,6 +417,8 @@ export const IPC = {
   worktreeJoin: 'worktree:join',
   /** chat → main (invoke): descarta a cópia da conversa (e fecha a aba). Devolve WorktreeResult. */
   worktreeDiscard: 'worktree:discard',
+  /** chat → main (invoke): o pedido de Commit e PR de uma cópia na caixa (Fase 111). Devolve WorktreeResult. */
+  worktreePr: 'worktree:pr',
   /** chat → main (invoke): as skills instaladas. Devolve SkillInfo[]. */
   skillsList: 'skills:list',
   /** chat → main (invoke): escolher uma pasta com uma skill. Devolve SkillPreview, { error } ou null. */
@@ -770,6 +772,8 @@ export interface WispApi {
     worktreeStatus(conversation: string): Promise<WorktreeStatus | null>
     worktreeJoin(conversation: string): Promise<WorktreeResult>
     worktreeDiscard(conversation: string): Promise<WorktreeResult>
+    /** O pedido pronto de Commit e PR da cópia, na caixa da conversa (Fase 111). */
+    worktreePr(conversation: string): Promise<WorktreeResult>
   }
   /** As skills do Claude Code: listar, instalar de uma pasta e remover. */
   skills: {

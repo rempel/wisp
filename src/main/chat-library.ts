@@ -163,7 +163,7 @@ export function registerLibrary(ctx: LibraryContext): SearchIndex {
     return removed
   })
   // As cópias do Git (Fase 43): as guardadas, sem aba, entram na lista para reabrir.
-  const copies = setupWorktrees({ fromChat, tabs })
+  const copies = setupWorktrees({ fromChat, tabs, toPage, show: ctx.show })
   // O quadro de tarefas (Fase 51): cada cartão numa cópia, com o pedido.
   setupBoard(
     fromChat,

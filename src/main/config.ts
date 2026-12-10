@@ -19,7 +19,13 @@ import { AVATARS, DEFAULT_AVATAR } from '../shared/avatars'
 import { DANCES } from '../shared/emotions'
 import type { Dance } from '../shared/emotions'
 import type { AvatarName } from '../shared/avatars'
-import { MAX_PROJECTS, PROJECT_COLORS } from '../shared/projects'
+import {
+  MAX_COPY_PATTERNS,
+  MAX_PROJECTS,
+  PROJECT_COLORS,
+  validCopyPattern,
+  validSetup
+} from '../shared/projects'
 import type { Project } from '../shared/projects'
 import { t } from '../shared/i18n'
 import { LANGUAGE_SETTINGS } from '../shared/i18n'
@@ -580,7 +586,9 @@ const FIELDS: { [K in keyof WispConfig]: z.ZodType<WispConfig[K]> } = {
         folder: z.string().min(1).max(1024),
         name: z.string().trim().min(1).max(60),
         color: z.enum(PROJECT_COLORS),
-        mode: z.enum(['default', 'acceptEdits', 'plan', 'auto']).nullable()
+        mode: z.enum(['default', 'acceptEdits', 'plan', 'auto']).nullable(),
+        copyFiles: z.array(z.string().refine(validCopyPattern)).max(MAX_COPY_PATTERNS).optional(),
+        setup: z.string().trim().refine(validSetup).optional()
       })
     )
     .max(MAX_PROJECTS)
@@ -756,7 +764,9 @@ const EXPECTED: Partial<Record<keyof WispConfig, string>> = {
   calendarFiles: t('Um arquivo .ics ou uma pasta por linha (até 20).'),
   calendarLinks: t('Até 10 agendas por endereço, cada uma com um id e um nome.'),
   calendarAlertMinutes: t('Um número inteiro de minutos, de 0 a 240 (0 não avisa).'),
-  projects: t('Cada projeto tem uma pasta (sem repetir), um nome, uma cor e um modo.'),
+  projects: t(
+    'Cada projeto tem uma pasta (sem repetir), um nome, uma cor e um modo; os arquivos para a cópia são caminhos relativos (com * só no nome), e o preparo, uma linha.'
+  ),
   prompts: t(
     'Cada prompt precisa de um nome (letras minúsculas, números e hífens, sem repetir nem usar compact ou clear) e de um texto (até 4.000 caracteres).'
   ),

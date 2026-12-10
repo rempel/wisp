@@ -342,7 +342,7 @@ export function Workbench({
       ) : state.tab === 'plan' ? (
         <PlanTab items={items} />
       ) : state.tab === 'changes' ? (
-        <ChangesTab conversation={conversation} busy={busy} />
+        <ChangesTab conversation={conversation} busy={busy} onCompose={onCompose} />
       ) : (
         <TerminalTab terminals={state.terminals} folder={folder} onCompose={onCompose} />
       )}

@@ -28,6 +28,8 @@ export interface PullRequest {
   ci: CiState
   /** De onde é (sem o campo: o GitHub; Fase 52: um merge request do GitLab). */
   host?: 'gitlab'
+  /** O ramo do PR (Fase 111): o de uma cópia do Wisp leva o CI vermelho de volta à conversa dela. */
+  branch?: string
   /** A decisão das revisões: aprovado, pedem mudanças, esperando revisão (ou nenhuma regra). */
   decision: 'APPROVED' | 'CHANGES_REQUESTED' | 'REVIEW_REQUIRED' | null
   /** A revisão mais nova de cada pessoa. */
@@ -61,7 +63,7 @@ export const QUERY = `query {
     login
     pullRequests(first: 30, states: OPEN, orderBy: {field: UPDATED_AT, direction: DESC}) {
       nodes {
-        number title url isDraft reviewDecision
+        number title url isDraft reviewDecision headRefName
         repository { nameWithOwner }
         commits(last: 1) { nodes { commit { oid statusCheckRollup { state } } } }
         latestReviews(first: 20) { nodes { author { login } state submittedAt } }
@@ -123,7 +125,9 @@ export function parseSnapshot(raw: unknown, at = Date.now()): GithubSnapshot | n
     if (!url || typeof number !== 'number') continue
     const commit = obj(obj(list(obj(pr.commits).nodes)[0]).commit)
     const decision = pr.reviewDecision
+    const branch = str(pr.headRefName, 250)
     mine.push({
+      ...(branch ? { branch } : {}),
       repo: str(obj(pr.repository).nameWithOwner, 200),
       number,
       title: str(pr.title),
@@ -267,6 +271,16 @@ export function investigatePrompt(alert: GithubAlert): string | null {
     )
   }
   return null
+}
+
+/**
+ * O pedido de investigar levado à conversa da cópia de onde o PR saiu (Fase 111): o mesmo pedido,
+ * mais o que fazer ali. null para os alertas que não pedem investigar.
+ */
+export function copyFollowUp(alert: GithubAlert, branch: string): string | null {
+  const prompt = investigatePrompt(alert)
+  if (!prompt) return null
+  return `${prompt} ${t('Esta conversa é a cópia de onde o PR saiu: corrija aqui, faça o commit e mande no mesmo ramo ({branch}), sem abrir outro PR.', { branch })}`
 }
 
 /** A leitura em texto, para a ferramenta github_status (o Claude responde "como estão meus PRs?"). */

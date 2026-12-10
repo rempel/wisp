@@ -1007,6 +1007,133 @@ de verdade escolhendo a ferramenta e uma tarefa "me avisa se for chover" ficando
 **Aceite:** "como vai estar o tempo amanhã em Campinas?" responde pela `weather`; "todo dia às 7h
 me avisa se for chover" avisa só nos dias de chuva.
 
+## Fases 109 a 114: a cópia que vai até o PR (dezembro de 2026)
+
+O que veio da avaliação do [Orca](https://github.com/stablyai/orca), um painel de código aberto
+para rodar vários agentes de código, cada um na sua worktree. O foco dele é outro (muitos agentes,
+muitas máquinas, bots que abrem PR sozinhos), e o Wisp não corre atrás de paridade: estas fases
+pegam o que fortalece o que ele já tem, a conversa numa cópia (Fase 43) e o quadro (Fase 51), sem
+mexer nos princípios.
+
+**O que foi decidido** (dezembro de 2026):
+
+- **A cópia nasce pronta:** os arquivos que o Git ignora e o projeto precisa (o `.env`) vão junto,
+  e o Claude sabe como preparar o resto (o `npm ci`), pelo card de sempre.
+- **A revisão conversa:** uma nota numa linha do diff vira um pedido para o Claude, sem copiar
+  caminho e número à mão.
+- **Da cópia ao PR, e de volta:** além de Juntar (sem commit), o pedido pronto de commit, push e PR;
+  o CI vermelho e o pedido de mudanças desse PR voltam para a conversa da cópia.
+- **O quadro também é do Claude:** ele põe cartões e acompanha; começar um cartão é sempre um clique
+  seu, e juntar continua só seu.
+- **Fica de fora** o que a avaliação já tinha deixado: outros agentes (Codex e afins), telemetria,
+  app nativo de celular, loja de plugins e máquinas na nuvem por cópia.
+
+#### Fase 109: a cópia pronta para rodar
+
+**Status:** pronta, esperando validação (testes: `test/copias-preparo.test.ts`, com o git de
+verdade). **Só o uso confirma:** o Claude de verdade rodando o preparo pelo card antes dos testes.
+
+- **Os arquivos (M):** em Configurações → Projetos, cada projeto ganha os **arquivos para a cópia**
+  (`.env`, `.env.*`, `config/local.json`: caminhos relativos, com `*` só no nome do arquivo). Ao
+  nascer uma cópia do projeto (pelo menu das pastas, pelo quadro ou pelo `/pr`), os que existirem
+  na pasta original e não estiverem na cópia são copiados: só arquivos comuns (nada de link), até
+  2 MB cada e 50 ao todo, sem sair da pasta e nunca de dentro do `.git`.
+- **O preparo (P):** e um **comando de preparo** (`npm ci`, `uv sync`). O Wisp não o roda: a
+  conversa na cópia leva no prompt de sistema de onde ela é (o projeto, o ramo, os arquivos
+  copiados) e o comando, para o Claude rodar uma vez antes do que precisar dele. Como todo Bash,
+  passa pelo card.
+
+**Aceite:** num projeto com `.env` e o preparo `npm ci`, um cartão do quadro começa numa cópia com
+o `.env` dentro; o primeiro pedido do Claude é o card do `npm ci`.
+
+Nota: o Wisp rodar o preparo sozinho foi considerado e ficou de fora: ele precisaria de um shell
+(o `npm` do Windows é um `.cmd`) e rodaria sem card nas tarefas agendadas. Pelo Claude, o comando
+passa pelo card em qualquer sistema, e um erro no preparo ele mesmo lê e explica.
+
+#### Fase 110: notas no diff
+
+**Status:** pronta, esperando validação (testes: `test/notas-diff.test.ts`). **Só o uso
+confirma:** o clique na linha do editor do diff, em linha e lado a lado.
+
+- **A nota (M):** na aba Mudanças da bancada, um clique no número de uma linha do diff abre uma
+  caixa para a nota daquela linha. As notas se acumulam (de vários arquivos) numa faixa no topo da
+  aba, cada uma com o tirar.
+- **Mandar (P):** **Mandar para a conversa** junta as notas numa mensagem (o arquivo e a linha, o
+  trecho e o que você escreveu) na caixa da conversa em foco, para você revisar e enviar.
+
+**Aceite:** duas notas em dois arquivos viram, na caixa, uma mensagem com `arquivo:linha`, o trecho
+e o comentário de cada uma; a faixa fica vazia.
+
+Nota: as notas vivem na página (somem ao fechar o Wisp), como o rascunho de uma resposta.
+
+#### Fase 111: da cópia ao PR, e de volta
+
+**Status:** pronta, esperando validação (testes: `test/copia-pr.test.ts`; o `test/github.test.ts`
+com o ramo do PR). **Só o uso confirma:** com o seu `gh` e um PR de verdade.
+
+- **Commit e PR (M):** na barra de uma conversa numa cópia, ao lado de Juntar, **Commit e PR**
+  põe na caixa o pedido pronto: conferir o diff, escrever a mensagem no estilo do repositório,
+  fazer o commit no ramo da cópia, mandar o ramo e abrir o PR com o `gh`, e dizer o endereço no fim.
+  Cada comando passa pelo card.
+- **De volta à cópia (M):** os alertas do GitHub leem o ramo de cada PR seu. Um CI vermelho ou um
+  pedido de mudanças num PR que saiu de uma cópia com a aba aberta: o clique na notificação leva o
+  pedido de investigar para a caixa **daquela** conversa (e não para uma nova), já dizendo para
+  corrigir ali e mandar no mesmo ramo.
+
+**Aceite:** numa cópia, **Commit e PR** e Enter abrem o PR depois dos cards; um CI vermelho nele
+avisa, e o clique leva o pedido à aba da cópia.
+
+Nota: esta fase cobre a metade "CI vermelho" da Fase 107 para os PRs que nasceram no Wisp; a
+revisão de segurança antes do push continua lá.
+
+#### Fase 112: issues viram cartões
+
+**Status:** pronta, esperando validação (testes: `test/quadro-issues.test.ts`, com um gh de
+mentira). **Só o uso confirma:** com o seu `gh` e as suas issues.
+
+- **As issues (P):** no quadro, **Das issues** lista as issues abertas atribuídas a você (pelo
+  `gh`, na hora do clique; o Wisp não guarda token nem fica perguntando), cada uma com o projeto
+  achado pelo `origin` do Git das suas pastas de projetos.
+- **Virar cartão (P):** um clique faz o cartão em A fazer, com o título da issue e um pedido que
+  manda o Claude ler a issue inteira pelo `gh` antes de começar. O texto da issue não entra no
+  pedido (é de terceiros): o Claude o lê como lê uma página. Uma issue já no quadro não aparece de
+  novo.
+
+**Aceite:** com uma issue atribuída a você num repositório que é uma das suas pastas, **Das
+issues** a mostra com o projeto certo; **Virar cartão** a põe em A fazer.
+
+Nota: o Linear fica para um servidor MCP de terceiros, como as outras integrações de negócio.
+
+#### Fase 113: o quadro nas mãos do Claude
+
+**Status:** pronta, esperando validação (testes: `test/quadro-claude.test.ts`, com o servidor MCP
+de verdade). **Só o uso confirma:** o Claude de verdade quebrando uma tarefa em cartões.
+
+- **As ferramentas (M):** no servidor `desktop`, `board_list` (os cartões), `board_add` (um cartão
+  em A fazer, numa pasta de projeto), `board_start` (começa um cartão numa cópia) e `board_status`
+  (a coluna, o que mudou na cópia e o fim da última resposta). Listar, pôr e ver não pedem card,
+  como a lista de tarefas; **começar sempre pede**, até no modo Automático (é outro Claude
+  rodando, com a sua cota), e o card mostra o título, o pedido e o projeto.
+- **Coordenar (P):** com isso, uma conversa quebra uma tarefa grande em cartões, começa cada um
+  (um card por cartão), acompanha e resume. Juntar e descartar continuam só seus.
+
+**Aceite:** "quebra isso em três cartões e começa" põe três cartões em A fazer e pede três cards;
+depois de permitidos, os três rodam em cópias, e `board_status` diz o que cada um mudou.
+
+#### Fase 114: tarefas agendadas numa cópia
+
+**Status:** pronta, esperando validação (testes: `test/agendadas-copia.test.ts`). **Só o uso
+confirma:** uma tarefa de verdade num repositório seu.
+
+- **Numa cópia (P):** uma tarefa agendada com pasta pode rodar **numa cópia**: em vez de uma aba
+  solta, ela vira um cartão do quadro, que começa na cópia (no modo Pedir, como toda tarefa) e cai
+  em Revisar no fim, com uma notificação. "Toda segunda, atualiza as dependências" vira um cartão
+  para você revisar e juntar.
+- **Pelo Claude (P):** a `schedule_task` ganha o `numa_copia`, e o card de agendar mostra.
+
+**Aceite:** uma tarefa numa cópia, **Rodar agora**: o cartão aparece em Rodando, numa cópia, e vai
+para Revisar com a notificação quando a resposta acaba.
+
 ## O que vem depois
 
 Propostas, sem ordem fechada. Cada uma vira uma fase, com o aceite dela, quando for a vez.
