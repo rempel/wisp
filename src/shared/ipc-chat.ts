@@ -324,12 +324,47 @@ export interface BoardCard {
   copy?: string
   /** Um aviso (rodou sem cópia, por exemplo). */
   note?: string
+  /** A issue de onde ele veio (Fase 112): o endereço. */
+  issue?: string
+  /** Quem o pôs, fora você: o Claude (Fase 113) ou uma tarefa agendada (Fase 114). */
+  by?: 'claude' | 'task'
   createdAt: number
 }
 
 export interface BoardResult {
   ok: boolean
   message: string
+}
+
+/** Uma issue aberta atribuída a você (Fase 112), com a pasta do projeto dela, se achada. */
+export interface BoardIssue {
+  repo: string
+  number: number
+  title: string
+  url: string
+  folder: string | null
+}
+
+export interface BoardIssues {
+  ok: boolean
+  issues: BoardIssue[]
+  message: string
+}
+
+/** O quadro (Fase 51), pela API do preload (window.wisp.board). */
+export interface BoardApi {
+  list(): Promise<BoardCard[]>
+  add(title: string, prompt: string, folder: string): Promise<BoardResult>
+  action(
+    action: 'start' | 'show' | 'join' | 'discard' | 'remove' | 'move',
+    card: string,
+    column?: BoardColumn
+  ): Promise<BoardResult>
+  onChanged(listener: (cards: BoardCard[]) => void): () => void
+  /** As issues abertas atribuídas a você, pelo gh (Fase 112). */
+  issues(): Promise<BoardIssues>
+  /** Uma issue da última lista vira cartão em A fazer, na pasta dada. */
+  fromIssue(url: string, folder: string): Promise<BoardResult>
 }
 
 /** A resposta da pergunta lateral (Fase 46). */

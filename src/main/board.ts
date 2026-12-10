@@ -81,20 +81,32 @@ export class Board {
     return this.cards.map((card) => ({ ...card }))
   }
 
-  add(title: string, prompt: string, folder: string): BoardResult {
+  /**
+   * Um cartão novo em A fazer. `extra`: a issue de onde veio (Fase 112) e quem o pôs (Fases 113 e
+   * 114). Devolve também o id, para quem o pôs poder começá-lo.
+   */
+  add(
+    title: string,
+    prompt: string,
+    folder: string,
+    extra: Pick<BoardCard, 'issue' | 'by'> = {}
+  ): BoardResult & { id?: string } {
     const problem = this.check(title, prompt, folder)
     if (problem) return { ok: false, message: problem }
     if (this.cards.length >= MAX_CARDS) return { ok: false, message: t('O quadro está cheio.') }
+    const id = randomUUID()
     this.cards.push({
-      id: randomUUID(),
+      id,
       title: title.trim(),
       prompt: prompt.trim(),
       folder: expandHome(folder),
       column: 'todo',
+      ...(extra.issue ? { issue: extra.issue } : {}),
+      ...(extra.by ? { by: extra.by } : {}),
       createdAt: Date.now()
     })
     this.save()
-    return { ok: true, message: '' }
+    return { ok: true, message: '', id }
   }
 
   remove(id: string): BoardResult {

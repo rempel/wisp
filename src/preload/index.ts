@@ -244,7 +244,9 @@ const api: WispApi = {
     list: () => ipcRenderer.invoke(IPC.boardList),
     add: (title, prompt, folder) => ipcRenderer.invoke(IPC.boardAdd, title, prompt, folder),
     action: (action, card, column) => ipcRenderer.invoke(IPC.boardAction, action, card, column),
-    onChanged: (listener) => subscribe<[BoardCard[]]>(IPC.boardChanged, listener)
+    onChanged: (listener) => subscribe<[BoardCard[]]>(IPC.boardChanged, listener),
+    issues: () => ipcRenderer.invoke(IPC.boardIssues),
+    fromIssue: (url, folder) => ipcRenderer.invoke(IPC.boardFromIssue, url, folder)
   },
   home: {
     agenda: (from, to) => ipcRenderer.invoke(IPC_HOME.agenda, from, to),
