@@ -328,6 +328,8 @@ export interface BoardCard {
   issue?: string
   /** Quem o pôs, fora você: o Claude (Fase 113) ou uma tarefa agendada (Fase 114). */
   by?: 'claude' | 'task'
+  /** O id da tarefa agendada que o pôs (Fase 114). */
+  task?: string
   createdAt: number
 }
 

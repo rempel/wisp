@@ -26,9 +26,13 @@ export function ScheduleBody({ input }: { input: unknown }): JSX.Element {
       <pre>{task.prompt}</pre>
       <p className="permission-explain">
         {task.folder ? t('Na pasta {folder}.', { folder: task.folder }) + ' ' : ''}
-        {t('Roda numa aba nova, no modo Pedir. O resultado vai para {where}.', {
-          where: (task.deliver ?? []).map((item) => DELIVERY[item]()).join(', ')
-        })}
+        {task.inCopy
+          ? t(
+              'Roda numa cópia do Git do projeto, como um cartão do quadro, no modo Pedir. No fim, o cartão vai para Revisar, para você juntar ou descartar.'
+            )
+          : t('Roda numa aba nova, no modo Pedir. O resultado vai para {where}.', {
+              where: (task.deliver ?? []).map((item) => DELIVERY[item]()).join(', ')
+            })}
       </p>
     </div>
   )

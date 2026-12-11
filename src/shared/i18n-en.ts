@@ -3702,5 +3702,22 @@ export const EN: Record<string, string> = {
   'Começar um cartão do quadro': 'Start a board card',
   'olhando o quadro…': 'looking at the board…',
   'pondo um cartão no quadro…': 'putting a card on the board…',
-  'começando um cartão…': 'starting a card…'
+  'começando um cartão…': 'starting a card…',
+  'A rodada anterior ainda está rodando no quadro.':
+    'The previous run is still running on the board.',
+  'A rodada anterior ainda espera em Revisar no quadro: junte ou descarte antes.':
+    'The previous run is still waiting in Review on the board: join or discard it first.',
+  'Para revisar: {title}': 'To review: {title}',
+  'A tarefa acabou numa cópia do Git, e o cartão está em Revisar: veja o que mudou e junte ou descarte.':
+    'The task finished in a Git copy, and the card is in Review: see what changed and join or discard it.',
+  'A tarefa “{name}” não começou': "The task “{name}” didn't start",
+  'O cartão ficou em A fazer: {message}': 'The card stayed in To do: {message}',
+  'Começou num cartão do quadro, numa cópia do Git, no modo Pedir. No fim, ele vai para Revisar.':
+    'It started in a board card, in a Git copy, in Ask mode. When it finishes, it goes to Review.',
+  'Numa cópia do Git: vira um cartão do quadro, para você revisar e juntar':
+    'In a Git copy: it becomes a board card, for you to review and join',
+  'Roda numa cópia do Git do projeto, como um cartão do quadro, no modo Pedir. No fim, o cartão vai para Revisar, para você juntar ou descartar.':
+    'It runs in a Git copy of the project, as a board card, in Ask mode. When it finishes, the card goes to Review, for you to join or discard.',
+  'Rodando num cartão do quadro, numa cópia do Git, no modo Pedir.':
+    'Running in a board card, in a Git copy, in Ask mode.'
 }

@@ -9,6 +9,9 @@ import type { FSWatcher } from 'fs'
 import { homedir } from 'os'
 import { join } from 'path'
 import type { Chat } from './chat'
+import { activeBoard } from './board'
+import { promptValues } from './chat-library'
+import { runsInCopy, runTaskInCopy, watchTaskCards } from './tasks-copy'
 import { getConfig, notifyConfigChange, onConfigChange, updateConfig } from './config'
 import { deliver, lastReply } from './delivery'
 import { islandMessage, reactMascot } from './mascot'
@@ -28,7 +31,8 @@ import type { GithubAlerts } from './github-alerts'
 import type { Notify } from './notify'
 import { DATA_DIR } from './paths'
 import { TaskScheduler } from './scheduler'
-import type { TaskResult } from '../shared/ipc'
+import type { BoardCard, TaskResult } from '../shared/ipc'
+import { expandPrompt } from '../shared/prompts'
 import type { ScheduledTask, TaskTrigger } from '../shared/prompts'
 import { dateLocale, t } from '../shared/i18n'
 
@@ -193,9 +197,35 @@ export function setupTasks(options: {
   runNow(id: string): TaskResult
 } {
   const { notify } = options
+  // O cartão de uma tarefa numa cópia (Fase 114) caiu em Revisar: avisa, e o clique mostra a aba.
+  const reviewed = (card: BoardCard): void =>
+    notify(
+      t('Para revisar: {title}', { title: card.title }),
+      t(
+        'A tarefa acabou numa cópia do Git, e o cartão está em Revisar: veja o que mudou e junte ou descarte.'
+      ),
+      () => {
+        options.chat()?.open()
+        activeBoard()?.show(card.id)
+      }
+    )
+  watchTaskCards(activeBoard(), reviewed)
+  /** A tarefa numa cópia: um cartão do quadro, com o {pasta} sendo a da conversa (a cópia). */
+  const runInCopy = (task: ScheduledTask, event?: string): TaskResult => {
+    const board = activeBoard()
+    watchTaskCards(board, reviewed)
+    const values = { ...promptValues(null, '', event ?? ''), folder: '.' }
+    return runTaskInCopy(task, expandPrompt(task.prompt, values), board, (message) =>
+      notify(
+        t('A tarefa “{name}” não começou', { name: task.name }),
+        t('O cartão ficou em A fazer: {message}', { message })
+      )
+    )
+  }
   const runTask = (task: ScheduledTask, late: boolean, event?: string): TaskResult => {
     const chat = options.chat()
     const heartbeat = isHeartbeat(task)
+    const inCopy = !heartbeat && runsInCopy(task)
     // O batimento (Fase 84): o checklist de agora, no Haiku, numa aba à parte e quieto.
     const run = heartbeat
       ? {
@@ -203,9 +233,11 @@ export function setupTasks(options: {
           prompt: heartbeatPrompt(checklist(MEMORY_DIR).text, task.time)
         }
       : task
-    const result: TaskResult = chat
-      ? chat.runTask(run, event, heartbeat ? { quiet: true, model: 'haiku' } : undefined)
-      : { ok: false, message: t('O Wisp ainda está abrindo.') }
+    const result: TaskResult = inCopy
+      ? runInCopy(task, event)
+      : chat
+        ? chat.runTask(run, event, heartbeat ? { quiet: true, model: 'haiku' } : undefined)
+        : { ok: false, message: t('O Wisp ainda está abrindo.') }
     if (heartbeat) return result
     if (result.ok) {
       notify(
@@ -214,7 +246,13 @@ export function setupTasks(options: {
           : late
             ? t('Tarefa agendada (atrasada): {name}', { name: task.name })
             : t('Tarefa agendada: {name}', { name: task.name }),
-        t('Começou numa aba nova, no modo Pedir. O que precisar do seu clique espera no painel.'),
+        inCopy
+          ? t(
+              'Começou num cartão do quadro, numa cópia do Git, no modo Pedir. No fim, ele vai para Revisar.'
+            )
+          : t(
+              'Começou numa aba nova, no modo Pedir. O que precisar do seu clique espera no painel.'
+            ),
         () => options.chat()?.open()
       )
     } else {

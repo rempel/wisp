@@ -97,13 +97,13 @@ export class Board {
 
   /**
    * Um cartão novo em A fazer. `extra`: a issue de onde veio (Fase 112) e quem o pôs (Fases 113 e
-   * 114). Devolve também o id, para quem o pôs poder começá-lo.
+   * 114, com o id da tarefa). Devolve também o id, para quem o pôs poder começá-lo.
    */
   add(
     title: string,
     prompt: string,
     folder: string,
-    extra: Pick<BoardCard, 'issue' | 'by'> = {}
+    extra: Pick<BoardCard, 'issue' | 'by' | 'task'> = {}
   ): BoardResult & { id?: string } {
     const problem = this.check(title, prompt, folder)
     if (problem) return { ok: false, message: problem }
@@ -117,6 +117,7 @@ export class Board {
       column: 'todo',
       ...(extra.issue ? { issue: extra.issue } : {}),
       ...(extra.by ? { by: extra.by } : {}),
+      ...(extra.task ? { task: extra.task } : {}),
       createdAt: Date.now()
     })
     this.save()

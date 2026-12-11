@@ -51,6 +51,9 @@ export function taskFromInput(input: unknown, now: Date): TaskDraft | { error: s
       ]
     : ALL_DAYS
   const folder = str(value.pasta) || null
+  // Numa cópia (Fase 114): só com a pasta, que precisa ser de um repositório do Git.
+  const inCopy = value.numa_copia === true
+  if (inCopy && !folder) return { error: 'numa_copia precisa da pasta do projeto (pasta).' }
   const wanted = Array.isArray(value.entregar)
     ? value.entregar.flatMap((item) => (DELIVERIES[str(item)] ? [DELIVERIES[str(item)]] : []))
     : []
@@ -62,7 +65,8 @@ export function taskFromInput(input: unknown, now: Date): TaskDraft | { error: s
     enabled: true,
     trigger: 'time' as const,
     by: 'claude' as const,
-    deliver
+    deliver,
+    ...(inCopy ? { inCopy: true } : {})
   }
 
   if (repeat === 'once') {

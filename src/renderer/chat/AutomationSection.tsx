@@ -191,7 +191,11 @@ export function TasksSection({
     const result: TaskResult = await window.wisp.settings.runTask(task.id)
     setMessage({
       id: task.id,
-      text: result.ok ? t('Rodando numa aba nova, no modo Pedir.') : result.message
+      text: !result.ok
+        ? result.message
+        : task.inCopy && task.folder
+          ? t('Rodando num cartão do quadro, numa cópia do Git, no modo Pedir.')
+          : t('Rodando numa aba nova, no modo Pedir.')
     })
   }
   return (
@@ -300,6 +304,7 @@ function TaskEditor({
     name: task.name.trim(),
     prompt: task.prompt.trim(),
     folder: task.folder?.trim() || null,
+    inCopy: task.folder?.trim() && task.inCopy ? true : undefined,
     ...(task.trigger === 'new-file' ? { watch: task.watch?.trim() || null } : { watch: undefined }),
     days: [...task.days].sort()
   })
@@ -420,6 +425,16 @@ function TaskEditor({
         onChange={(event) => change({ folder: event.target.value })}
         onBlur={() => commit()}
       />
+      {draft.folder?.trim() && (
+        <label className="settings-check">
+          <input
+            type="checkbox"
+            checked={!!draft.inCopy}
+            onChange={(event) => change({ inCopy: event.target.checked || undefined }, true)}
+          />
+          {t('Numa cópia do Git: vira um cartão do quadro, para você revisar e juntar')}
+        </label>
+      )}
       <textarea
         rows={3}
         value={draft.prompt}

@@ -19,7 +19,7 @@ export interface BoardTools {
     title: string,
     prompt: string,
     folder: string,
-    extra?: Pick<BoardCard, 'issue' | 'by'>
+    extra?: Pick<BoardCard, 'issue' | 'by' | 'task'>
   ): BoardResult & { id?: string }
   start(id: string): Promise<BoardResult>
   status(id: string): Promise<CardStatus | null>

@@ -627,6 +627,7 @@ const FIELDS: { [K in keyof WispConfig]: z.ZodType<WispConfig[K]> } = {
         deliver: z.array(z.enum(TASK_DELIVERIES)).max(4).optional(),
         by: z.literal('claude').optional(),
         folder: z.string().trim().min(1).max(500).nullable(),
+        inCopy: z.boolean().optional(),
         enabled: z.boolean()
       })
     )

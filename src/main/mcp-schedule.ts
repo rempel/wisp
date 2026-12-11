@@ -32,6 +32,7 @@ export function describeTask(task: ScheduledTask, now: Date): string {
   return (
     `- ${task.id}: "${task.name}" — ${when}` +
     (next ? ` — próxima: ${next.toLocaleString('pt-BR')}` : '') +
+    (task.inCopy && task.folder ? ' — numa cópia' : '') +
     (task.enabled ? '' : ' — desligada') +
     (task.by === 'claude' ? ' — criada pelo Claude' : '')
   )
@@ -55,6 +56,9 @@ export function registerScheduleTools(server: McpServer, options: ScheduleToolsO
         '"semanal" (`hora` e `dias`, 0 é domingo; sem `dias`, todo dia), "a-cada" (`a_cada_horas`, ' +
         'de `hora` até `ate`, nos `dias`) ou "mensal" (`dia_do_mes` e `hora`). `prompt`: o pedido ' +
         'completo, que se entenda sozinho numa conversa nova. `pasta`: onde rodar (opcional). ' +
+        '`numa_copia` (com a `pasta` de um repositório do Git): roda numa cópia do projeto, como ' +
+        'um cartão do quadro que vai para Revisar no fim, para o usuário juntar ou descartar; ' +
+        'use para tarefas que mudam o código ("toda segunda, atualiza as dependências"). ' +
         'Para um aviso condicional ("me avisa se for chover amanhã", "se o site cair"), escreva o ' +
         'prompt para responder exatamente NADA quando não houver o que avisar: a resposta NADA não ' +
         'é entregue (fica só uma linha no diário).',
@@ -70,6 +74,7 @@ export function registerScheduleTools(server: McpServer, options: ScheduleToolsO
         ate: z.string().optional(),
         dia_do_mes: z.number().int().optional(),
         pasta: z.string().optional(),
+        numa_copia: z.boolean().optional(),
         entregar: z.array(z.enum(['wisp', 'notificacao', 'telegram', 'mascote'])).optional()
       },
       _meta: ALWAYS_LOAD
