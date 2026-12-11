@@ -34,9 +34,7 @@ import type {
   UsageReport,
   AgentInfo,
   MemoryApi,
-  BoardCard,
-  BoardColumn,
-  BoardResult,
+  BoardApi,
   AgentPreview,
   AgentResult,
   AgentScope,
@@ -257,6 +255,10 @@ export const IPC = {
   boardAction: 'board:action',
   /** main → chat: os cartões mudaram. Arg: BoardCard[]. */
   boardChanged: 'board:changed',
+  /** chat → main (invoke): as issues abertas atribuídas a você (Fase 112). Devolve BoardIssues. */
+  boardIssues: 'board:issues',
+  /** chat → main (invoke): uma issue da última lista vira cartão. Args: (endereço, pasta). Devolve BoardResult. */
+  boardFromIssue: 'board:from-issue',
   /** chat → main (invoke): a memória (Fase 65). list(pasta) → MemoryFile[]; preview e save como os dos subagentes. */
   memoryList: 'memory:list',
   memoryPreview: 'memory:preview',
@@ -417,6 +419,8 @@ export const IPC = {
   worktreeJoin: 'worktree:join',
   /** chat → main (invoke): descarta a cópia da conversa (e fecha a aba). Devolve WorktreeResult. */
   worktreeDiscard: 'worktree:discard',
+  /** chat → main (invoke): o pedido de Commit e PR de uma cópia na caixa (Fase 111). Devolve WorktreeResult. */
+  worktreePr: 'worktree:pr',
   /** chat → main (invoke): as skills instaladas. Devolve SkillInfo[]. */
   skillsList: 'skills:list',
   /** chat → main (invoke): escolher uma pasta com uma skill. Devolve SkillPreview, { error } ou null. */
@@ -770,6 +774,8 @@ export interface WispApi {
     worktreeStatus(conversation: string): Promise<WorktreeStatus | null>
     worktreeJoin(conversation: string): Promise<WorktreeResult>
     worktreeDiscard(conversation: string): Promise<WorktreeResult>
+    /** O pedido pronto de Commit e PR da cópia, na caixa da conversa (Fase 111). */
+    worktreePr(conversation: string): Promise<WorktreeResult>
   }
   /** As skills do Claude Code: listar, instalar de uma pasta e remover. */
   skills: {
@@ -872,16 +878,8 @@ export interface WispApi {
     forget(): Promise<RemoteChatState | null>
   }
   /** O quadro de tarefas (Fase 51). */
-  board: {
-    list(): Promise<BoardCard[]>
-    add(title: string, prompt: string, folder: string): Promise<BoardResult>
-    action(
-      action: 'start' | 'show' | 'join' | 'discard' | 'remove' | 'move',
-      card: string,
-      column?: BoardColumn
-    ): Promise<BoardResult>
-    onChanged(listener: (cards: BoardCard[]) => void): () => void
-  }
+  /** O quadro (Fase 51) e as issues que viram cartões (Fase 112). */
+  board: BoardApi
   /** Os subagentes do Claude Code (Fase 50). */
   /** A memória à vista (Fase 65) e a memória pessoal (Fases 79 a 81). */
   memory: MemoryApi

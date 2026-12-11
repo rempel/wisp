@@ -1,23 +1,40 @@
 // A conversa numa cópia (Fase 43) no painel: abrir um projeto numa cópia, ver o que mudou nela,
 // juntar na pasta original e descartar. Cada pedido vem com o id da conversa; a cópia é a da
-// pasta dela (nunca um caminho mandado pela página).
+// pasta dela (nunca um caminho mandado pela página). Desde a Fase 111, o pedido pronto de Commit e
+// PR, e o caminho de volta: um pedido (o CI vermelho do PR) para a caixa da conversa da cópia.
 
 import { ipcMain } from 'electron'
 import type { IpcMainEvent, IpcMainInvokeEvent } from 'electron'
 import { basename } from 'path'
 import type { ChatTabs } from './chat-tabs'
+import { getConfig } from './config'
 import { tilde } from './folders'
 import { findProgram } from './programs'
-import { gitRunner, Worktrees } from './worktrees'
-import type { Worktree } from './worktrees'
+import { gitRunner, prPrompt, Worktrees } from './worktrees'
+import type { CopyPrep, Worktree } from './worktrees'
 import { IPC } from '../shared/ipc'
-import type { FolderChoice, WorktreeResult, WorktreeStatus } from '../shared/ipc'
+import type { ChatEvent, FolderChoice, WorktreeResult, WorktreeStatus } from '../shared/ipc'
+import { projectOf } from '../shared/projects'
 import { t } from '../shared/i18n'
 
 export interface WorktreesIpcOptions {
   fromChat(event: IpcMainEvent | IpcMainInvokeEvent): boolean
   tabs: ChatTabs
+  /** Manda um evento de uma conversa para a página (o rascunho da caixa). */
+  toPage(conversation: string, event: ChatEvent): void
+  /** Mostra o painel. */
+  show(): void
 }
+
+/**
+ * Leva um texto à caixa da conversa aberta na cópia de um ramo (Fase 111): o CI vermelho ou o
+ * pedido de mudanças do PR que saiu dela. `has` só diz se há essa conversa; `draft` põe o texto
+ * (depois do que já estava na caixa) e mostra a aba. false: nenhuma aba aberta nessa cópia.
+ */
+export const copyInbox: {
+  has(branch: string): boolean
+  draft(branch: string, text: string): boolean
+} = { has: () => false, draft: () => false }
 
 /** As cópias do painel, ou null sem o git (o menu das pastas não oferece a cópia). */
 export function setupWorktrees(options: WorktreesIpcOptions): {
@@ -26,8 +43,14 @@ export function setupWorktrees(options: WorktreesIpcOptions): {
   saved(): FolderChoice[]
 } {
   const git = findProgram('git', ['git'])
-  const worktrees = git ? new Worktrees(gitRunner(git)) : null
-  const { fromChat, tabs } = options
+  // A cópia de um projeto leva o que ele pede (Fase 109): os arquivos e o preparo.
+  const prep = (folder: string, repo: string): CopyPrep | null => {
+    const projects = getConfig().projects
+    const project = projectOf(folder, projects) ?? projectOf(repo, projects)
+    return project ? { copyFiles: project.copyFiles ?? [], setup: project.setup ?? '' } : null
+  }
+  const worktrees = git ? new Worktrees(gitRunner(git), undefined, undefined, prep) : null
+  const { fromChat, tabs, toPage } = options
   const openDirs = (): Set<string> =>
     new Set(
       tabs
@@ -78,6 +101,34 @@ export function setupWorktrees(options: WorktreesIpcOptions): {
       return { ok: false, message: (err as Error).message }
     }
   })
+  // Commit e PR (Fase 111): o pedido pronto na caixa, para você revisar e mandar.
+  ipcMain.handle(IPC.worktreePr, (event, id: unknown): WorktreeResult => {
+    const worktree = of(event, id)
+    const conversation = typeof id === 'string' ? tabs.conversationById(id) : undefined
+    if (!worktree || !conversation) {
+      return { ok: false, message: t('Essa conversa não está numa cópia.') }
+    }
+    conversation.setDraft(prPrompt(worktree))
+    toPage(conversation.id, { type: 'draft', text: conversation.draft })
+    return { ok: true, message: t('O pedido de Commit e PR está na caixa: revise e mande.') }
+  })
+  /** A conversa aberta na cópia de um ramo, se houver. */
+  const inBranch = (branch: string): ReturnType<ChatTabs['conversationById']> => {
+    const dir = worktrees?.list().find((item) => item.branch === branch)?.dir
+    return dir
+      ? tabs.conversations().find((conversation) => conversation.folder === dir)
+      : undefined
+  }
+  copyInbox.has = (branch) => !!inBranch(branch)
+  copyInbox.draft = (branch, text) => {
+    const conversation = inBranch(branch)
+    if (!conversation) return false
+    conversation.setDraft(conversation.draft ? `${conversation.draft}\n\n${text}` : text)
+    toPage(conversation.id, { type: 'draft', text: conversation.draft })
+    tabs.show(conversation.id)
+    options.show()
+    return true
+  }
   ipcMain.handle(IPC.worktreeDiscard, async (event, id: unknown): Promise<WorktreeResult> => {
     const worktree = of(event, id)
     if (!worktree || !worktrees)

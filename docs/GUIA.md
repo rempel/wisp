@@ -1005,6 +1005,16 @@ do Claude Desktop.
 - **Projetos** (Fase 77, `projects`): em Configurações → Projetos, escolha uma das suas pastas
   de projetos e dê a ela um nome, uma cor e o modo de permissão de costume. As abas das
   conversas nela levam a cor, e uma conversa nova aberta pelo menu das pastas começa nesse modo.
+  Desde a Fase 109, cada projeto também diz os **arquivos para a cópia** (`copyFiles`: caminhos
+  relativos, como `.env` ou `.env.*`, até 20) e o **preparo** (`setup`: uma linha, como `npm ci`).
+  Uma cópia do Git do projeto nasce com esses arquivos (que o Git não leva), e a conversa nela
+  sabe o comando, para o Claude rodar pelo card antes do que precisar dele.
+- **A cópia até o PR** (Fases 110 a 114): na aba Mudanças, um clique no número de uma linha deixa
+  uma nota para o Claude; **Mandar para a conversa** leva todas. Na barra de uma conversa numa
+  cópia, **Commit e PR** põe na caixa o pedido de fazer o commit, mandar o ramo e abrir o PR (pelo
+  `gh`). No quadro, **Das issues** traz as suas issues abertas do GitHub, e uma vira cartão. Peça
+  ao Claude para quebrar uma tarefa grande em cartões: ele os põe no quadro e pede o seu OK para
+  começar cada um.
 - **Revisar um PR** (Fase 78): numa conversa na pasta do projeto, `/pr 123` (ou o endereço do PR)
   abre outra conversa numa cópia do Git, no commit do PR, com o pedido de revisão na caixa.
   Precisa do `gh` instalado e logado. Mandar a revisão para o GitHub é um comando do Claude, que
@@ -1832,7 +1842,8 @@ subiu) ou no modo terminal não dorme.
 `prompts` são os prompts salvos (`name`: letras minúsculas, números e hífens; `text`: até 4.000
 caracteres; até 50). `scheduledTasks` são as tarefas agendadas, cada uma com `id`, `name`,
 `prompt`, `time` (`"HH:MM"`), `days` (de `0`, domingo, a `6`, sábado), `folder` (ou `null`) e
-`enabled`; até 20. A última vez que cada uma rodou fica em `~/.local/share/wisp/tarefas.json`.
+`enabled`; até 20. Com `"inCopy": true` e a pasta de um repositório do Git, a tarefa roda numa
+cópia, como um cartão do quadro que cai em Revisar (Fase 114). A última vez que cada uma rodou fica em `~/.local/share/wisp/tarefas.json`.
 
 `notifyApprovals` faz o card que espera, com você longe do painel, virar também uma notificação
 do sistema com Permitir e Negar (veja [Notificações e cards](#notificações-e-cards)).

@@ -1,6 +1,7 @@
 // A memória pessoal no app (Fases 79 a 81): a destilação e a faxina com o Claude Code do usuário
 // (o Haiku, de uma vez só), o relógio de minuto em minuto e o aviso da faxina pronta.
 
+import { activeBoard } from './board'
 import { askOnce } from './claude-once'
 import type { Chat } from './chat'
 import { getConfig, notifyConfigChange, updateConfig } from './config'
@@ -66,7 +67,7 @@ export function distiller(): Distiller {
 /** O que o servidor `desktop` precisa para a memória (Fases 79 e 80) e a agenda (Fase 83). */
 export function memoryServerOptions(
   chat: () => Chat | null
-): Pick<DesktopServerOptions, 'memory' | 'schedule' | 'skills' | 'todos' | 'weather'> {
+): Pick<DesktopServerOptions, 'memory' | 'schedule' | 'skills' | 'todos' | 'weather' | 'board'> {
   return {
     memory: {
       memory: personalMemory,
@@ -76,6 +77,8 @@ export function memoryServerOptions(
     skills: { configDir: () => claudeConfigDir() },
     todos: { todos },
     weather: { weather: weatherService, home: () => getConfig().weather },
+    // O quadro de tarefas (Fase 113): o do painel, quando ele já abriu.
+    board: { board: activeBoard },
     // Grava no config.json, como as configurações.
     schedule: {
       tasks: () => getConfig().scheduledTasks,

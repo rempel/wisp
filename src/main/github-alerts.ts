@@ -2,12 +2,14 @@
 // pedidos de revisão. Cada um vira uma notificação (o clique abre o PR no navegador), uma linha na
 // ilha e uma reação do mascote; e o Claude lê o mesmo retrato pela ferramenta github_status.
 // Desde a Fase 41, o clique num CI vermelho ou num pedido de mudanças abre uma aba nova com o
-// pedido de investigar na caixa (sem mandar: você revisa e manda).
+// pedido de investigar na caixa (sem mandar: você revisa e manda). Desde a Fase 111, num PR que
+// saiu de uma cópia do Wisp com a aba aberta, o pedido vai para a caixa daquela conversa.
 
 import { shell } from 'electron'
 import type { Chat } from './chat'
 import { getConfig } from './config'
 import {
+  copyFollowUp,
   describeAlert,
   describeSnapshot,
   GithubWatcher,
@@ -20,6 +22,7 @@ import type { Signals } from './notify'
 import { findProgram } from './programs'
 import { gitlabSnapshot, parseGitlab } from './gitlab'
 import { DATA_DIR } from './paths'
+import { copyInbox } from './worktrees-ipc'
 import { join } from 'path'
 import { t } from '../shared/i18n'
 
@@ -45,12 +48,17 @@ export function setupGithub(signals: Signals, chat: () => Chat | null): GithubAl
       const { title, body, url } = describeAlert(alert)
       const prompt = investigatePrompt(alert)
       const panel = prompt ? chat() : null
+      // O PR saiu de uma cópia com a aba aberta (Fase 111): o pedido vai para a conversa dela.
+      const branch = 'pr' in alert ? alert.pr.branch : undefined
+      const followUp = branch && copyInbox.has(branch) ? copyFollowUp(alert, branch) : null
       if (prompt && panel) {
-        const action =
-          alert.kind === 'review-requested'
+        const action = followUp
+          ? t('Clique para levar à conversa da cópia de onde o PR saiu.')
+          : alert.kind === 'review-requested'
             ? t('Clique para revisar numa conversa.')
             : t('Clique para investigar numa conversa.')
         notify(title, `${body}\n${action}`, () => {
+          if (branch && followUp && copyInbox.draft(branch, followUp)) return
           panel.newConversation()
           panel.compose(prompt)
         })

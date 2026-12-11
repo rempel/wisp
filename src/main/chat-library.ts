@@ -20,6 +20,8 @@ import { checkTarget, SearchIndex } from './history-search'
 import { tilde, usableFolder } from './folders'
 import { setupRemoteChat } from './remote-chat'
 import { setupBoard } from './board'
+import { setupBoardIssues } from './board-issues'
+import { gitRunner } from './worktrees'
 import { setupUsageReport } from './usage-report'
 import { pickFolder, pickSaveFile, userDir } from './pick'
 import { IPC } from '../shared/ipc'
@@ -163,18 +165,31 @@ export function registerLibrary(ctx: LibraryContext): SearchIndex {
     return removed
   })
   // As cópias do Git (Fase 43): as guardadas, sem aba, entram na lista para reabrir.
-  const copies = setupWorktrees({ fromChat, tabs })
+  const copies = setupWorktrees({ fromChat, tabs, toPage, show: ctx.show })
   // O quadro de tarefas (Fase 51): cada cartão numa cópia, com o pedido.
-  setupBoard(
+  const board = setupBoard(
     fromChat,
     {
       tabs,
       worktrees: copies.worktrees,
-      open: (folder) => tabs.addChat(ctx.makeConversation(undefined, undefined, folder)),
+      open: (folder, mode, background) => {
+        const conversation = ctx.makeConversation(mode, undefined, folder)
+        if (!background) return tabs.addChat(conversation)
+        tabs.push(conversation)
+        tabs.changed()
+        return conversation
+      },
       show: ctx.show
     },
     () => win()?.webContents ?? null
   )
+  // As issues viram cartões (Fase 112), pelo gh, com o projeto pelo origin do Git.
+  const git = findProgram('git', ['git'])
+  setupBoardIssues(fromChat, board, {
+    gh: () => findProgram('gh', ['gh'], GH_DIRS),
+    git: git ? gitRunner(git) : null,
+    folders: () => listProjects(getConfig().projectRoots).map(({ caminho }) => caminho)
+  })
   const projects = (): FolderChoice[] => [
     ...listProjects(getConfig().projectRoots).map(({ nome, caminho }) => ({
       name: nome,

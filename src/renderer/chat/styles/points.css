@@ -398,6 +398,48 @@
   gap: 8px;
 }
 
+/* As issues viram cartões (Fase 112). */
+.board-issues {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  font-size: 12.5px;
+}
+
+.board-issues-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.board-issue {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.board-issue-what {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.board-issue select {
+  max-width: 160px;
+  padding: 3px 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  background: var(--raised);
+  color: var(--text);
+  font: inherit;
+}
+
 /* Fase 52: as horas de silêncio e a busca nas configurações. */
 
 .quiet-hours {

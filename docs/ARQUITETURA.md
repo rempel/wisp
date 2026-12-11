@@ -54,6 +54,7 @@ src/
 │  ├─ mcp-memory.ts  # as ferramentas do Claude para a memória pessoal: memory_save, memory_forget e memory_search (Fases 79 e 80)
 │  ├─ memory-index.ts # a busca no que ele lembra: o SQLite com o FTS5 e os vetores, e a nota somada (Fase 80)
 │  ├─ mcp-schedule.ts # a agenda que o Claude marca: schedule_task, list_tasks e cancel_task (Fase 83)
+│  ├─ mcp-board.ts   # o quadro nas mãos do Claude: board_list, board_add, board_start e board_status (Fase 113)
 │  ├─ heartbeat.ts   # o batimento: o CHECKLIST.md, o pedido, a resposta quieta e as tarefas internas (Fase 84)
 │  ├─ chat-runs.ts   # o que o painel acompanha: as tarefas que rodam, o fim dos turnos e o dia da Wisp (Fases 82 a 85)
 │  ├─ telegram.ts    # o bot do Telegram: a Bot API, o pareamento, as mensagens, os áudios e os cards (Fase 85)
@@ -86,6 +87,8 @@ src/
 │  ├─ usage-report.ts # o painel de uso: os .jsonl do Claude Code, os preços e o CSV (Fase 49)
 │  ├─ agents.ts      # os subagentes do Claude Code: listar, a prévia, gravar e apagar (Fase 50)
 │  ├─ board.ts       # o quadro de tarefas: os cartões, cada um numa cópia do Git (Fase 51)
+│  ├─ board-issues.ts # as suas issues do GitHub viram cartões, pelo gh (Fase 112)
+│  ├─ tasks-copy.ts  # a tarefa agendada numa cópia: um cartão do quadro que cai em Revisar (Fase 114)
 │  ├─ gitlab.ts      # os avisos de CI do GitLab, pelo glab, no mesmo vigia do GitHub (Fase 52)
 │  ├─ dictation.ts   # ditar em qualquer programa: as trocas, o Ctrl+V e a volta da área de transferência (Fase 53)
 │  ├─ remote-chat.ts # conversar pelo celular na rede local: o servidor, o pareamento e a API (Fase 54)
@@ -1240,6 +1243,33 @@ add-json --scope user` ou `claude mcp remove --scope user` (com o mesmo ambiente
   Revisar. Juntar e Descartar são os da barra da cópia (o patch conferido e o `git worktree
 remove`, com a aba fechada antes). Um cartão que rodava quando o Wisp fechou volta em Revisar.
   A página recebe os cartões pelo `board:changed` a cada mudança.
+- **A cópia que vai até o PR (Fases 109 a 114):**
+  - **o preparo:** ao nascer, a cópia recebe os arquivos do projeto que o Git não leva
+    (`copyIgnored`: padrões relativos, com `*` só no nome; só arquivos comuns, sem links, até 2 MB
+    e 50, sem sair da pasta nem entrar no `.git`) e guarda a lista e o comando de preparo no
+    registro. O `copyPrompt` põe no prompt de sistema da conversa na cópia de onde ela é e o
+    comando, para o Claude rodar pelo card; o Wisp não roda nada. As mudanças e o juntar tiram os
+    arquivos copiados do índice (`git reset -- :(literal)…`), e assim o `.env` não volta;
+  - **as notas no diff:** o editor do diff avisa o clique na margem do lado novo (a linha e o
+    texto); as notas ficam na página, por conversa (`diff-notes-store.ts`), e o `notesMessage`
+    (em `shared/diff-notes.ts`) monta a mensagem, com as crases do trecho escapadas;
+  - **o PR:** o `prPrompt` diz o ramo e a base (o ramo de onde a cópia saiu, `from`); os alertas
+    do GitHub leem o `headRefName` de cada PR, e o `copyInbox` (em `worktrees-ipc.ts`) acha a aba
+    aberta da cópia daquele ramo para levar o pedido de investigar à caixa dela;
+  - **as issues:** o `board-issues.ts` pergunta ao `gh api graphql` (a busca `assignee:@me`), acha
+    o projeto pelo `origin` de cada pasta (`repoSlug`) e só aceita virar cartão uma issue da última
+    lista, numa das pastas de projetos. O pedido manda ler a issue pelo `gh`, e o texto dela não
+    entra no pedido;
+  - **o quadro do Claude:** o `mcp-board.ts` chega ao quadro pelo `activeBoard()`; `board_start`
+    está no `ALWAYS_ASK` (o card mostra o cartão lido do quadro, e não o que o Claude escreveu) e
+    só começa um cartão de A fazer; o `board_add` aceita até 20 cartões dele esperando. O
+    `board_status` junta a coluna, o `changes()` da cópia e o `lastReply` da conversa. O cartão
+    começado pelo Claude (ou por uma tarefa) abre a aba sem tomar o foco (`background`), e a
+    conversa que coordena fica à frente;
+  - **a tarefa numa cópia:** com `inCopy` e a pasta, o `runTask` do `tasks-setup.ts` põe o cartão
+    (`by: 'task'`, com o id da tarefa) e o começa no modo Pedir; o `onReview` do quadro avisa
+    quando ele cai em Revisar. Uma rodada não começa enquanto a anterior roda ou espera revisão. O
+    `{pasta}` do prompt vira `.` (a conversa roda na cópia, e não na pasta original).
 - **Os pequenos (Fase 52):**
   - **revisar um PR:** o pedido de revisão do GitHub ganhou o seu pedido pronto (o `gh pr diff` e
     os comentários), como o CI vermelho da Fase 41;

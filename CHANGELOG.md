@@ -265,6 +265,18 @@ O que mudou em cada versão do Wisp. O detalhe de cada fase (e o que ficou de fo
   fase (sem o Python nesta máquina); e, mesmo no modo Automático, rodar o pipeline, o agente ou o
   `make run` pelo Bash pede o card. O lado do pentester (o estado no modo MCP, os alertas a cada
   fase, o Docker e as permissões) já está na main dele.
+- **A cópia que vai até o PR** (Fases 109 a 114), ideias vindas do Orca: cada projeto diz os
+  **arquivos que vão para a cópia** (o `.env`, que o Git não leva, até 2 MB cada) e o **comando de
+  preparo** (`npm ci`), que a conversa na cópia recebe para o Claude rodar pelo card. Na aba
+  Mudanças, um clique no número de uma linha deixa uma **nota** ali, e **Mandar para a conversa**
+  junta as notas (o arquivo, a linha, o trecho) numa mensagem na caixa. **Commit e PR**, na barra da
+  cópia, põe na caixa o pedido de conferir, fazer o commit, mandar o ramo e abrir o PR com o `gh`;
+  um CI vermelho ou um pedido de mudanças nesse PR leva o pedido de investigar à **conversa da
+  cópia**, e não a uma nova. No quadro, **Das issues** lista as suas issues abertas (pelo `gh`, com
+  o projeto pelo `origin`), e uma vira cartão num clique. O Claude ganha o quadro: `board_list`,
+  `board_add`, `board_start` (sempre com o card) e `board_status`, para quebrar uma tarefa grande
+  em cartões e acompanhar cada um. E uma tarefa agendada com pasta pode rodar **numa cópia**: vira
+  um cartão que cai em Revisar, com um aviso.
 - **O clima para o Claude** (Fase 108): a ferramenta `weather` dá o agora e até sete dias, com a
   chance de chuva, para a sua cidade ou outra pelo nome (a Open-Meteo, sem conta). Uma tarefa
   agendada que responde só "NADA" não entrega nada, e assim "me avisa se for chover" só avisa quando

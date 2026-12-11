@@ -605,6 +605,13 @@ export function toolActivity(name: string, input: unknown): string {
       return t('anotando na memória…')
     case 'mcp__desktop__memory_forget':
       return t('esquecendo…')
+    case 'mcp__desktop__board_list':
+    case 'mcp__desktop__board_status':
+      return t('olhando o quadro…')
+    case 'mcp__desktop__board_add':
+      return t('pondo um cartão no quadro…')
+    case 'mcp__desktop__board_start':
+      return t('começando um cartão…')
     default:
       return name.startsWith('mcp__playwright__')
         ? t('usando o navegador…')

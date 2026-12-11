@@ -45,6 +45,11 @@ export interface ScheduledTask {
   by?: 'claude'
   /** A pasta onde a conversa roda (como "Abrir uma pasta numa conversa"); null, a de sempre. */
   folder: string | null
+  /**
+   * Roda numa cópia do Git da pasta (Fase 114): vira um cartão do quadro, que cai em Revisar no
+   * fim, em vez de uma aba solta. Só vale com a pasta.
+   */
+  inCopy?: boolean
   enabled: boolean
 }
 

@@ -503,6 +503,98 @@
   opacity: 0.45;
 }
 
+/* As notas no diff (Fase 110): o número da linha é um clique, a caixa da nota e a faixa. */
+.code-diff.notable .margin .line-numbers {
+  cursor: pointer;
+}
+
+.code-diff.notable .margin .line-numbers:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+.diff-note-hint {
+  display: block;
+  padding: 2px 8px 6px;
+}
+
+.diff-note-form {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 6px 8px 8px;
+}
+
+.diff-note-form small {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  color: var(--muted);
+}
+
+.diff-note-form small code,
+.diff-notes code {
+  overflow: hidden;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.diff-note-form textarea {
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  background: var(--raised);
+  color: var(--text);
+  font: inherit;
+  font-size: 12.5px;
+  resize: vertical;
+}
+
+.diff-notes {
+  flex: none;
+  margin: 6px 8px 0;
+  padding: 6px 8px;
+  border-radius: var(--r-sm);
+  background: var(--accent-soft);
+  font-size: 12.5px;
+}
+
+.diff-notes-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.diff-notes-head strong {
+  flex: 1;
+}
+
+.diff-notes ul {
+  max-height: 140px;
+  margin: 6px 0 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.diff-notes li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 2px 0;
+}
+
+.diff-notes li span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* O Rodar da bancada (Fase 75): os servidores da pasta, e a confirmação do comando. */
 .workbench-launch {
   flex: none;
@@ -671,6 +763,24 @@
 
 .project-row input {
   flex: 1;
+}
+
+/* A segunda linha de um projeto (Fase 109): o que a cópia do Git leva e o preparo. */
+.project-item {
+  margin-bottom: 10px;
+}
+
+.project-item .project-row {
+  margin-bottom: 4px;
+}
+
+.project-copy {
+  padding-left: 16px;
+}
+
+.project-copy input {
+  font-family: var(--mono);
+  font-size: 12px;
 }
 
 /* O Telegram nas configurações (Fase 85): a ficha e o código do pareamento. */

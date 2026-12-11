@@ -1386,6 +1386,28 @@ fazendo?`: a caixinha responde, e a resposta longa continua sem parar.
 - [ ] **O Telegram:** com "o resumo, sem o alvo", o aviso de um alerta crítico não tem a URL nem o
       host.
 
+## A cópia que vai até o PR (Fases 109 a 114)
+
+- [ ] Num projeto com `.env` (fora do Git), em Configurações → Projetos, `.env` nos arquivos para
+      a cópia e `npm ci` no preparo: um cartão do quadro começa numa cópia com o `.env` dentro, e o
+      primeiro pedido do Claude é o card do `npm ci`. Juntar não leva o `.env` de volta.
+- [ ] Na aba Mudanças de uma cópia, clicar no número de uma linha (em linha e lado a lado) abre a
+      caixa da nota; duas notas em dois arquivos e **Mandar para a conversa** põem na caixa uma
+      mensagem com `arquivo:linha`, o trecho e o comentário de cada uma; a faixa fica vazia.
+- [ ] Numa cópia com mudanças, **Commit e PR** põe o pedido na caixa; Enter, os cards do
+      `git commit`, do `git push` e do `gh pr create`, e o endereço do PR no fim.
+- [ ] Um CI vermelho nesse PR (com a aba da cópia aberta): o clique na notificação leva o pedido de
+      investigar à caixa **da cópia**, dizendo para mandar no mesmo ramo.
+- [ ] Com uma issue atribuída a você num repositório que é uma das suas pastas, **Das issues** no
+      quadro a mostra com o projeto certo; **Virar cartão** a põe em A fazer, e começar faz o Claude
+      ler a issue pelo `gh` (um card).
+- [ ] "Quebra isso em três cartões e começa": três cartões em A fazer (sem card) e três cards de
+      começar, cada um com o título, o pedido e o projeto; depois de permitidos, três abas em
+      cópias, e "como estão?" responde pelo `board_status` com o que cada um mudou.
+- [ ] Uma tarefa agendada com pasta e **Numa cópia do Git**, **Rodar agora**: o cartão aparece em
+      Rodando, numa cópia, no modo Pedir; no fim, vai para Revisar com a notificação, e o clique
+      mostra a aba. Rodar de novo antes de juntar ou descartar diz que a rodada anterior espera.
+
 ## O clima para o Claude (Fase 108)
 
 - [ ] "Como vai estar o tempo amanhã?" responde com a previsão da sua cidade (pela `weather`, sem

@@ -11,6 +11,7 @@
 // [agenda NOME|PROMPT|MINUTOS] pede e usa a schedule_task (Fase 83), o pedido do batimento
 // ("Batimento do Wisp") responde NADA com [quieto] no checklist e um aviso sem ele (Fase 84),
 // [skill NOME|DESCRIÇÃO|INSTRUÇÕES] pede e usa a propose_skill (Fase 86),
+// [quadro TÍTULO|PEDIDO|PASTA] põe um cartão no quadro e pede para começá-lo (Fase 113),
 // [mcp SERVIDOR FERRAMENTA] usa a ferramenta de um servidor MCP do --mcp-config (pedindo, se ela
 // não estiver no --allowedTools), [plano] apresenta um plano (ExitPlanMode), [demorado] dois
 // comandos com uma pausa entre eles (uma mensagem mandada no meio chega ali, como no CLI de
@@ -689,6 +690,26 @@ async function runTurn(text) {
       decision.behavior === 'allow'
         ? await callDesktop('propose_skill', input)
         : `Não criei: ${decision.message}`
+  }
+  // O quadro nas mãos do Claude (Fase 113): [quadro TÍTULO|PEDIDO|PASTA] põe o cartão (sem card),
+  // pede o card da board_start e, aprovado, começa e diz como o cartão está.
+  const boarded = /\[quadro ([^|\]]+)\|([^|\]]+)\|([^|\]]+)\]/.exec(text)
+  if (boarded) {
+    const added = await callDesktop('board_add', {
+      titulo: boarded[1],
+      pedido: boarded[2],
+      pasta: boarded[3]
+    })
+    const id = /com o id ([\w-]+)/.exec(added)?.[1]
+    if (!id) {
+      answer = added
+    } else {
+      const decision = await approve('mcp__desktop__board_start', { id }, `toolu_${++n}`)
+      answer =
+        decision.behavior === 'allow'
+          ? `${await callDesktop('board_start', { id })}\n\n${await callDesktop('board_status', { id })}`
+          : `Não comecei: ${decision.message}`
+    }
   }
   // A agenda que o Claude marca (Fase 83): [agenda NOME|PROMPT|MINUTOS] pede o card da
   // schedule_task (como o Claude Code de verdade, pela regra "ask") e, aprovado, agenda.

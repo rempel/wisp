@@ -8,6 +8,7 @@ import { readFileSync, statSync, utimesSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import {
+  copyFollowUp,
   describeAlert,
   describeSnapshot,
   diffSnapshots,
@@ -30,6 +31,7 @@ interface Pr {
   number: number
   ci?: string | null
   head?: string
+  branch?: string
   reviews?: { author: string; state: string; at: string }[]
   decision?: string | null
 }
@@ -51,6 +53,7 @@ function response(
             url: `https://github.com/eu/app/pull/${pr.number}`,
             isDraft: false,
             reviewDecision: pr.decision ?? null,
+            ...(pr.branch !== undefined ? { headRefName: pr.branch } : {}),
             repository: { nameWithOwner: 'eu/app' },
             commits: {
               nodes: [
@@ -321,4 +324,20 @@ test('sem o gh, sem login: avisa uma vez cada, e avisa quando voltar a funcionar
   await watcher.poll()
   assert.deepEqual(problems, ['missing', 'login', null], 'voltou: avisa que resolveu')
   assert.equal(watcher.currentProblem(), null)
+})
+
+test('o ramo do PR (Fase 111): lido da resposta, e o pedido levado à cópia de onde ele saiu', () => {
+  assert.match(QUERY, /headRefName/)
+  const s = snap([
+    { number: 7, ci: 'FAILURE', branch: 'wisp/a1b2c3' },
+    { number: 8, ci: 'SUCCESS', branch: '' },
+    { number: 9, ci: 'SUCCESS', branch: 42 as unknown as string }
+  ])
+  assert.equal(s.mine[0].branch, 'wisp/a1b2c3')
+  assert.equal('branch' in s.mine[1], false)
+  assert.equal('branch' in s.mine[2], false)
+  const ci = copyFollowUp({ kind: 'ci-failed', pr: s.mine[0] }, 'wisp/a1b2c3') ?? ''
+  assert.ok(ci.startsWith(investigatePrompt({ kind: 'ci-failed', pr: s.mine[0] }) ?? '-'))
+  assert.match(ci, /corrija aqui, faça o commit e mande no mesmo ramo \(wisp\/a1b2c3\)/)
+  assert.equal(copyFollowUp({ kind: 'ci-passed', pr: s.mine[0] }, 'wisp/a1b2c3'), null)
 })
