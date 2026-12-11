@@ -13,7 +13,8 @@ validação com o uso. Cada uma diz o que os testes cobrem e o que só o uso num
 confirma. Das Fases 79 a 86 (o Wisp que lembra e cuida da agenda), as que dizem "pronta"
 estão implementadas e esperam a validação (todas, desde novembro de 2026). As Fases 87 a 91 (a
 interface completa) também estão prontas e esperam a validação. As Fases 109 a 114 (a cópia que
-vai até o PR, com ideias vindas do Orca) estão prontas e esperam a validação.
+vai até o PR, com ideias vindas do Orca) estão prontas e esperam a validação. Das Fases 115 a 118 (decisões
+rápidas com o Jev), a 115 e a 116 estão prontas e esperam a validação.
 
 ## Fases 59 a 72: a bancada que trabalha, o sistema por perto (novembro de 2026)
 
@@ -1136,6 +1137,78 @@ confirma:** uma tarefa de verdade num repositório seu.
 
 **Aceite:** uma tarefa numa cópia, **Rodar agora**: o cartão aparece em Rodando, numa cópia, e vai
 para Revisar com a notificação quando a resposta acaba.
+
+## Fases 115 a 118: decisões rápidas com o Jev (dezembro de 2026)
+
+O [Jev](https://openrouter.ai/docs/guides/community/jev), da TypeSafe AI (setembro de 2026), é um
+modelo que não escreve texto: recebe um estado (texto ou JSON) e perguntas tipadas (sim ou não,
+uma escolha, uma nota) e devolve as respostas com as probabilidades, em 70 a 500 ms e a uma
+fração do custo de um LLM. No Wisp, ele entra onde hoje um Claude inteiro (no Haiku) é aberto só
+para decidir, ou onde uma regra fixa adivinha. As regras das quatro fases:
+
+- **Desligado por padrão:** o estado vai para fora da máquina (a OpenRouter ou a TypeSafe), então
+  você liga o Jev e cada uso dele. A chave fica no chaveiro (a da OpenRouter já está lá, se você a
+  usa nas conversas).
+- **Ele nunca aprova um card:** decide só o que não mexe na máquina (avisar, triar) ou informa.
+- **Sem ele, tudo como hoje:** sem chave, fora do ar, devagar ou com uma resposta fora do formato,
+  vale o caminho de antes.
+- **Cada decisão fica anotada** (o quê, a probabilidade, o modelo, o tempo e o custo; nunca o
+  estado), para você ver por que algo aconteceu e ajustar os limites.
+
+#### Fase 115: o decisor
+
+**Status:** pronta, esperando validação (testes: `test/decisoes.test.ts`, com uma API de
+mentira, e `e2e/decisoes.mjs`). **Só o uso confirma:** a chamada de verdade, com a sua chave (a API de decisões da
+OpenRouter ainda é alfa).
+
+- **O decisor (M):** um módulo do main que manda o estado e as perguntas ao Jev, pela OpenRouter
+  (`/api/alpha/decisions`, com a chave da OpenRouter) ou pela TypeSafe (`/v1/systemone`, com uma
+  chave própria), e confere a resposta: o tipo de cada uma, as probabilidades entre 0 e 1, a
+  escolha entre as opções dadas. Um tempo-limite curto; qualquer falha vira "sem decisão".
+- **Nas configurações (P):** a seção **Decisões rápidas (Jev)**: o provedor (desligado, a
+  OpenRouter, a TypeSafe), a chave da TypeSafe (no chaveiro), o modelo, **Testar** (uma decisão de
+  exemplo, com as respostas, o tempo e o modelo) e as últimas decisões (o custo fica no registro).
+
+**Aceite:** com a chave da OpenRouter, **Testar** responde em menos de um segundo, com as
+probabilidades; com a chave errada, diz que foi recusada; desligado, nada sai da máquina.
+
+#### Fase 116: o batimento pergunta ao Jev antes
+
+**Status:** pronta, esperando validação (testes: `test/batimento-jev.test.ts` e
+`e2e/decisoes.mjs`). **Só o uso confirma:** se o limite padrão acerta no seu dia (e quanto da cota ele poupa).
+
+- **Antes do Claude (M):** ligado, o batimento junta ele mesmo o que o checklist olha (a agenda de
+  hoje e amanhã, o GitHub, os lembretes, a sua lista de tarefas e o diário de ontem e de hoje) e
+  pergunta ao Jev se há algo que mereça a sua atenção agora, e quão urgente. Abaixo do limite
+  (cauteloso, equilibrado ou econômico), o Claude não abre: o diário diz que o Jev conferiu e a
+  chance que ele deu. Acima, ou se o Jev achar que é para agora, o Claude abre como hoje e escreve
+  o aviso.
+- **O que ele não vê (P):** o que só as ferramentas do Claude alcançam (o e-mail, por um servidor
+  MCP) fica fora do estado; as configurações dizem isso ao lado do botão.
+
+**Aceite:** num dia sem compromissos nem CI vermelho, o batimento das 13h não abre o Claude e o
+diário diz "o Jev conferiu"; com um CI vermelho, o aviso chega como antes; sem rede, o Claude abre
+como antes.
+
+#### Fase 117: triar o que chega de fora
+
+- **Os alertas (M):** cada comentário de PR, CI vermelho e e-mail lido por uma tarefa passa pelo
+  Jev: notificação, só o diário, ou nada. A tarefa "quando chega uma revisão" só roda para os
+  comentários que pedem mudança.
+- **O texto de fora (P):** o texto de uma issue (Fase 112), de um comentário ou de uma página que
+  vai para o Claude ganha um aviso no card quando o Jev vê nele instruções para o agente.
+
+**Aceite:** dez comentários de "LGTM" não notificam; um "isso quebra o login" notifica.
+
+#### Fase 118: classificar em lote, para o Claude
+
+- **A ferramenta (M):** `classify` no servidor `desktop`: o Claude manda uma lista e uma pergunta
+  tipada, e o Jev responde item a item, com as probabilidades. "Quais destas 300 issues são bugs?"
+  custa centavos e segundos, em vez de o Claude ler uma por uma.
+- **O card (P):** como os itens saem da máquina, a ferramenta pede o card, com quantos itens, de
+  onde vêm e a pergunta.
+
+**Aceite:** 300 títulos de issues classificados em segundos, com um card antes.
 
 ## O que vem depois
 

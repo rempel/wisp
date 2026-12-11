@@ -23,8 +23,13 @@ export const SETTINGS_CATEGORIES: SettingsCategory[] = [
   {
     id: 'assistente',
     label: () => t('Assistente'),
-    hint: () => t('O batimento, as tarefas agendadas e os prompts'),
-    sections: () => [t('Batimento'), t('Tarefas agendadas'), t('Prompts salvos')]
+    hint: () => t('O batimento, as decisões rápidas, as tarefas agendadas e os prompts'),
+    sections: () => [
+      t('Batimento'),
+      t('Decisões rápidas (Jev)'),
+      t('Tarefas agendadas'),
+      t('Prompts salvos')
+    ]
   },
   {
     id: 'aparencia',

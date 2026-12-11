@@ -69,6 +69,8 @@ export interface Settings {
   pentestAsk: 'inicio' | 'ataque' | 'tudo'
   pentestTelegram: 'off' | 'resumo' | 'alvo'
   pentestDockerHost: string | null
+  /** As decisões rápidas com o Jev (Fases 115 e 116). */
+  decisions: import('./decide').DecisionsConfig
   editorCommand: string
   terminalCommand: string | null
   model: string | null
@@ -147,6 +149,7 @@ export const SETTINGS_KEYS: readonly (keyof Settings)[] = [
   'pentestAsk',
   'pentestTelegram',
   'pentestDockerHost',
+  'decisions',
   'editorCommand',
   'terminalCommand',
   'model',

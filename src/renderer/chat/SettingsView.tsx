@@ -8,6 +8,7 @@ import { MODEL_CHOICES, PERMISSION_MODES } from '../../shared/ipc'
 import type { Settings, SettingsResult, SettingsSnapshot } from '../../shared/ipc'
 import { PromptsSection, TasksSection } from './AutomationSection'
 import { HeartbeatSection } from './HeartbeatSection'
+import { DecisionsSection } from './DecisionsSection'
 import { MascotGallery } from './MascotGallery'
 import { McpSection } from './McpSection'
 import { MODE_TEXT } from './modes'
@@ -251,6 +252,7 @@ export function SettingsView({
           save={save}
         />
         <HeartbeatSection values={values} error={errors.heartbeatTimes} save={save} />
+        <DecisionsSection values={values} error={errors.decisions} save={save} />
 
         <Section title={t('Mascote e sons')}>
           <Row

@@ -1,0 +1,234 @@
+// As decisões rápidas nas configurações (Fases 115 e 116): o provedor do Jev (desligado por
+// padrão), a chave da TypeSafe, o modelo, o Testar, o batimento que pergunta antes e as últimas
+// decisões anotadas.
+import { useCallback, useEffect, useState } from 'react'
+import type { JSX } from 'react'
+import { Row, Section, TextInput, Toggle } from './SettingsFields'
+import { DEFAULT_DECIDE_MODEL, describeTest, HEARTBEAT_THRESHOLDS } from '../../shared/decide'
+import type { DecideProvider, DecisionLogEntry, DecisionsConfig } from '../../shared/decide'
+import type { Settings } from '../../shared/ipc'
+import { dateLocale, t } from '../../shared/i18n'
+
+type Keys = { typesafeKey: boolean | null; openrouterKey: boolean | null }
+
+function TypesafeKey({
+  present,
+  onChanged
+}: {
+  present: boolean | null
+  onChanged: () => void
+}): JSX.Element {
+  const [draft, setDraft] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null)
+  const run = async (action: () => Promise<{ ok: boolean; message: string }>): Promise<void> => {
+    setBusy(true)
+    try {
+      const result = await action()
+      if (result.ok) setDraft('')
+      setMessage({ ok: result.ok, text: result.message })
+      onChanged()
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <div className={`settings-row${message && !message.ok ? ' invalid' : ''}`}>
+      <span className="settings-label">{t('Chave da TypeSafe')}</span>
+      <div className="openrouter-key">
+        <input
+          type="password"
+          value={draft}
+          placeholder={present ? t('•••••••• guardada') : ''}
+          autoComplete="off"
+          spellCheck={false}
+          aria-label={t('Chave da TypeSafe')}
+          onChange={(event) => setDraft(event.target.value)}
+        />
+        <button
+          type="button"
+          className="settings-button"
+          disabled={busy || !draft.trim()}
+          onClick={() => void run(() => window.wisp.decide.setTypesafeKey(draft))}
+        >
+          {t('Guardar')}
+        </button>
+        {present && (
+          <button
+            type="button"
+            className="settings-button"
+            disabled={busy}
+            onClick={() => void run(() => window.wisp.decide.clearTypesafeKey())}
+          >
+            {t('Apagar')}
+          </button>
+        )}
+      </div>
+      <small className="settings-hint">
+        {t('Ela fica no chaveiro do sistema, nunca no config.json.')}
+      </small>
+      {message && (
+        <small className={message.ok ? 'settings-hint' : 'settings-error'} role="status">
+          {message.text}
+        </small>
+      )}
+    </div>
+  )
+}
+
+export function DecisionsSection({
+  values,
+  error,
+  save
+}: {
+  values: Settings
+  error?: string
+  save: (patch: Partial<Settings>) => Promise<boolean>
+}): JSX.Element {
+  const decisions = values.decisions
+  const [keys, setKeys] = useState<Keys>({ typesafeKey: null, openrouterKey: null })
+  const [recent, setRecent] = useState<DecisionLogEntry[]>([])
+  const [testing, setTesting] = useState(false)
+  const [tested, setTested] = useState<{ ok: boolean; text: string } | null>(null)
+  const refresh = useCallback(() => {
+    void window.wisp.decide.status().then(setKeys)
+    void window.wisp.decide.recent().then(setRecent)
+  }, [])
+  useEffect(refresh, [refresh])
+  const change = (patch: Partial<DecisionsConfig>): Promise<boolean> =>
+    save({ decisions: { ...decisions, ...patch } })
+  const test = async (): Promise<void> => {
+    setTesting(true)
+    setTested(null)
+    try {
+      const result = await window.wisp.decide.test()
+      setTested({ ok: result.ok, text: describeTest(result) })
+      refresh()
+    } finally {
+      setTesting(false)
+    }
+  }
+  const provider = decisions.provider
+  const threshold =
+    (Object.entries(HEARTBEAT_THRESHOLDS).find(
+      ([, value]) => value === decisions.heartbeatThreshold
+    )?.[0] as keyof typeof HEARTBEAT_THRESHOLDS | undefined) ?? null
+  return (
+    <Section title={t('Decisões rápidas (Jev)')}>
+      <p className="settings-hint">
+        {t(
+          'O Jev, da TypeSafe AI, não escreve texto: recebe um estado e perguntas e devolve as respostas com as probabilidades, em menos de um segundo e por uma fração do custo. O Wisp o usa para decidir o que hoje abre um Claude inteiro. Ligado, o estado de cada decisão sai da máquina para o provedor; ele nunca aprova um card, e sem ele tudo segue como antes.'
+        )}
+      </p>
+      <Row label={t('Provedor')} error={error}>
+        <select
+          value={provider ?? ''}
+          onChange={(event) =>
+            void change({
+              provider: (event.target.value || null) as DecideProvider | null,
+              model: null
+            })
+          }
+        >
+          <option value="">{t('Desligado (nada sai da máquina)')}</option>
+          <option value="openrouter">{t('OpenRouter (a chave das conversas)')}</option>
+          <option value="typesafe">{t('TypeSafe (uma chave própria)')}</option>
+        </select>
+      </Row>
+      {provider === 'openrouter' && (
+        <p className={keys.openrouterKey === false ? 'settings-error' : 'settings-hint'}>
+          {keys.openrouterKey === false
+            ? t('Falta a chave da OpenRouter: guarde-a na seção OpenRouter, em Claude Code.')
+            : t(
+                'Usa a chave da OpenRouter que está no chaveiro; o custo vai para a sua conta de lá.'
+              )}
+        </p>
+      )}
+      {provider === 'typesafe' && <TypesafeKey present={keys.typesafeKey} onChanged={refresh} />}
+      {provider && (
+        <>
+          <Row
+            label={t('Modelo')}
+            hint={t('Vazio: {model}, o Jev de agora.', { model: DEFAULT_DECIDE_MODEL[provider] })}
+          >
+            <TextInput
+              value={decisions.model ?? ''}
+              placeholder={DEFAULT_DECIDE_MODEL[provider]}
+              onCommit={(model) => change({ model: model || null })}
+            />
+          </Row>
+          <div className="settings-row">
+            <button
+              type="button"
+              className="settings-button"
+              disabled={testing}
+              onClick={() => void test()}
+            >
+              {testing ? t('Perguntando…') : t('Testar')}
+            </button>
+            {tested && (
+              <small className={tested.ok ? 'settings-hint' : 'settings-error'} role="status">
+                {tested.text}
+              </small>
+            )}
+          </div>
+        </>
+      )}
+      {provider && (
+        <Toggle
+          label={t('O batimento pergunta ao Jev antes de abrir o Claude')}
+          hint={t(
+            'O Wisp junta a agenda, o GitHub, os lembretes, a sua lista de tarefas e o diário, e o Jev diz se há algo para você agora. Sem nada, o Claude não abre e o diário anota. O que só as ferramentas do Claude alcançam (como o e-mail) fica de fora nesses batimentos.'
+          )}
+          checked={decisions.heartbeat}
+          onChange={(heartbeat) => void change({ heartbeat })}
+        />
+      )}
+      {provider && decisions.heartbeat && (
+        <Row label={t('Limite')} hint={t('Abaixo desta chance de haver algo, o Claude não abre.')}>
+          <select
+            value={threshold ?? 'outro'}
+            onChange={(event) =>
+              void change({
+                heartbeatThreshold:
+                  HEARTBEAT_THRESHOLDS[event.target.value as keyof typeof HEARTBEAT_THRESHOLDS]
+              })
+            }
+          >
+            <option value="cauteloso">{t('Cauteloso (abre o Claude a partir de 15%)')}</option>
+            <option value="equilibrado">{t('Equilibrado (a partir de 30%)')}</option>
+            <option value="economico">{t('Econômico (a partir de 50%)')}</option>
+            {!threshold && (
+              <option value="outro" disabled>
+                {t('O do config.json ({percent}%)', {
+                  percent: Math.round(decisions.heartbeatThreshold * 100)
+                })}
+              </option>
+            )}
+          </select>
+        </Row>
+      )}
+      {recent.length > 0 && (
+        <div className="decisions-recent">
+          <span className="settings-label">{t('As últimas decisões')}</span>
+          <ul>
+            {recent.slice(0, 8).map((entry) => (
+              <li key={`${entry.at}-${entry.purpose}`} className={entry.ok ? '' : 'failed'}>
+                <time>
+                  {new Date(entry.at).toLocaleString(dateLocale(), {
+                    day: '2-digit',
+                    month: '2-digit',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                  })}
+                </time>{' '}
+                <strong>{entry.purpose}</strong> · {entry.summary}
+                {entry.ok ? ` · ${entry.ms} ms` : ''}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </Section>
+  )
+}

@@ -1408,6 +1408,27 @@ fazendo?`: a caixinha responde, e a resposta longa continua sem parar.
       Rodando, numa cópia, no modo Pedir; no fim, vai para Revisar com a notificação, e o clique
       mostra a aba. Rodar de novo antes de juntar ou descartar diz que a rodada anterior espera.
 
+## Decisões rápidas com o Jev (Fases 115 e 116)
+
+- [ ] Em Configurações → Assistente, **Decisões rápidas (Jev)** começa desligada; o batimento
+      **Conferir agora** abre o Claude como antes, e nada vai para a OpenRouter nem para a TypeSafe.
+- [ ] **OpenRouter**, com a chave das conversas guardada: **Testar** responde em menos de um
+      segundo, com `urgente: sim …; area: pagamentos …; gravidade: nota …`, e a decisão aparece nas
+      últimas. Sem a chave, a seção diz onde guardar.
+- [ ] **TypeSafe**: uma chave da TypeSafe em **Guardar** vai para o chaveiro (não para o
+      `config.json`), e o **Testar** responde pela System One. Uma chave errada: "O provedor
+      recusou a chave (401)".
+- [ ] Com **O batimento pergunta ao Jev antes**, num dia sem compromissos, sem CI vermelho e sem
+      lembretes: **Conferir agora** não abre aba nenhuma, e o diário diz "o Jev conferiu (N% de
+      haver algo), e o Claude não abriu".
+- [ ] Com um CI vermelho num PR seu (ou um compromisso daqui a uma hora): o Claude abre e o aviso
+      chega como antes.
+- [ ] Sem rede: o batimento abre o Claude como antes, e as últimas decisões dizem por que o Jev
+      não respondeu. `~/.local/share/wisp/decisoes.json` não tem nada do estado (a agenda, o
+      checklist).
+- [ ] Ao longo de uma semana: quantos batimentos o Jev poupou, e se algum que devia avisar ficou
+      quieto (troque o limite para cauteloso se sim).
+
 ## O clima para o Claude (Fase 108)
 
 - [ ] "Como vai estar o tempo amanhã?" responde com a previsão da sua cidade (pela `weather`, sem

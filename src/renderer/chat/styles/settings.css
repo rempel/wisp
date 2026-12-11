@@ -337,6 +337,27 @@
   outline: 2px solid color-mix(in srgb, var(--accent) 25%, transparent);
 }
 
+.decisions-recent ul {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+}
+
+.decisions-recent li {
+  margin: 2px 0;
+  color: var(--muted);
+  word-break: break-word;
+}
+
+.decisions-recent li.failed {
+  color: var(--danger-text);
+}
+
+.decisions-recent time {
+  font-variant-numeric: tabular-nums;
+}
+
 .calendar-links {
   display: flex;
   flex-direction: column;

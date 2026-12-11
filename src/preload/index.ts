@@ -1,6 +1,7 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import type { IpcRendererEvent } from 'electron'
 import { IPC, IPC_HOME, IPC_PENTEST } from '../shared/ipc'
+import { IPC_DECIDE } from '../shared/ipc-decide'
 import type { AvatarName } from '../shared/avatars'
 import type { MascotAct } from '../shared/emotions'
 import type {
@@ -265,6 +266,13 @@ const api: WispApi = {
     musicAction: (action) => ipcRenderer.invoke(IPC_HOME.musicAction, action),
     weather: () => ipcRenderer.invoke(IPC_HOME.weather),
     weatherPlace: (name) => ipcRenderer.invoke(IPC_HOME.weatherPlace, name)
+  },
+  decide: {
+    status: () => ipcRenderer.invoke(IPC_DECIDE.status),
+    setTypesafeKey: (key) => ipcRenderer.invoke(IPC_DECIDE.setKey, key),
+    clearTypesafeKey: () => ipcRenderer.invoke(IPC_DECIDE.clearKey),
+    test: () => ipcRenderer.invoke(IPC_DECIDE.test),
+    recent: () => ipcRenderer.invoke(IPC_DECIDE.recent)
   },
   pentest: {
     state: () => ipcRenderer.invoke(IPC_PENTEST.state),
