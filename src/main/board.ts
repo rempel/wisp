@@ -33,8 +33,11 @@ const COLUMNS: BoardColumn[] = ['todo', 'running', 'review', 'done']
 export interface BoardHost {
   tabs: ChatTabs
   worktrees: Worktrees | null
-  /** Uma conversa nova numa pasta (uma aba); sem `mode`, no modo de sempre das conversas novas. */
-  open(folder: string, mode?: PermissionMode): Conversation
+  /**
+   * Uma conversa nova numa pasta (uma aba); sem `mode`, no modo de sempre das conversas novas. Com
+   * `background`, a aba entra sem tomar o foco (o Claude ou uma tarefa começaram o cartão).
+   */
+  open(folder: string, mode?: PermissionMode, background?: boolean): Conversation
   show(): void
 }
 
@@ -149,9 +152,10 @@ export class Board {
 
   /**
    * Começa o cartão: uma conversa numa cópia do projeto (ou na pasta, sem o Git), com o pedido.
-   * Os cartões das tarefas agendadas (Fase 114) rodam no modo Pedir, como toda tarefa.
+   * Os cartões das tarefas agendadas (Fase 114) rodam no modo Pedir, como toda tarefa. Com
+   * `background` (o Claude ou uma tarefa começaram), a aba entra sem tomar o foco nem abrir o painel.
    */
-  async start(id: string): Promise<BoardResult> {
+  async start(id: string, options: { background?: boolean } = {}): Promise<BoardResult> {
     const card = this.byId(id)
     if (!card || card.column === 'running') return { ok: false, message: t('pedido inválido') }
     if (this.host.tabs.full) {
@@ -170,14 +174,18 @@ export class Board {
         })
       }
     }
-    const conversation = this.host.open(folder, card.by === 'task' ? 'default' : undefined)
+    const conversation = this.host.open(
+      folder,
+      card.by === 'task' ? 'default' : undefined,
+      options.background
+    )
     card.conversation = conversation.id
     card.column = 'running'
     this.sawBusy.delete(card.id)
     this.startedAt.set(card.id, Date.now())
     conversation.showUser(card.prompt, false)
     conversation.send(card.prompt, [], () => ({ name: '', size: 0 }))
-    this.host.show()
+    if (!options.background) this.host.show()
     this.save()
     this.watch()
     return { ok: true, message: '' }

@@ -32,8 +32,27 @@ function inlineCode(code: string): string {
 }
 
 /** A mensagem com as notas, na ordem do arquivo e da linha. Vazia sem notas. */
-export function notesMessage(notes: DiffNote[]): string {
-  const kept = notes.filter((note) => note.text.trim())
+/**
+ * O caminho relativo à pasta da conversa, quando está dentro dela (o resto fica inteiro). A pasta
+ * pode vir com o ~ da pasta pessoal (como o painel a mostra): aí vale o resto dela.
+ */
+function shown(path: string, base: string | null): string {
+  const root = base?.replace(/[\\/]+$/, '')
+  if (!root) return path
+  if (root.startsWith('~/')) {
+    const rest = `${root.slice(1)}/`
+    const at = path.indexOf(rest)
+    return at > 0 ? path.slice(at + rest.length) : path
+  }
+  return path.startsWith(`${root}/`) || path.startsWith(`${root}\\`)
+    ? path.slice(root.length + 1)
+    : path
+}
+
+export function notesMessage(notes: DiffNote[], base: string | null = null): string {
+  const kept = notes
+    .filter((note) => note.text.trim())
+    .map((note) => ({ ...note, path: shown(note.path, base) }))
   if (!kept.length) return ''
   const sorted = [...kept].sort((a, b) => a.path.localeCompare(b.path) || a.line - b.line)
   const items = sorted.map((note, index) => {

@@ -21,7 +21,7 @@ export interface BoardTools {
     folder: string,
     extra?: Pick<BoardCard, 'issue' | 'by' | 'task'>
   ): BoardResult & { id?: string }
-  start(id: string): Promise<BoardResult>
+  start(id: string, options?: { background?: boolean }): Promise<BoardResult>
   status(id: string): Promise<CardStatus | null>
 }
 
@@ -158,7 +158,8 @@ export function registerBoardTools(server: McpServer, options: BoardToolsOptions
       if (card.column !== 'todo') {
         return failed(`O cartão está em ${COLUMN[card.column]}: só um em A fazer pode começar.`)
       }
-      const result = await board.start(id)
+      // A aba do cartão entra sem tirar a conversa que coordena da frente.
+      const result = await board.start(id, { background: true })
       if (!result.ok) return failed(result.message)
       const started = board.list().find((item) => item.id === id)
       return text(

@@ -89,11 +89,14 @@ function NoteForm({
 
 export function ChangesTab({
   conversation,
+  folder,
   busy,
   onCompose
 }: {
   /** A conversa em foco (null: uma sessão do terminal, ou nenhuma). */
   conversation: string | null
+  /** A pasta dela: as notas dizem os caminhos a partir daqui. */
+  folder: string | null
   /** O Claude está respondendo: desfazer espera. */
   busy: boolean
   /** Um texto para a caixa da conversa em foco (as notas, Fase 110). */
@@ -109,7 +112,7 @@ export function ChangesTab({
   const notes = useDiffNotes(conversation)
 
   const sendNotes = (): void => {
-    const message = notesMessage(notes)
+    const message = notesMessage(notes, folder)
     if (!conversation || !message) return
     onCompose(message)
     clearDiffNotes(conversation)

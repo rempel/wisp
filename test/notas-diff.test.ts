@@ -45,3 +45,23 @@ test('uma nota só, um trecho com crases, uma linha vazia e nenhuma nota', () =>
   assert.equal(notesMessage([note('a.md', 1, 'x', '   ')]), '')
   assert.equal(notesMessage([]), '')
 })
+
+test('os caminhos a partir da pasta da conversa, e os de fora inteiros', () => {
+  const notes = [
+    note('/p/src/b.ts', 3, 'x', 'Dentro.'),
+    note('/outra/c.ts', 1, 'y', 'Fora.'),
+    note('/pasta/a.ts', 2, 'z', 'Nome parecido, de outra pasta.')
+  ]
+  const message = notesMessage(notes, '/p/')
+  assert.ok(message.includes('`src/b.ts:3`'), message)
+  assert.ok(message.includes('`/outra/c.ts:1`'), message)
+  assert.ok(message.includes('`/pasta/a.ts:2`'), message)
+  // A pasta como o painel a mostra, com o ~.
+  const home = notesMessage([note('/home/eu/loja/src/b.ts', 3, 'x', 'Dentro.')], '~/loja')
+  assert.ok(home.includes('`src/b.ts:3`'), home)
+  const other = notesMessage([note('/home/eu/lojas/b.ts', 3, 'x', 'Fora.')], '~/loja')
+  assert.ok(other.includes('`/home/eu/lojas/b.ts:3`'), other)
+  // No Windows, a barra invertida.
+  const windows = notesMessage([note('C:\\p\\src\\b.ts', 3, 'x', 'Dentro.')], 'C:\\p')
+  assert.ok(windows.includes('`src\\b.ts:3`'), windows)
+})

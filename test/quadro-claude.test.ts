@@ -34,6 +34,7 @@ git(original, 'commit', '-q', '-m', 'início')
 interface Opened {
   folder: string
   mode: PermissionMode | undefined
+  background: boolean | undefined
   sent: string[]
   events: ChatEvent[]
 }
@@ -56,8 +57,8 @@ function fakeHost(): { host: BoardHost; opened: Opened[] } {
         join(HOME, 'copias-claude'),
         join(HOME, 'copias-claude.json')
       ),
-      open: (folder, mode) => {
-        const record: Opened = { folder, mode, sent: [], events: [] }
+      open: (folder, mode, background) => {
+        const record: Opened = { folder, mode, background, sent: [], events: [] }
         const id = `c${opened.length + 1}`
         opened.push(record)
         const api = {
@@ -153,6 +154,7 @@ test('quadro do Claude: pôr, começar numa cópia e ver o que mudou', async () 
       assert.equal(opened.length, 1)
       // O modo de sempre das conversas novas, como o clique em Começar.
       assert.equal(opened[0].mode, undefined)
+      assert.equal(opened[0].background, true, 'a aba entra sem tirar a conversa da frente')
       assert.deepEqual(opened[0].sent, ['Adicione um modo escuro.'])
       const again = await call('board_start', { id: card.id })
       assert.equal(again.error, true)

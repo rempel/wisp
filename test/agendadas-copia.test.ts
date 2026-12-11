@@ -46,6 +46,7 @@ const TASK: ScheduledTask = {
 interface Opened {
   folder: string
   mode: PermissionMode | undefined
+  background: boolean | undefined
   sent: string[]
   busy: boolean
 }
@@ -67,8 +68,8 @@ function fakeHost(): { host: BoardHost; opened: Opened[] } {
         join(HOME, 'copias-tarefa'),
         join(HOME, 'copias-tarefa.json')
       ),
-      open: (folder, mode) => {
-        const record: Opened = { folder, mode, sent: [], busy: false }
+      open: (folder, mode, background) => {
+        const record: Opened = { folder, mode, background, sent: [], busy: false }
         const id = `t${opened.length + 1}`
         opened.push(record)
         const api = {
@@ -118,6 +119,7 @@ test('tarefa numa cópia: vira cartão, roda no modo Pedir e avisa em Revisar', 
   assert.ok(card.copy && card.copy !== original)
   assert.equal(opened[0].folder, card.copy)
   assert.equal(opened[0].mode, 'default', 'a tarefa roda no modo Pedir')
+  assert.equal(opened[0].background, true)
   assert.deepEqual(opened[0].sent, ['Atualize.'])
 
   // A rodada seguinte não empilha outra cópia enquanto esta roda.
@@ -152,6 +154,7 @@ test('tarefa numa cópia: vira cartão, roda no modo Pedir e avisa em Revisar', 
   const mine = board.list().find((item) => item.title === 'Meu') as BoardCard
   await board.start(mine.id)
   assert.equal(opened[opened.length - 1].mode, undefined)
+  assert.equal(opened[opened.length - 1].background, undefined, 'o seu clique mostra a aba')
   board.tick(Date.now() + 120_000)
   assert.equal(reviewed.length, 2, 'só os dois cartões da tarefa avisaram')
   await board.discard(mine.id)

@@ -12,7 +12,8 @@ dias), **G** (uma semana ou mais).
 validação com o uso. Cada uma diz o que os testes cobrem e o que só o uso num sistema de verdade
 confirma. Das Fases 79 a 86 (o Wisp que lembra e cuida da agenda), as que dizem "pronta"
 estão implementadas e esperam a validação (todas, desde novembro de 2026). As Fases 87 a 91 (a
-interface completa) também estão prontas e esperam a validação.
+interface completa) também estão prontas e esperam a validação. As Fases 109 a 114 (a cópia que
+vai até o PR, com ideias vindas do Orca) estão prontas e esperam a validação.
 
 ## Fases 59 a 72: a bancada que trabalha, o sistema por perto (novembro de 2026)
 
@@ -1031,7 +1032,7 @@ mexer nos princípios.
 #### Fase 109: a cópia pronta para rodar
 
 **Status:** pronta, esperando validação (testes: `test/copias-preparo.test.ts`, com o git de
-verdade). **Só o uso confirma:** o Claude de verdade rodando o preparo pelo card antes dos testes.
+verdade; `e2e/copia-pr.mjs`). **Só o uso confirma:** o Claude de verdade rodando o preparo pelo card antes dos testes.
 
 - **Os arquivos (M):** em Configurações → Projetos, cada projeto ganha os **arquivos para a cópia**
   (`.env`, `.env.*`, `config/local.json`: caminhos relativos, com `*` só no nome do arquivo). Ao
@@ -1052,8 +1053,9 @@ passa pelo card em qualquer sistema, e um erro no preparo ele mesmo lê e explic
 
 #### Fase 110: notas no diff
 
-**Status:** pronta, esperando validação (testes: `test/notas-diff.test.ts`). **Só o uso
-confirma:** o clique na linha do editor do diff, em linha e lado a lado.
+**Status:** pronta, esperando validação (testes: `test/notas-diff.test.ts`; `e2e/copia-pr.mjs`,
+com o clique de verdade na margem do diff). **Só o uso confirma:** o clique nos dois jeitos do
+diff, em linha e lado a lado.
 
 - **A nota (M):** na aba Mudanças da bancada, um clique no número de uma linha do diff abre uma
   caixa para a nota daquela linha. As notas se acumulam (de vários arquivos) numa faixa no topo da
@@ -1069,7 +1071,7 @@ Nota: as notas vivem na página (somem ao fechar o Wisp), como o rascunho de uma
 #### Fase 111: da cópia ao PR, e de volta
 
 **Status:** pronta, esperando validação (testes: `test/copia-pr.test.ts`; o `test/github.test.ts`
-com o ramo do PR). **Só o uso confirma:** com o seu `gh` e um PR de verdade.
+com o ramo do PR; `e2e/copia-pr.mjs`, até o pedido na caixa). **Só o uso confirma:** com o seu `gh` e um PR de verdade.
 
 - **Commit e PR (M):** na barra de uma conversa numa cópia, ao lado de Juntar, **Commit e PR**
   põe na caixa o pedido pronto: conferir o diff, escrever a mensagem no estilo do repositório,
@@ -1107,7 +1109,7 @@ Nota: o Linear fica para um servidor MCP de terceiros, como as outras integraç�
 #### Fase 113: o quadro nas mãos do Claude
 
 **Status:** pronta, esperando validação (testes: `test/quadro-claude.test.ts`, com o servidor MCP
-de verdade). **Só o uso confirma:** o Claude de verdade quebrando uma tarefa em cartões.
+de verdade; `e2e/quadro-claude.mjs`, com o card). **Só o uso confirma:** o Claude de verdade quebrando uma tarefa em cartões.
 
 - **As ferramentas (M):** no servidor `desktop`, `board_list` (os cartões), `board_add` (um cartão
   em A fazer, numa pasta de projeto), `board_start` (começa um cartão numa cópia) e `board_status`
@@ -1122,7 +1124,8 @@ depois de permitidos, os três rodam em cópias, e `board_status` diz o que cada
 
 #### Fase 114: tarefas agendadas numa cópia
 
-**Status:** pronta, esperando validação (testes: `test/agendadas-copia.test.ts`). **Só o uso
+**Status:** pronta, esperando validação (testes: `test/agendadas-copia.test.ts`;
+`e2e/quadro-claude.mjs`). **Só o uso
 confirma:** uma tarefa de verdade num repositório seu.
 
 - **Numa cópia (P):** uma tarefa agendada com pasta pode rodar **numa cópia**: em vez de uma aba

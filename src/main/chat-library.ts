@@ -172,7 +172,13 @@ export function registerLibrary(ctx: LibraryContext): SearchIndex {
     {
       tabs,
       worktrees: copies.worktrees,
-      open: (folder, mode) => tabs.addChat(ctx.makeConversation(mode, undefined, folder)),
+      open: (folder, mode, background) => {
+        const conversation = ctx.makeConversation(mode, undefined, folder)
+        if (!background) return tabs.addChat(conversation)
+        tabs.push(conversation)
+        tabs.changed()
+        return conversation
+      },
       show: ctx.show
     },
     () => win()?.webContents ?? null

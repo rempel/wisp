@@ -54,7 +54,7 @@ export function runTaskInCopy(
   }
   const added = board.add(task.name, prompt, folder, { by: 'task', task: task.id })
   if (!added.ok || !added.id) return { ok: false, message: added.message }
-  void board.start(added.id).then(
+  void board.start(added.id, { background: true }).then(
     (result) => {
       if (!result.ok) failed(result.message)
     },
