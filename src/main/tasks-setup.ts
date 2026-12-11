@@ -11,6 +11,10 @@ import { join } from 'path'
 import type { Chat } from './chat'
 import { activeBoard } from './board'
 import { promptValues } from './chat-library'
+import { decider } from './decide'
+import { gateHeartbeat } from './heartbeat-jev'
+import { todos } from './home-ipc'
+import type { Reminder } from './reminders'
 import { runsInCopy, runTaskInCopy, watchTaskCards } from './tasks-copy'
 import { getConfig, notifyConfigChange, onConfigChange, updateConfig } from './config'
 import { deliver, lastReply } from './delivery'
@@ -190,6 +194,9 @@ export function setupTasks(options: {
   github: GithubAlerts
   /** A tela bloqueada (o 'change' com true ao bloquear e false ao desbloquear). */
   screenLock: { on(event: 'change', listener: (locked: boolean) => void): unknown }
+  /** A agenda em texto (null: desligada), para o batimento com o Jev (Fase 116). */
+  agenda?: (days: number) => Promise<string> | null
+  reminders?: () => Reminder[]
 }): {
   scheduler: TaskScheduler
   triggers: TaskTriggers
@@ -233,12 +240,34 @@ export function setupTasks(options: {
           prompt: heartbeatPrompt(checklist(MEMORY_DIR).text, task.time)
         }
       : task
+    if (heartbeat) {
+      if (!chat) return { ok: false, message: t('O Wisp ainda está abrindo.') }
+      // Com as decisões rápidas ligadas, o Jev decide antes se o Claude abre (Fase 116).
+      return gateHeartbeat(task, {
+        config: () => getConfig().decisions,
+        decide: (purpose, request) => decider().decide(purpose, request),
+        sources: {
+          agenda: () => options.agenda?.(2) ?? null,
+          github: () => (getConfig().github ? options.github.describe() : null),
+          reminders: options.reminders,
+          todos: () => todos().list(),
+          diary: () => personalMemory().recentDiary()
+        },
+        checklist: () => checklist(MEMORY_DIR).text,
+        runClaude: () =>
+          options.chat()?.runTask(run, event, { quiet: true, model: 'haiku' }) ?? {
+            ok: false,
+            message: t('O Wisp ainda está abrindo.')
+          },
+        diary: (line) =>
+          personalMemory().save('diario', line, { title: task.name, auto: true as const })
+      }).result
+    }
     const result: TaskResult = inCopy
       ? runInCopy(task, event)
       : chat
-        ? chat.runTask(run, event, heartbeat ? { quiet: true, model: 'haiku' } : undefined)
+        ? chat.runTask(run, event)
         : { ok: false, message: t('O Wisp ainda está abrindo.') }
-    if (heartbeat) return result
     if (result.ok) {
       notify(
         event

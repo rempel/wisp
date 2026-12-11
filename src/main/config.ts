@@ -27,6 +27,8 @@ import {
   validSetup
 } from '../shared/projects'
 import type { Project } from '../shared/projects'
+import { DECIDE_MODEL, DECIDE_PROVIDERS, DEFAULT_DECISIONS } from '../shared/decide'
+import type { DecisionsConfig } from '../shared/decide'
 import { t } from '../shared/i18n'
 import { LANGUAGE_SETTINGS } from '../shared/i18n'
 import type { LanguageSetting } from '../shared/i18n'
@@ -103,6 +105,8 @@ export interface WispConfig {
   pentestTelegram: 'off' | 'resumo' | 'alvo'
   /** O Docker do laboratório noutra máquina (ssh://usuario@host); null: o desta. */
   pentestDockerHost: string | null
+  /** As decisões rápidas com o Jev (Fases 115 e 116): o provedor, o modelo e os usos ligados. */
+  decisions: DecisionsConfig
   mascotPosition: Point | null
   extraAllowedTools: string[]
   /**
@@ -314,6 +318,7 @@ function defaults(): WispConfig {
     pentestAsk: 'ataque',
     pentestTelegram: 'resumo',
     pentestDockerHost: null,
+    decisions: { ...DEFAULT_DECISIONS },
     mascotPosition: null,
     extraAllowedTools: [],
     enabledMcpServers: [],
@@ -486,6 +491,12 @@ const FIELDS: { [K in keyof WispConfig]: z.ZodType<WispConfig[K]> } = {
   pentestRunner: z.enum(['host', 'docker']),
   pentestAsk: z.enum(['inicio', 'ataque', 'tudo']),
   pentestTelegram: z.enum(['off', 'resumo', 'alvo']),
+  decisions: z.object({
+    provider: z.enum(DECIDE_PROVIDERS).nullable(),
+    model: z.string().trim().regex(DECIDE_MODEL).nullable(),
+    heartbeat: z.boolean(),
+    heartbeatThreshold: z.number().min(0.05).max(0.95)
+  }),
   pentestDockerHost: z
     .string()
     .trim()
@@ -747,6 +758,9 @@ const EXPECTED: Partial<Record<keyof WispConfig, string>> = {
   model: t('Só letras, números e . _ - : (um apelido como sonnet ou o nome completo).'),
   openrouterModel: t('O id do modelo na OpenRouter, como aparece no site: provedor/modelo.'),
   localModelsUrl: t('Um endereço http ou https, como http://localhost:11434.'),
+  decisions: t(
+    'O provedor (openrouter, typesafe ou null), o id do modelo (ou null), o batimento (true ou false) e o limite, de 0,05 a 0,95.'
+  ),
   volume: t('O volume vai de 0 a 1.'),
   sleepAfterMinutes: t('Um número de minutos, 0 ou mais (0 desliga o cochilo).'),
   tabSleepMinutes: t('Um número inteiro de minutos, de 0 a 1440 (0: as abas nunca dormem).'),

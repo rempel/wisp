@@ -56,6 +56,9 @@ src/
 │  ├─ mcp-schedule.ts # a agenda que o Claude marca: schedule_task, list_tasks e cancel_task (Fase 83)
 │  ├─ mcp-board.ts   # o quadro nas mãos do Claude: board_list, board_add, board_start e board_status (Fase 113)
 │  ├─ heartbeat.ts   # o batimento: o CHECKLIST.md, o pedido, a resposta quieta e as tarefas internas (Fase 84)
+│  ├─ heartbeat-jev.ts # o batimento pergunta ao Jev antes: o estado, as perguntas e o veredito (Fase 116)
+│  ├─ decide.ts      # o decisor: o Jev pela OpenRouter ou pela TypeSafe, a resposta conferida e o registro (Fase 115)
+│  ├─ decide-ipc.ts  # as decisões rápidas nas configurações: a chave da TypeSafe, o Testar e as últimas (Fase 115)
 │  ├─ chat-runs.ts   # o que o painel acompanha: as tarefas que rodam, o fim dos turnos e o dia da Wisp (Fases 82 a 85)
 │  ├─ telegram.ts    # o bot do Telegram: a Bot API, o pareamento, as mensagens, os áudios e os cards (Fase 85)
 │  ├─ telegram-setup.ts # o Telegram no app: a ficha no chaveiro, a Wisp, o ffmpeg, o IPC (Fase 85)
@@ -1468,6 +1471,31 @@ remove`, com a aba fechada antes). Um cartão que rodava quando o Wisp fechou vo
     ("conferiu, nada de novo"); senão, a entrega de uma tarefa (a Wisp, a notificação, o mascote,
     o Telegram e o diário). Uma que não terminou bem anota que não deu para conferir. A aba fecha
     nos três casos (`closeConversation`).
+- **As decisões rápidas (Fases 115 e 116):**
+  - **o decisor** (`decide.ts`): `decide(propósito, {state, questions})` manda o estado e as
+    perguntas tipadas (`noul`, `choice`, `score`) ao Jev, pela API de decisões da OpenRouter
+    (`/api/alpha/decisions`, com a chave das conversas) ou pela System One da TypeSafe
+    (`/v1/systemone`, com a chave `typesafe` do chaveiro); `WISP_OPENROUTER_URL` e
+    `WISP_TYPESAFE_URL` trocam os endereços (os testes). A chave é lida do chaveiro a cada pedido,
+    nunca guardada. O `parseDecision` (`shared/decide.ts`) confere a resposta inteira contra as
+    perguntas: cada uma com a resposta do mesmo tipo, as probabilidades entre 0 e 1, a escolha
+    entre as opções e a nota dentro da escala; qualquer coisa fora disso é um erro. Desligado,
+    sem chave, sem rede (8 s), recusado, fora do formato ou com um estado de mais de 60 mil
+    caracteres, volta `{ ok: false, message }`, e quem pediu segue pelo caminho de antes. Cada
+    decisão (com um provedor escolhido) vai para `decisoes.json` (0600, as últimas 200): o
+    propósito, as respostas em poucas palavras, o modelo, o tempo e o custo, nunca o estado;
+  - **as configurações** (`decide-ipc.ts`, `IPC_DECIDE`, `DecisionsSection.tsx`): o provedor, a
+    chave da TypeSafe (entra e sai do chaveiro), o modelo, o **Testar** (um caso com as três formas
+    de pergunta) e as últimas decisões. O `setupDecideIpc` é chamado pelo `setupOpenRouterIpc`;
+  - **o batimento** (`heartbeat-jev.ts`): com `decisions.provider` e `decisions.heartbeat`, o
+    `runTask` de um batimento passa pelo `gateHeartbeat`, que devolve logo um "começou" e, em
+    segundo plano, monta o estado (a hora, o checklist sem os comentários, a agenda de hoje e
+    amanhã, o GitHub, os lembretes, as tarefas abertas da sua lista e o `recentDiary`, cada fonte
+    cortada em 6 mil caracteres e esperada até 5 s) e faz duas perguntas: `atencao` (`noul`) e
+    `urgencia` (`score`, de "não há nada" a "agora"). Abaixo de `heartbeatThreshold` e com a
+    urgência abaixo de 2,5, uma linha no diário ("o Jev conferiu…", com a chance); senão, ou com
+    qualquer falha, o `runTask` de sempre (Haiku, quieto). Desligado, o `runTask` de sempre, na
+    hora;
 - **O Wisp no Telegram (Fase 85):**
   - **a Bot API** (`TelegramApi`): `getUpdates` (long polling de 50 s, só `message` e
     `callback_query`), `sendMessage` (cortado em 4.000 caracteres, nas quebras de linha), os

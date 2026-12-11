@@ -6,6 +6,7 @@ import { ipcMain } from 'electron'
 import type { WebContents } from 'electron'
 import { checkKey, listModels, looksLikeKey, OPENROUTER_SECRET } from './openrouter'
 import { deleteSecret, hasSecret, storeSecret } from './secrets'
+import { setupDecideIpc } from './decide-ipc'
 import { IPC } from '../shared/ipc'
 import type { OpenRouterKeyResult } from '../shared/ipc'
 
@@ -20,6 +21,9 @@ export interface OpenRouterIpcOptions {
 /** Registra os pedidos do painel. Devolve se a chave existe (null: ainda não se sabe). */
 export function setupOpenRouterIpc(options: OpenRouterIpcOptions): { hasKey(): boolean | null } {
   const { isSender } = options
+  // As decisões rápidas (Fase 115) usam a chave da OpenRouter ou uma da TypeSafe: a seção delas
+  // fica ao lado desta.
+  setupDecideIpc(isSender)
   let key: boolean | null = null
   let asked = false
   const refreshKey = async (): Promise<void> => {

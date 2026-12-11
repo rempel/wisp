@@ -969,6 +969,19 @@ do Claude Desktop.
   diário que conferiu; com algo, o aviso chega na Wisp, numa notificação e no mascote. Um horário
   perdido com o computador desligado roda ao abrir, até duas horas depois. **Conferir agora**
   roda na hora.
+- **Decisões rápidas com o Jev** (Fases 115 e 116): em Configurações → Assistente, logo abaixo do
+  batimento. O Jev, da TypeSafe AI, não escreve texto: recebe um estado e perguntas e devolve as
+  respostas com as probabilidades, em menos de um segundo e por bem menos que uma conversa.
+  Desligado por padrão (nada sai da máquina). Escolha o provedor: a **OpenRouter** usa a chave das
+  conversas (guardada em Claude Code → OpenRouter); a **TypeSafe** pede uma chave própria, que vai
+  para o chaveiro. **Testar** manda um caso de exemplo e mostra as respostas e o tempo; abaixo, as
+  últimas decisões (o que foi decidido, nunca o estado). Com **O batimento pergunta ao Jev antes de
+  abrir o Claude**, cada batimento junta a agenda, o GitHub, os lembretes, a sua lista de tarefas e
+  o diário e pergunta se há algo para você agora: abaixo do limite (cauteloso, 15%; equilibrado,
+  30%; econômico, 50%), o Claude não abre e o diário diz "o Jev conferiu", com a chance; acima, ou
+  se o Jev achar que é para agora, o Claude abre como sempre. O e-mail, que só o Claude alcança,
+  fica de fora nesses batimentos. Sem rede, sem chave ou com um erro, o Claude abre como antes. O
+  Jev nunca aprova um card.
 - **O Wisp no Telegram** (Fase 85): em Configurações → Telegram. Crie um bot no @BotFather (no
   Telegram), cole a ficha dele e **Guardar** (ela vai para o chaveiro); **Parear o meu usuário**
   mostra um código de 6 números: mande ao bot, e pronto. Daí em diante, o que você manda ao bot
@@ -1736,6 +1749,7 @@ Fica em `~/.config/wisp/config.json` e é criada com os padrões na primeira exe
   "usageAlerts": true,
   "provider": "subscription",
   "openrouterModel": null,
+  "decisions": { "provider": null, "model": null, "heartbeat": false, "heartbeatThreshold": 0.3 },
   "phoneApprovals": false,
   "phoneServer": "https://ntfy.sh",
   "phoneAfterSeconds": 60,
@@ -1914,6 +1928,13 @@ assinatura) ou `"openrouter"` (experimental; veja [OpenRouter](#openrouter-exper
 aba troca o seu na pílula do provedor. `openrouterModel` é o modelo da OpenRouter, como no site
 (`"provedor/modelo"`); a pílula do modelo, numa conversa pela OpenRouter, grava aqui. A chave
 nunca fica no arquivo: ela vai para o chaveiro do sistema pela tela de configurações.
+
+`decisions` são as decisões rápidas com o Jev (Fases 115 e 116): `provider` é `null` (desligado,
+o padrão), `"openrouter"` ou `"typesafe"`; `model` é o id do modelo (`null`: `typesafe/jev-1.14`
+pela OpenRouter, `jev-1.14` pela TypeSafe); `heartbeat` faz o batimento perguntar ao Jev antes de
+abrir o Claude; e `heartbeatThreshold` é a chance de haver algo abaixo da qual o Claude não abre,
+de 0,05 a 0,95 (as configurações oferecem 0,15, 0,3 e 0,5). As chaves ficam no chaveiro; as
+últimas 200 decisões, sem o estado, em `~/.local/share/wisp/decisoes.json`.
 
 `updateCheck` liga o aviso de versão nova: uma vez por dia, o Wisp pergunta ao GitHub qual é a
 última versão publicada e, se for mais nova, avisa numa notificação (uma vez por versão), com o

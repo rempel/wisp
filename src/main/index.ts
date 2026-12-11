@@ -651,7 +651,10 @@ async function start(ready: (run: (command: WispCommand) => void) => void): Prom
     chat: () => chat,
     notify,
     github,
-    screenLock
+    screenLock,
+    // O que o batimento junta para o Jev (Fase 116).
+    agenda: (days) => (getConfig().calendar ? calendar.describe(days) : null),
+    reminders: () => reminders.list()
   })
   // A OpenRouter e as skills nas configurações.
   const openrouter = setupOpenRouterIpc({
