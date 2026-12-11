@@ -3201,7 +3201,6 @@ export const EN: Record<string, string> = {
   Geral: 'General',
   'O modelo, o modo, as pastas e os projetos': 'The model, the mode, folders and projects',
   Assistente: 'Assistant',
-  'O batimento, as tarefas agendadas e os prompts': 'The heartbeat, scheduled tasks and prompts',
   Aparência: 'Appearance',
   'O tema, o tamanho e a acessibilidade': 'Theme, size and accessibility',
   'O avatar, as danças e os sons': 'The avatar, dances and sounds',
@@ -3719,5 +3718,92 @@ export const EN: Record<string, string> = {
   'Roda numa cópia do Git do projeto, como um cartão do quadro, no modo Pedir. No fim, o cartão vai para Revisar, para você juntar ou descartar.':
     'It runs in a Git copy of the project, as a board card, in Ask mode. When it finishes, the card goes to Review, for you to join or discard.',
   'Rodando num cartão do quadro, numa cópia do Git, no modo Pedir.':
-    'Running in a board card, in a Git copy, in Ask mode.'
+    'Running in a board card, in a Git copy, in Ask mode.',
+  'O provedor (openrouter, typesafe ou null), o id do modelo (ou null), o batimento (true ou false) e o limite, de 0,05 a 0,95.':
+    'The provider (openrouter, typesafe or null), the model id (or null), the heartbeat (true or false) and the threshold, from 0.05 to 0.95.',
+  'O pagamento falha para todos os clientes desde as 14h, depois do deploy.':
+    'Payments have been failing for every customer since 2 p.m., after the deploy.',
+  'Isto precisa da atenção de alguém agora?': "Does this need someone's attention now?",
+  'Qual área deve cuidar disto?': 'Which team should handle this?',
+  'Cobrança, checkout e pagamentos.': 'Billing, checkout and payments.',
+  'Deploy, servidores e rede.': 'Deploys, servers and network.',
+  'Nenhuma das acima.': 'None of the above.',
+  'Quão grave é?': 'How serious is it?',
+  'Pode esperar': 'Can wait',
+  'Precisa de conserto nesta semana': 'Needs a fix this week',
+  'Parou tudo': 'Everything is down',
+  'Isso não parece uma chave da TypeSafe.': "That doesn't look like a TypeSafe key.",
+  'A chave está no chaveiro. Confira com Testar.': 'The key is in the keyring. Check it with Test.',
+  'A chave saiu do chaveiro.': 'The key was removed from the keyring.',
+  'teste das configurações': 'settings test',
+  'As decisões rápidas estão desligadas.': 'Quick decisions are off.',
+  'O estado não vira JSON.': "The state can't be turned into JSON.",
+  'O estado passou de {max} caracteres.': 'The state is longer than {max} characters.',
+  'Falta a chave da OpenRouter (guarde-a em Configurações, no provedor das conversas).':
+    'The OpenRouter key is missing (save it in Settings, under the chat provider).',
+  'Falta a chave da TypeSafe (guarde-a na seção Decisões rápidas).':
+    'The TypeSafe key is missing (save it in the Quick decisions section).',
+  'Não consegui falar com o Jev ({message}).': "Couldn't reach Jev ({message}).",
+  'O provedor recusou a chave ({status}).': 'The provider rejected the key ({status}).',
+  'O Jev respondeu {status}: {message}': 'Jev answered {status}: {message}',
+  'O Jev respondeu {status}.': 'Jev answered {status}.',
+  'O Jev respondeu fora do formato: {problem}.': "Jev's answer was malformed: {problem}.",
+  '(cortado)': '(cut)',
+  vencida: 'overdue',
+  'É um batimento do assistente do usuário: ele confere, em horários fixos, o checklist do estado. Há algo aqui que mereça a atenção do usuário agora? Conta: um compromisso nas próximas horas ou um conflito na agenda, um CI quebrado num PR dele, uma revisão pedida a ele, um lembrete ou tarefa vencidos ou para hoje, algo deixado em aberto no diário. Não conta: o que ele já sabe ou já foi feito, e o que só vale para outro dia.':
+    "This is a heartbeat from the user's assistant: at fixed times it goes through the checklist in the state. Is there anything here that deserves the user's attention now? It counts: an appointment in the next few hours or a calendar conflict, a broken CI on one of their PRs, a review requested from them, a reminder or task that is overdue or due today, something left open in the diary. It doesn't count: what they already know or have already done, and what only matters on another day.",
+  'Há algo novo ou com hora que ele precisa saber agora.':
+    'There is something new or time-bound they need to know now.',
+  'Nada pede atenção agora; pode esperar o próximo batimento.':
+    'Nothing needs attention now; it can wait for the next heartbeat.',
+  'Quão urgente é o mais urgente do estado?': 'How urgent is the most urgent thing in the state?',
+  'Não há nada': 'There is nothing',
+  'Pode esperar outro dia': 'Can wait for another day',
+  'Precisa ser visto hoje': 'Needs a look today',
+  'Precisa ser visto agora': 'Needs a look now',
+  '{name}: o Jev conferiu ({chance} de haver algo), e o Claude não abriu.':
+    "{name}: Jev checked ({chance} chance of something), and Claude didn't open.",
+  'batimento das {time}': '{time} heartbeat',
+  'Respondeu em {ms} ms ({model}): {answers}.': 'Answered in {ms} ms ({model}): {answers}.',
+  'Chave da TypeSafe': 'TypeSafe key',
+  'Ela fica no chaveiro do sistema, nunca no config.json.':
+    'It stays in the system keyring, never in config.json.',
+  'Decisões rápidas (Jev)': 'Quick decisions (Jev)',
+  'O Jev, da TypeSafe AI, não escreve texto: recebe um estado e perguntas e devolve as respostas com as probabilidades, em menos de um segundo e por uma fração do custo. O Wisp o usa para decidir o que hoje abre um Claude inteiro. Ligado, o estado de cada decisão sai da máquina para o provedor; ele nunca aprova um card, e sem ele tudo segue como antes.':
+    "Jev, from TypeSafe AI, doesn't write text: it takes a state and questions and returns the answers with their probabilities, in under a second and for a fraction of the cost. Wisp uses it to decide things that today open a whole Claude. When on, the state of each decision leaves the machine for the provider; it never approves a card, and without it everything works as before.",
+  Provedor: 'Provider',
+  'Desligado (nada sai da máquina)': 'Off (nothing leaves the machine)',
+  'OpenRouter (a chave das conversas)': 'OpenRouter (the chat key)',
+  'TypeSafe (uma chave própria)': 'TypeSafe (its own key)',
+  'Falta a chave da OpenRouter: guarde-a na seção OpenRouter, em Claude Code.':
+    'The OpenRouter key is missing: save it in the OpenRouter section, under Claude Code.',
+  'Usa a chave da OpenRouter que está no chaveiro; o custo vai para a sua conta de lá.':
+    'Uses the OpenRouter key in the keyring; the cost goes to your account there.',
+  'Vazio: {model}, o Jev de agora.': 'Empty: {model}, the current Jev.',
+  'Perguntando…': 'Asking…',
+  Testar: 'Test',
+  'O batimento pergunta ao Jev antes de abrir o Claude':
+    'The heartbeat asks Jev before opening Claude',
+  'O Wisp junta a agenda, o GitHub, os lembretes, a sua lista de tarefas e o diário, e o Jev diz se há algo para você agora. Sem nada, o Claude não abre e o diário anota. O que só as ferramentas do Claude alcançam (como o e-mail) fica de fora nesses batimentos.':
+    "Wisp gathers the calendar, GitHub, reminders, your task list and the diary, and Jev says whether there is something for you now. If there's nothing, Claude doesn't open and the diary notes it. What only Claude's tools can reach (such as email) is left out of these heartbeats.",
+  Limite: 'Threshold',
+  'Abaixo desta chance de haver algo, o Claude não abre.':
+    "Below this chance of something, Claude doesn't open.",
+  'Cauteloso (abre o Claude a partir de 15%)': 'Cautious (opens Claude from 15%)',
+  'Equilibrado (a partir de 30%)': 'Balanced (from 30%)',
+  'Econômico (a partir de 50%)': 'Thrifty (from 50%)',
+  'O do config.json ({percent}%)': 'The one in config.json ({percent}%)',
+  'As últimas decisões': 'Latest decisions',
+  'O batimento, as decisões rápidas, as tarefas agendadas e os prompts':
+    'The heartbeat, quick decisions, scheduled tasks and prompts',
+  'a resposta não é um objeto': 'the answer is not an object',
+  'a resposta não tem as respostas (answers)': 'the answer has no answers',
+  'faltou a resposta de {id}': 'the answer for {id} is missing',
+  'a resposta de {id} veio com outro tipo': 'the answer for {id} has another type',
+  'a resposta de {id} não é uma probabilidade': 'the answer for {id} is not a probability',
+  'as probabilidades de {id} estão fora do formato': 'the probabilities for {id} are malformed',
+  'a escolha de {id} não é uma das opções': 'the choice for {id} is not one of the options',
+  'a nota de {id} está fora da escala': 'the score for {id} is out of range',
+  'sim {p}': 'yes {p}',
+  'nota {score}': 'score {score}'
 }

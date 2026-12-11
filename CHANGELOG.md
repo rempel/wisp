@@ -277,6 +277,14 @@ O que mudou em cada versão do Wisp. O detalhe de cada fase (e o que ficou de fo
   `board_add`, `board_start` (sempre com o card) e `board_status`, para quebrar uma tarefa grande
   em cartões e acompanhar cada um. E uma tarefa agendada com pasta pode rodar **numa cópia**: vira
   um cartão que cai em Revisar, com um aviso.
+- **Decisões rápidas com o Jev** (Fases 115 e 116): o Jev, da TypeSafe AI, recebe um estado e
+  perguntas tipadas (sim ou não, uma escolha, uma nota) e devolve as respostas com as
+  probabilidades, em menos de um segundo. Desligado por padrão; em Configurações → Assistente, pela
+  OpenRouter (a chave das conversas) ou pela TypeSafe (uma chave própria, no chaveiro), com o
+  **Testar** e as últimas decisões (sem o estado). Ligado no batimento, o Wisp junta a agenda, o
+  GitHub, os lembretes, a sua lista de tarefas e o diário e pergunta ao Jev se há algo para você
+  agora: abaixo do limite (cauteloso, equilibrado ou econômico), o Claude não abre e o diário diz
+  que o Jev conferiu. Qualquer falha do Jev abre o Claude como antes, e ele nunca aprova um card.
 - **O clima para o Claude** (Fase 108): a ferramenta `weather` dá o agora e até sete dias, com a
   chance de chuva, para a sua cidade ou outra pelo nome (a Open-Meteo, sem conta). Uma tarefa
   agendada que responde só "NADA" não entrega nada, e assim "me avisa se for chover" só avisa quando

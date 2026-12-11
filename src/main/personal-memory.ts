@@ -395,6 +395,15 @@ export class PersonalMemory {
    * últimos sete), com o fim de cada um.
    */
   dayContext(now = this.now()): string {
+    const recent = this.recentDiary(now)
+    const intro = t(
+      'Esta é a conversa principal com o usuário, a aba Wisp: uma por dia, e a de ontem ficou no histórico. Para continuar de onde parou, use o diário abaixo (e o memory_search para o resto).'
+    )
+    return recent ? `${intro}\n\n${recent}` : intro
+  }
+
+  /** O diário de hoje e o do último dia antes dele (dos últimos sete), com o fim de cada um. */
+  recentDiary(now = this.now()): string {
     const today = dayOf(now)
     const parts: string[] = []
     for (let back = 1; back <= 7; back++) {
@@ -410,10 +419,7 @@ export class PersonalMemory {
       parts.push(
         `## ${t('O diário de hoje ({day})', { day: today })}\n${keepEnd(current, 2_000).text}`
       )
-    const intro = t(
-      'Esta é a conversa principal com o usuário, a aba Wisp: uma por dia, e a de ontem ficou no histórico. Para continuar de onde parou, use o diário abaixo (e o memory_search para o resto).'
-    )
-    return parts.length ? `${intro}\n\n${parts.join('\n\n')}` : intro
+    return parts.join('\n\n')
   }
 
   /**
