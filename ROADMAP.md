@@ -13,8 +13,9 @@ validação com o uso. Cada uma diz o que os testes cobrem e o que só o uso num
 confirma. Das Fases 79 a 86 (o Wisp que lembra e cuida da agenda), as que dizem "pronta"
 estão implementadas e esperam a validação (todas, desde novembro de 2026). As Fases 87 a 91 (a
 interface completa) também estão prontas e esperam a validação. As Fases 109 a 114 (a cópia que
-vai até o PR, com ideias vindas do Orca) estão prontas e esperam a validação. Das Fases 115 a 118 (decisões
-rápidas com o Jev), a 115 e a 116 estão prontas e esperam a validação.
+vai até o PR, com ideias vindas do Orca) estão prontas e esperam a validação. Das Fases 115 a 120 (decisões
+rápidas com o Jev), a 115, a 116, a 119 e a 120 estão prontas e esperam a validação; da 117, os
+avisos do GitHub.
 
 ## Fases 59 a 72: a bancada que trabalha, o sistema por perto (novembro de 2026)
 
@@ -1138,13 +1139,13 @@ confirma:** uma tarefa de verdade num repositório seu.
 **Aceite:** uma tarefa numa cópia, **Rodar agora**: o cartão aparece em Rodando, numa cópia, e vai
 para Revisar com a notificação quando a resposta acaba.
 
-## Fases 115 a 118: decisões rápidas com o Jev (dezembro de 2026)
+## Fases 115 a 120: decisões rápidas com o Jev (dezembro de 2026)
 
 O [Jev](https://openrouter.ai/docs/guides/community/jev), da TypeSafe AI (setembro de 2026), é um
 modelo que não escreve texto: recebe um estado (texto ou JSON) e perguntas tipadas (sim ou não,
 uma escolha, uma nota) e devolve as respostas com as probabilidades, em 70 a 500 ms e a uma
 fração do custo de um LLM. No Wisp, ele entra onde hoje um Claude inteiro (no Haiku) é aberto só
-para decidir, ou onde uma regra fixa adivinha. As regras das quatro fases:
+para decidir, ou onde uma regra fixa adivinha. As regras de todas as fases:
 
 - **Desligado por padrão:** o estado vai para fora da máquina (a OpenRouter ou a TypeSafe), então
   você liga o Jev e cada uso dele. A chave fica no chaveiro (a da OpenRouter já está lá, se você a
@@ -1192,6 +1193,18 @@ como antes.
 
 #### Fase 117: triar o que chega de fora
 
+**Status:** em parte. Os avisos do GitHub estão prontos e esperam a validação (testes:
+`test/jev-usos.test.ts`); o texto dos comentários, o e-mail, a tarefa "quando chega uma revisão" e
+o texto de fora, não. **Só o uso confirma:** se o limite que serve ao batimento serve também aos
+avisos.
+
+- **Os avisos do GitHub (P, pronto):** ligado, cada aviso dos seus PRs (o CI vermelho ou verde, uma
+  revisão, um pedido de revisão) passa pelo Jev antes de interromper: com a chance de valer
+  interromper abaixo do limite (o mesmo do batimento), fica quieto, só na ilha, sem notificação, som
+  nem mascote; uma linha diz quantos ficaram quietos. O Claude continua vendo tudo pelo
+  `github_status`, e as tarefas por evento rodam igual. O estado leva o tipo do aviso, o PR (o
+  repositório, o número e o título), se é rascunho e de quem é o pedido de revisão; até 10 avisos por
+  pergunta (o resto interrompe como antes).
 - **Os alertas (M):** cada comentário de PR, CI vermelho e e-mail lido por uma tarefa passa pelo
   Jev: notificação, só o diário, ou nada. A tarefa "quando chega uma revisão" só roda para os
   comentários que pedem mudança.
@@ -1209,6 +1222,37 @@ como antes.
   onde vêm e a pergunta.
 
 **Aceite:** 300 títulos de issues classificados em segundos, com um card antes.
+
+#### Fase 119: o menor modelo para cada tarefa agendada
+
+**Status:** pronta, esperando validação (testes: `test/jev-usos.test.ts`). **Só o uso confirma:**
+se o Haiku dá conta das tarefas que o Jev manda para ele (e quanto da cota isso poupa).
+
+- **Antes da aba (M):** ligado, uma tarefa que se repete pergunta ao Jev qual o menor modelo que faz
+  o pedido bem: o Haiku, o Sonnet ou o de sempre. O estado leva o nome, o pedido (até 4 mil
+  caracteres), se roda numa pasta (sem o caminho) e o gatilho. A escolha só vale com pelo menos 60%
+  e só desce: nada roda acima do modelo das conversas, e já no Haiku a tarefa nem pergunta. O aviso
+  "Tarefa agendada" diz quando o Jev escolheu um modelo menor.
+- **O que fica de fora (P):** a tarefa de uma vez só (ela sai da lista quando começa), a que roda
+  numa cópia (um cartão) e a OpenRouter (o modelo é outro nome). Sem o Jev, a tarefa roda no modelo
+  de sempre.
+
+**Aceite:** a tarefa "cotação da NVDA" roda no Haiku, e o aviso diz isso; uma tarefa que mexe em
+código roda no modelo de sempre; com o modelo das conversas no Haiku, nada muda.
+
+#### Fase 120: a prioridade das issues do quadro
+
+**Status:** pronta, esperando validação (testes: `test/jev-usos.test.ts`). **Só o uso confirma:**
+se a prioridade sugerida bate com a que você daria.
+
+- **Na lista "Das issues" (P):** ligado, o Jev lê o repositório, o título e as etiquetas de cada
+  issue (nunca o texto) e dá a prioridade (de pode esperar a urgente) e a chance de ela caber numa
+  conversa só; a lista vem com as mais urgentes primeiro, cada uma com a etiqueta da prioridade (e
+  "pequena", a partir de 60%). Oito issues por pergunta, em paralelo; uma pergunta que falha deixa as
+  dela sem prioridade, no fim. Nada vira cartão sozinho.
+
+**Aceite:** uma issue com a etiqueta `bug` e "quebrou o login" no título vem antes de "melhorar o
+README", com "urgente"; sem o Jev, a lista vem como antes.
 
 ## O que vem depois
 

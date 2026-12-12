@@ -50,10 +50,11 @@ const say = async (text) => {
 
 console.log('== O Claude põe e pede para começar (Fase 113)')
 await say(`[quadro Modo escuro|Adicione um modo escuro.|${original}]`)
-const card = await waitFor(
-  () => ev(`document.querySelector('.pane .permission-pending')?.innerText ?? null`),
-  10000
-)
+// O card lê o quadro antes de mostrar o cartão ("Lendo o quadro…"): espera ele chegar.
+const card = await waitFor(async () => {
+  const text = await ev(`document.querySelector('.pane .permission-pending')?.innerText ?? null`)
+  return text && /Modo escuro/.test(text) ? text : null
+}, 10000)
 check(
   'Q1 o card mostra o cartão: o título, o projeto e o pedido',
   /Começar um cartão do quadro/.test(card ?? '') &&

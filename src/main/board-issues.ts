@@ -8,6 +8,9 @@ import { ipcMain } from 'electron'
 import type { IpcMainEvent, IpcMainInvokeEvent } from 'electron'
 import { statSync } from 'fs'
 import type { Board } from './board'
+import { rankIssues } from './board-issues-jev'
+import { getConfig } from './config'
+import { decider } from './decide'
 import { runGh } from './pr-review'
 import type { GitRunner } from './worktrees'
 import { IPC } from '../shared/ipc'
@@ -17,7 +20,7 @@ import { t } from '../shared/i18n'
 /** A consulta: as issues abertas atribuídas a você, as mais novas primeiro. */
 export const ISSUES_QUERY = `query {
   search(query: "is:open is:issue assignee:@me archived:false sort:updated-desc", type: ISSUE, first: 30) {
-    nodes { ... on Issue { number title url repository { nameWithOwner } } }
+    nodes { ... on Issue { number title url repository { nameWithOwner } labels(first: 10) { nodes { name } } } }
   }
 }`
 
@@ -43,7 +46,21 @@ export function parseIssues(raw: unknown): Omit<BoardIssue, 'folder'>[] {
     if (!/^https:\/\/[^\s]+$/.test(url) || typeof issue.number !== 'number') continue
     if (typeof repo !== 'string' || !SLUG.test(repo)) continue
     const title = typeof issue.title === 'string' ? issue.title.replace(/\s+/g, ' ').trim() : ''
-    out.push({ repo, number: issue.number, title: title.slice(0, 200), url })
+    const labelNodes = obj(issue.labels).nodes
+    const labels = Array.isArray(labelNodes)
+      ? labelNodes
+          .map((label) => obj(label).name)
+          .filter((name): name is string => typeof name === 'string' && name.trim() !== '')
+          .map((name) => name.replace(/\s+/g, ' ').trim().slice(0, 50))
+          .slice(0, 10)
+      : []
+    out.push({
+      repo,
+      number: issue.number,
+      title: title.slice(0, 200),
+      url,
+      ...(labels.length ? { labels } : {})
+    })
   }
   return out
 }
@@ -160,6 +177,13 @@ export function setupBoardIssues(
   ipcMain.handle(IPC.boardIssues, async (event): Promise<BoardIssues> => {
     if (!fromChat(event)) return { ok: false, issues: [], message: t('pedido inválido') }
     const result = await listIssues(source, board)
+    // Com as decisões rápidas ligadas, o Jev sugere a prioridade de cada uma (Fase 120).
+    const { decisions } = getConfig()
+    if (result.ok && result.issues.length && decisions.provider && decisions.issues) {
+      result.issues = await rankIssues(result.issues, {
+        decide: (purpose, request) => decider().decide(purpose, request)
+      })
+    }
     last = result.issues
     return result
   })

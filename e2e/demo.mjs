@@ -83,6 +83,7 @@ check(
       'Prompts salvos',
       'Tarefas agendadas',
       'Batimento',
+      'Decisões rápidas (Jev)',
       'Mascote e sons',
       'Aparência e acessibilidade',
       'Atalhos e sistema',

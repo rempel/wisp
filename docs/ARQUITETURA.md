@@ -59,6 +59,9 @@ src/
 │  ├─ heartbeat-jev.ts # o batimento pergunta ao Jev antes: o estado, as perguntas e o veredito (Fase 116)
 │  ├─ decide.ts      # o decisor: o Jev pela OpenRouter ou pela TypeSafe, a resposta conferida e o registro (Fase 115)
 │  ├─ decide-ipc.ts  # as decisões rápidas nas configurações: a chave da TypeSafe, o Testar e as últimas (Fase 115)
+│  ├─ github-jev.ts  # os avisos do GitHub com o Jev na frente: o estado, as perguntas e quem interrompe (Fase 117)
+│  ├─ task-model-jev.ts # o menor modelo de uma tarefa agendada: quem pergunta, a escolha que só desce (Fase 119)
+│  ├─ board-issues-jev.ts # a prioridade das issues do quadro: os lotes, as perguntas e a ordem (Fase 120)
 │  ├─ chat-runs.ts   # o que o painel acompanha: as tarefas que rodam, o fim dos turnos e o dia da Wisp (Fases 82 a 85)
 │  ├─ telegram.ts    # o bot do Telegram: a Bot API, o pareamento, as mensagens, os áudios e os cards (Fase 85)
 │  ├─ telegram-setup.ts # o Telegram no app: a ficha no chaveiro, a Wisp, o ffmpeg, o IPC (Fase 85)
@@ -1496,6 +1499,29 @@ remove`, com a aba fechada antes). Um cartão que rodava quando o Wisp fechou vo
     urgência abaixo de 2,5, uma linha no diário ("o Jev conferiu…", com a chance); senão, ou com
     qualquer falha, o `runTask` de sempre (Haiku, quieto). Desligado, o `runTask` de sempre, na
     hora;
+  - **os avisos do GitHub** (`github-jev.ts`, Fase 117): com `decisions.github`, o `alerted` do
+    `setupGithub` avisa os ouvintes (as tarefas por evento) e põe a linha na ilha como antes, e só
+    então o `gateAlerts` faz uma pergunta `noul` por aviso (`a0`…`a9`; o estado leva a hora e, de
+    cada aviso, o `describeAlert`, se é rascunho e de quem é o pedido de revisão). O `splitAlerts`
+    separa os que interrompem (a chance em `heartbeatThreshold` ou acima, sem resposta, ou depois do
+    décimo) dos quietos, que só ganham uma linha na ilha dizendo quantos; o `interrupt` (a notificação
+    com o clique de investigar, o som e o mascote) roda só com os que interrompem. Qualquer falha,
+    todos interrompem;
+  - **o modelo das tarefas** (`task-model-jev.ts`, Fase 119): no `runTask` de `tasks-setup.ts`,
+    o `routesTask` deixa passar só uma tarefa com `decisions.models`, `provider: 'subscription'`,
+    fora de uma cópia, que se repete e com o modelo das conversas acima do Haiku (`modelRank`: o
+    Haiku 0, o Sonnet 1, o resto 2). O `gateTaskModel` devolve logo um "começou" e, em segundo
+    plano, faz a pergunta `modelo` (`choice`: `haiku`, `sonnet`, `padrao`) com o nome, o pedido
+    (até 4 mil caracteres), se tem pasta (sem o caminho) e o gatilho; o `modelOf` só aceita uma
+    escolha com 60% ou mais e abaixo do modelo de sempre. A aba abre pelo `chat.runTask` com o
+    `model`, e o `announce` manda o aviso de sempre (com o modelo, se o Jev desceu) ou o de que
+    não rodou;
+  - **a prioridade das issues** (`board-issues-jev.ts`, Fase 120): a consulta do gh traz as
+    etiquetas (até 10, limpas no `parseIssues`). Com `decisions.issues`, o `IPC.boardIssues` passa
+    a lista pelo `rankIssues`: lotes de 8 issues em paralelo, cada issue com `pN` (`score`, de
+    pode esperar a urgente) e `sN` (`noul`, cabe numa conversa só), e o estado só com o
+    repositório, o número, o título e as etiquetas. O `byPriority` põe as mais urgentes primeiro e
+    as sem prioridade no fim, na ordem de antes; o `BoardView` mostra a etiqueta (`IssuePriority`);
 - **O Wisp no Telegram (Fase 85):**
   - **a Bot API** (`TelegramApi`): `getUpdates` (long polling de 50 s, só `message` e
     `callback_query`), `sendMessage` (cortado em 4.000 caracteres, nas quebras de linha), os

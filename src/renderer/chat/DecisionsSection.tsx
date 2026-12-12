@@ -1,6 +1,7 @@
 // As decisões rápidas nas configurações (Fases 115 e 116): o provedor do Jev (desligado por
 // padrão), a chave da TypeSafe, o modelo, o Testar, o batimento que pergunta antes e as últimas
-// decisões anotadas.
+// decisões anotadas. Desde as Fases 117, 119 e 120, os avisos do GitHub, o modelo das tarefas e a
+// prioridade das issues.
 import { useCallback, useEffect, useState } from 'react'
 import type { JSX } from 'react'
 import { Row, Section, TextInput, Toggle } from './SettingsFields'
@@ -184,8 +185,23 @@ export function DecisionsSection({
           onChange={(heartbeat) => void change({ heartbeat })}
         />
       )}
-      {provider && decisions.heartbeat && (
-        <Row label={t('Limite')} hint={t('Abaixo desta chance de haver algo, o Claude não abre.')}>
+      {provider && (
+        <Toggle
+          label={t('Os avisos do GitHub passam pelo Jev antes de interromper')}
+          hint={t(
+            'Para cada aviso dos seus PRs (CI, revisões, pedidos de revisão), o Jev diz se vale interromper agora. Abaixo do limite, o aviso fica quieto na ilha, sem notificação nem som; o Claude continua vendo tudo, e as tarefas por evento rodam igual.'
+          )}
+          checked={decisions.github}
+          onChange={(github) => void change({ github })}
+        />
+      )}
+      {provider && (decisions.heartbeat || decisions.github) && (
+        <Row
+          label={t('Limite')}
+          hint={t(
+            'Abaixo desta chance, o batimento não abre o Claude e o aviso do GitHub não interrompe.'
+          )}
+        >
           <select
             value={threshold ?? 'outro'}
             onChange={(event) =>
@@ -207,6 +223,26 @@ export function DecisionsSection({
             )}
           </select>
         </Row>
+      )}
+      {provider && (
+        <Toggle
+          label={t('As tarefas agendadas rodam no menor modelo que dá conta')}
+          hint={t(
+            'Antes de abrir a aba de uma tarefa que se repete, o Jev lê o pedido e diz se o Haiku ou o Sonnet fazem bem. Ele só desce: nada roda acima do modelo das conversas. Vale para a assinatura do Claude, não para a OpenRouter.'
+          )}
+          checked={decisions.models}
+          onChange={(models) => void change({ models })}
+        />
+      )}
+      {provider && (
+        <Toggle
+          label={t('As issues do quadro vêm com a prioridade sugerida')}
+          hint={t(
+            'Em "Das issues", o Jev lê o título e as etiquetas de cada issue (nunca o texto) e sugere a prioridade e se ela cabe numa conversa só; as mais urgentes vêm primeiro. Nada vira cartão sozinho.'
+          )}
+          checked={decisions.issues}
+          onChange={(issues) => void change({ issues })}
+        />
       )}
       {recent.length > 0 && (
         <div className="decisions-recent">

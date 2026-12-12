@@ -1429,6 +1429,26 @@ fazendo?`: a caixinha responde, e a resposta longa continua sem parar.
 - [ ] Ao longo de uma semana: quantos batimentos o Jev poupou, e se algum que devia avisar ficou
       quieto (troque o limite para cauteloso se sim).
 
+## O Jev além do batimento (Fases 117, 119 e 120)
+
+- [ ] Com o Jev ligado e os três usos desligados (um `config.json` de antes), nada muda: os
+      avisos do GitHub notificam, as tarefas rodam no modelo de sempre e as issues vêm sem
+      etiqueta.
+- [ ] **Os avisos do GitHub passam pelo Jev**: um CI vermelho num PR pronto notifica com som; um
+      CI que voltou a passar num PR em rascunho fica só na ilha, com "Um aviso ficou quieto". As
+      últimas decisões mostram "avisos do GitHub".
+- [ ] Sem rede, todo aviso do GitHub notifica como antes.
+- [ ] **As tarefas agendadas no menor modelo**: **Rodar agora** na tarefa da cotação da NVDA abre a
+      aba no Haiku (o seletor de modelo da aba mostra), e o aviso diz "O Jev achou que o Haiku dá
+      conta". Uma tarefa que mexe em código roda no modelo de sempre.
+- [ ] Com o modelo das conversas no Haiku, ou pela OpenRouter, as tarefas não perguntam ao Jev
+      (nada novo nas últimas decisões).
+- [ ] **As issues com a prioridade**: em **Das issues**, cada issue tem a etiqueta, as urgentes
+      primeiro; passar o mouse mostra a nota e a chance de caber numa conversa. "Virar cartão"
+      funciona como antes.
+- [ ] Desligar o Jev (o provedor em Desligado): os três usos somem das configurações, e tudo volta
+      ao de antes.
+
 ## O clima para o Claude (Fase 108)
 
 - [ ] "Como vai estar o tempo amanhã?" responde com a previsão da sua cidade (pela `weather`, sem
