@@ -30,15 +30,27 @@ export interface DecisionsConfig {
   model: string | null
   /** O batimento pergunta ao Jev antes de abrir o Claude (Fase 116). */
   heartbeat: boolean
-  /** A chance de haver algo abaixo da qual o batimento não abre o Claude (0 a 1). */
+  /**
+   * A chance abaixo da qual o batimento não abre o Claude e um aviso do GitHub não interrompe
+   * você (0 a 1).
+   */
   heartbeatThreshold: number
+  /** As tarefas agendadas perguntam ao Jev qual o menor modelo que dá conta (Fase 119). */
+  models: boolean
+  /** Os avisos do GitHub passam pelo Jev antes de interromper você (Fase 117). */
+  github: boolean
+  /** As issues do quadro ganham uma prioridade sugerida pelo Jev (Fase 120). */
+  issues: boolean
 }
 
 export const DEFAULT_DECISIONS: DecisionsConfig = {
   provider: null,
   model: null,
   heartbeat: false,
-  heartbeatThreshold: HEARTBEAT_THRESHOLDS.equilibrado
+  heartbeatThreshold: HEARTBEAT_THRESHOLDS.equilibrado,
+  models: false,
+  github: false,
+  issues: false
 }
 
 /** O id de um modelo: letras, números e . _ - / : ~ (como a OpenRouter e a TypeSafe escrevem). */

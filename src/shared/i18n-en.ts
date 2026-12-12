@@ -3719,8 +3719,8 @@ export const EN: Record<string, string> = {
     'It runs in a Git copy of the project, as a board card, in Ask mode. When it finishes, the card goes to Review, for you to join or discard.',
   'Rodando num cartão do quadro, numa cópia do Git, no modo Pedir.':
     'Running in a board card, in a Git copy, in Ask mode.',
-  'O provedor (openrouter, typesafe ou null), o id do modelo (ou null), o batimento (true ou false) e o limite, de 0,05 a 0,95.':
-    'The provider (openrouter, typesafe or null), the model id (or null), the heartbeat (true or false) and the threshold, from 0.05 to 0.95.',
+  'O provedor (openrouter, typesafe ou null), o id do modelo (ou null), o batimento (true ou false), o limite, de 0,05 a 0,95, e os usos models, github e issues (true ou false).':
+    'The provider (openrouter, typesafe or null), the model id (or null), the heartbeat (true or false), the threshold, from 0.05 to 0.95, and the models, github and issues uses (true or false).',
   'O pagamento falha para todos os clientes desde as 14h, depois do deploy.':
     'Payments have been failing for every customer since 2 p.m., after the deploy.',
   'Isto precisa da atenção de alguém agora?': "Does this need someone's attention now?",
@@ -3787,13 +3787,64 @@ export const EN: Record<string, string> = {
   'O Wisp junta a agenda, o GitHub, os lembretes, a sua lista de tarefas e o diário, e o Jev diz se há algo para você agora. Sem nada, o Claude não abre e o diário anota. O que só as ferramentas do Claude alcançam (como o e-mail) fica de fora nesses batimentos.':
     "Wisp gathers the calendar, GitHub, reminders, your task list and the diary, and Jev says whether there is something for you now. If there's nothing, Claude doesn't open and the diary notes it. What only Claude's tools can reach (such as email) is left out of these heartbeats.",
   Limite: 'Threshold',
-  'Abaixo desta chance de haver algo, o Claude não abre.':
-    "Below this chance of something, Claude doesn't open.",
+  'Abaixo desta chance, o batimento não abre o Claude e o aviso do GitHub não interrompe.':
+    "Below this chance, the heartbeat doesn't open Claude and the GitHub alert doesn't interrupt.",
   'Cauteloso (abre o Claude a partir de 15%)': 'Cautious (opens Claude from 15%)',
   'Equilibrado (a partir de 30%)': 'Balanced (from 30%)',
   'Econômico (a partir de 50%)': 'Thrifty (from 50%)',
   'O do config.json ({percent}%)': 'The one in config.json ({percent}%)',
   'As últimas decisões': 'Latest decisions',
+  'roda numa pasta de projeto': 'runs in a project folder',
+  'sem pasta': 'no folder',
+  horário: 'time',
+  'É uma tarefa agendada que um assistente roda sozinho, sem ninguém olhando, com acesso à web e às ferramentas do computador. Qual o menor modelo que faz este pedido bem, sem errar?':
+    "This is a scheduled task an assistant runs on its own, with nobody watching, with access to the web and the computer's tools. What is the smallest model that does this request well, without mistakes?",
+  'Haiku: buscar e resumir uma informação, conferir algo e responder curto, seguir passos simples e já descritos.':
+    'Haiku: look up and summarize a piece of information, check something and answer briefly, follow simple steps that are already spelled out.',
+  'Sonnet: escrever com cuidado, comparar e analisar fontes, mexer em pouco código, várias etapas que dependem umas das outras.':
+    'Sonnet: write carefully, compare and analyze sources, touch a little code, several steps that depend on each other.',
+  'O modelo de sempre: código grande ou delicado, decisões difíceis, raciocínio longo, um erro que custa caro.':
+    'The usual model: large or delicate code, hard decisions, long reasoning, a mistake that costs a lot.',
+  'modelo de “{name}”': 'model for “{name}”',
+  'O Jev achou que o {model} dá conta.': 'Jev figured {model} can handle it.',
+  'O aviso {id} do estado é sobre os PRs do usuário, que está trabalhando no computador. Vale interromper agora com uma notificação e um som? Vale: um CI vermelho num PR pronto, um pedido de mudanças, uma revisão pedida a ele. Pode esperar: um PR em rascunho, um CI que voltou a passar, um comentário sem pedido, o que ele vê depois sem perder nada.':
+    "Alert {id} in the state is about the user's PRs, and the user is working at the computer. Is it worth interrupting now with a notification and a sound? Worth it: a red CI on a ready PR, a change request, a review requested from them. Can wait: a draft PR, a CI that passed again, a comment with no request, anything they can see later without losing anything.",
+  'Interromper agora: ele precisa saber já.': 'Interrupt now: they need to know right away.',
+  'Pode esperar: fica quieto na ilha.': 'Can wait: it stays quiet on the island.',
+  'avisos do GitHub': 'GitHub alerts',
+  'Um aviso ficou quieto: o Jev achou que pode esperar.':
+    'One alert stayed quiet: Jev figured it can wait.',
+  '{count} avisos ficaram quietos: o Jev achou que podem esperar.':
+    '{count} alerts stayed quiet: Jev figured they can wait.',
+  'Para as próximas semanas': 'For the next few weeks',
+  'Para esta semana': 'For this week',
+  'Urgente: algo quebrado ou bloqueando alguém': 'Urgent: something broken or blocking someone',
+  'Pela issue i{index} do estado (o título e as etiquetas), quão cedo o dono do repositório deveria resolvê-la?':
+    'Going by issue i{index} in the state (the title and the labels), how soon should the repository owner resolve it?',
+  'A issue i{index} do estado parece pequena e clara o bastante para um assistente de código resolver numa conversa só, sem decisões de produto?':
+    'Does issue i{index} in the state look small and clear enough for a coding assistant to resolve in a single conversation, with no product decisions?',
+  'Pequena e clara: cabe numa conversa.': 'Small and clear: fits in one conversation.',
+  'Grande, vaga ou precisa de decisões antes.': 'Large, vague or needs decisions first.',
+  'prioridade das issues': 'issue priority',
+  'pode esperar': 'can wait',
+  'próximas semanas': 'next few weeks',
+  'esta semana': 'this week',
+  urgente: 'urgent',
+  pequena: 'small',
+  'Sugestão do Jev: nota {score} de 3; {small}% de chance de caber numa conversa.':
+    "Jev's suggestion: score {score} of 3; {small}% chance of fitting in one conversation.",
+  'Os avisos do GitHub passam pelo Jev antes de interromper':
+    'GitHub alerts go through Jev before interrupting',
+  'Para cada aviso dos seus PRs (CI, revisões, pedidos de revisão), o Jev diz se vale interromper agora. Abaixo do limite, o aviso fica quieto na ilha, sem notificação nem som; o Claude continua vendo tudo, e as tarefas por evento rodam igual.':
+    'For each alert about your PRs (CI, reviews, review requests), Jev says whether it is worth interrupting now. Below the threshold, the alert stays quiet on the island, with no notification or sound; Claude still sees everything, and event tasks run the same.',
+  'As tarefas agendadas rodam no menor modelo que dá conta':
+    'Scheduled tasks run on the smallest model that can handle them',
+  'Antes de abrir a aba de uma tarefa que se repete, o Jev lê o pedido e diz se o Haiku ou o Sonnet fazem bem. Ele só desce: nada roda acima do modelo das conversas. Vale para a assinatura do Claude, não para a OpenRouter.':
+    'Before opening the tab of a recurring task, Jev reads the request and says whether Haiku or Sonnet does it well. It only goes down: nothing runs above the chat model. It applies to the Claude subscription, not to OpenRouter.',
+  'As issues do quadro vêm com a prioridade sugerida':
+    'Board issues come with a suggested priority',
+  'Em "Das issues", o Jev lê o título e as etiquetas de cada issue (nunca o texto) e sugere a prioridade e se ela cabe numa conversa só; as mais urgentes vêm primeiro. Nada vira cartão sozinho.':
+    'In "From issues", Jev reads the title and labels of each issue (never the text) and suggests the priority and whether it fits in a single conversation; the most urgent come first. Nothing becomes a card on its own.',
   'O batimento, as decisões rápidas, as tarefas agendadas e os prompts':
     'The heartbeat, quick decisions, scheduled tasks and prompts',
   'a resposta não é um objeto': 'the answer is not an object',

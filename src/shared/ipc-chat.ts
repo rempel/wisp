@@ -345,6 +345,13 @@ export interface BoardIssue {
   title: string
   url: string
   folder: string | null
+  /** As etiquetas da issue (Fase 120), para o Jev. */
+  labels?: string[]
+  /**
+   * A prioridade sugerida pelo Jev (Fase 120): a nota de 0 (pode esperar) a 3 (urgente) e a
+   * chance de a issue caber numa conversa só. Sem ela, o Jev está desligado ou não respondeu.
+   */
+  priority?: { score: number; small: number } | null
 }
 
 export interface BoardIssues {

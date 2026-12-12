@@ -981,7 +981,19 @@ do Claude Desktop.
   30%; econômico, 50%), o Claude não abre e o diário diz "o Jev conferiu", com a chance; acima, ou
   se o Jev achar que é para agora, o Claude abre como sempre. O e-mail, que só o Claude alcança,
   fica de fora nesses batimentos. Sem rede, sem chave ou com um erro, o Claude abre como antes. O
-  Jev nunca aprova um card.
+  Jev nunca aprova um card. Os outros usos, cada um com a sua chave (Fases 117, 119 e 120):
+  - **Os avisos do GitHub passam pelo Jev antes de interromper:** para cada aviso dos seus PRs, o
+    Jev diz se vale interromper agora. Abaixo do limite (o mesmo do batimento), o aviso fica só na
+    ilha, sem notificação, som nem mascote, e uma linha diz quantos ficaram quietos. O Claude
+    continua vendo tudo, e as tarefas "quando o CI falha" e "quando chega uma revisão" rodam igual.
+  - **As tarefas agendadas rodam no menor modelo que dá conta:** antes de abrir a aba de uma tarefa
+    que se repete, o Jev lê o pedido e diz se o Haiku ou o Sonnet fazem bem; o aviso da tarefa diz
+    quando ele desceu ("O Jev achou que o Haiku dá conta"). Ele nunca sobe acima do modelo das
+    conversas, e não vale para a tarefa de uma vez só, a que roda numa cópia, nem para a OpenRouter.
+  - **As issues do quadro vêm com a prioridade sugerida:** em **Das issues**, cada issue ganha uma
+    etiqueta (pode esperar, próximas semanas, esta semana, urgente; e "pequena" quando cabe numa
+    conversa só), e as mais urgentes vêm primeiro. O Jev lê só o repositório, o título e as
+    etiquetas, nunca o texto da issue; passe o mouse na etiqueta para ver a nota.
 - **O Wisp no Telegram** (Fase 85): em Configurações → Telegram. Crie um bot no @BotFather (no
   Telegram), cole a ficha dele e **Guardar** (ela vai para o chaveiro); **Parear o meu usuário**
   mostra um código de 6 números: mande ao bot, e pronto. Daí em diante, o que você manda ao bot

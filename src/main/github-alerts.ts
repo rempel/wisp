@@ -8,6 +8,8 @@
 import { shell } from 'electron'
 import type { Chat } from './chat'
 import { getConfig } from './config'
+import { decider } from './decide'
+import { gateAlerts } from './github-jev'
 import {
   copyFollowUp,
   describeAlert,
@@ -44,6 +46,29 @@ export function setupGithub(signals: Signals, chat: () => Chat | null): GithubAl
     signals.activity()
     const first = describeAlert(alerts[0])
     islandMessage(first.title, first.body, 8000)
+    // Com as decisões rápidas ligadas, o Jev diz antes quais avisos interrompem (Fase 117).
+    const { decisions } = getConfig()
+    if (!decisions.provider || !decisions.github) return interrupt(alerts)
+    void gateAlerts(alerts, {
+      threshold: decisions.heartbeatThreshold,
+      decide: (purpose, request) => decider().decide(purpose, request)
+    }).then(({ loud, quiet }) => {
+      if (quiet.length) {
+        islandMessage(
+          'GitHub',
+          quiet.length === 1
+            ? t('Um aviso ficou quieto: o Jev achou que pode esperar.')
+            : t('{count} avisos ficaram quietos: o Jev achou que podem esperar.', {
+                count: quiet.length
+              }),
+          8000
+        )
+      }
+      if (loud.length) interrupt(loud)
+    })
+  }
+  /** A notificação, o som e o mascote de cada aviso. */
+  const interrupt = (alerts: GithubAlert[]): void => {
     for (const alert of alerts.slice(0, MAX_ALERTS)) {
       const { title, body, url } = describeAlert(alert)
       const prompt = investigatePrompt(alert)

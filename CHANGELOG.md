@@ -285,6 +285,13 @@ O que mudou em cada versão do Wisp. O detalhe de cada fase (e o que ficou de fo
   GitHub, os lembretes, a sua lista de tarefas e o diário e pergunta ao Jev se há algo para você
   agora: abaixo do limite (cauteloso, equilibrado ou econômico), o Claude não abre e o diário diz
   que o Jev conferiu. Qualquer falha do Jev abre o Claude como antes, e ele nunca aprova um card.
+- **O Jev além do batimento** (Fases 117, 119 e 120): três usos novos, cada um ligado à parte na
+  mesma seção. **Os avisos do GitHub** passam pelo Jev antes de interromper: abaixo do limite, ficam
+  quietos na ilha, sem notificação nem som (o Claude continua vendo tudo). **As tarefas agendadas**
+  que se repetem rodam no menor modelo que dá conta (o Haiku ou o Sonnet; nunca acima do modelo das
+  conversas), e o aviso diz quando o Jev desceu. **As issues do quadro** vêm com a prioridade
+  sugerida (pelo título e as etiquetas, nunca o texto) e se cabem numa conversa só, as mais urgentes
+  primeiro. Sem o Jev, tudo como antes.
 - **O clima para o Claude** (Fase 108): a ferramenta `weather` dá o agora e até sete dias, com a
   chance de chuva, para a sua cidade ou outra pelo nome (a Open-Meteo, sem conta). Uma tarefa
   agendada que responde só "NADA" não entrega nada, e assim "me avisa se for chover" só avisa quando

@@ -495,7 +495,11 @@ const FIELDS: { [K in keyof WispConfig]: z.ZodType<WispConfig[K]> } = {
     provider: z.enum(DECIDE_PROVIDERS).nullable(),
     model: z.string().trim().regex(DECIDE_MODEL).nullable(),
     heartbeat: z.boolean(),
-    heartbeatThreshold: z.number().min(0.05).max(0.95)
+    heartbeatThreshold: z.number().min(0.05).max(0.95),
+    // Os usos das Fases 117, 119 e 120: um config.json de antes não os tem, e eles vêm desligados.
+    models: z.boolean().default(false),
+    github: z.boolean().default(false),
+    issues: z.boolean().default(false)
   }),
   pentestDockerHost: z
     .string()
@@ -759,7 +763,7 @@ const EXPECTED: Partial<Record<keyof WispConfig, string>> = {
   openrouterModel: t('O id do modelo na OpenRouter, como aparece no site: provedor/modelo.'),
   localModelsUrl: t('Um endereço http ou https, como http://localhost:11434.'),
   decisions: t(
-    'O provedor (openrouter, typesafe ou null), o id do modelo (ou null), o batimento (true ou false) e o limite, de 0,05 a 0,95.'
+    'O provedor (openrouter, typesafe ou null), o id do modelo (ou null), o batimento (true ou false), o limite, de 0,05 a 0,95, e os usos models, github e issues (true ou false).'
   ),
   volume: t('O volume vai de 0 a 1.'),
   sleepAfterMinutes: t('Um número de minutos, 0 ou mais (0 desliga o cochilo).'),

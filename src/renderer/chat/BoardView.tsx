@@ -16,6 +16,29 @@ const COLUMNS: [BoardColumn, string][] = [
 
 const nameOf = (path: string): string => path.split(/[\\/]/).filter(Boolean).pop() ?? path
 
+/** A prioridade que o Jev sugeriu para uma issue (Fase 120), e se ela cabe numa conversa só. */
+function IssuePriority({
+  priority
+}: {
+  priority: NonNullable<BoardIssue['priority']>
+}): JSX.Element {
+  const level = Math.max(0, Math.min(3, Math.round(priority.score)))
+  const names = [t('pode esperar'), t('próximas semanas'), t('esta semana'), t('urgente')]
+  const small = priority.small >= 0.6
+  return (
+    <span
+      className={`board-issue-priority p${level}`}
+      title={t('Sugestão do Jev: nota {score} de 3; {small}% de chance de caber numa conversa.', {
+        score: priority.score.toFixed(1),
+        small: Math.round(priority.small * 100)
+      })}
+    >
+      {names[level]}
+      {small ? ` · ${t('pequena')}` : ''}
+    </span>
+  )
+}
+
 /** As issues abertas atribuídas a você (Fase 112), cada uma com o projeto para virar cartão. */
 function IssuesPanel({
   projects,
@@ -86,6 +109,7 @@ function IssuesPanel({
             </code>{' '}
             {issue.title}
           </span>
+          {issue.priority && <IssuePriority priority={issue.priority} />}
           <select
             value={folders[issue.url] ?? ''}
             aria-label={t('Projeto da issue #{number}', { number: issue.number })}

@@ -344,7 +344,11 @@ test('as configurações: desligado por padrão, e cada campo conferido', () => 
     heartbeat: true,
     heartbeatThreshold: 0.15
   }
-  assert.deepEqual(checkSettings({ decisions: ok }), { ok: true, patch: { decisions: ok } })
+  // Os usos das Fases 117, 119 e 120 que faltam vêm desligados.
+  assert.deepEqual(checkSettings({ decisions: ok }), {
+    ok: true,
+    patch: { decisions: { ...ok, models: false, github: false, issues: false } }
+  })
   for (const wrong of [
     { ...ok, provider: 'openai' },
     { ...ok, model: 'jev 1.14; rm -rf' },

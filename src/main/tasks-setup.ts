@@ -13,6 +13,8 @@ import { activeBoard } from './board'
 import { promptValues } from './chat-library'
 import { decider } from './decide'
 import { gateHeartbeat } from './heartbeat-jev'
+import { gateTaskModel, routesTask } from './task-model-jev'
+import type { RoutedModel } from './task-model-jev'
 import { todos } from './home-ipc'
 import type { Reminder } from './reminders'
 import { runsInCopy, runTaskInCopy, watchTaskCards } from './tasks-copy'
@@ -263,11 +265,47 @@ export function setupTasks(options: {
           personalMemory().save('diario', line, { title: task.name, auto: true as const })
       }).result
     }
+    const config = getConfig()
+    // Com as decisões rápidas ligadas, o Jev escolhe antes o menor modelo que dá conta (Fase 119):
+    // a aba abre em segundo plano, e o aviso sai quando ela abre.
+    if (
+      chat &&
+      routesTask(task, {
+        decisions: config.decisions,
+        provider: config.provider,
+        model: config.model,
+        inCopy
+      })
+    ) {
+      const gate = gateTaskModel(task, {
+        decide: (purpose, request) => decider().decide(purpose, request),
+        current: () => getConfig().model,
+        run: (model) =>
+          options.chat()?.runTask(run, event, model ? { model } : {}) ?? {
+            ok: false,
+            message: t('O Wisp ainda está abrindo.')
+          }
+      })
+      void gate.done.then(({ model, result }) => announce(task, late, false, result, event, model))
+      return gate.result
+    }
     const result: TaskResult = inCopy
       ? runInCopy(task, event)
       : chat
         ? chat.runTask(run, event)
         : { ok: false, message: t('O Wisp ainda está abrindo.') }
+    announce(task, late, inCopy, result, event, null)
+    return result
+  }
+  /** O aviso de uma tarefa que começou (ou não), com o modelo que o Jev escolheu, se escolheu. */
+  const announce = (
+    task: ScheduledTask,
+    late: boolean,
+    inCopy: boolean,
+    result: TaskResult,
+    event: string | undefined,
+    model: RoutedModel | null
+  ): void => {
     if (result.ok) {
       notify(
         event
@@ -281,13 +319,15 @@ export function setupTasks(options: {
             )
           : t(
               'Começou numa aba nova, no modo Pedir. O que precisar do seu clique espera no painel.'
-            ),
+            ) +
+              (model
+                ? ` ${t('O Jev achou que o {model} dá conta.', { model: model === 'haiku' ? 'Haiku' : 'Sonnet' })}`
+                : ''),
         () => options.chat()?.open()
       )
     } else {
       notify(t('A tarefa “{name}” não rodou', { name: task.name }), result.message)
     }
-    return result
   }
   const scheduler = new TaskScheduler({
     // As suas tarefas e as do batimento (Fase 84), uma por horário.

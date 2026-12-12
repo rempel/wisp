@@ -440,6 +440,28 @@
   font: inherit;
 }
 
+/* Fase 120: a prioridade que o Jev sugere para cada issue. */
+
+.board-issue-priority {
+  flex: none;
+  padding: 1px 6px;
+  border-radius: var(--r-sm);
+  background: var(--raised);
+  color: var(--muted);
+  font-size: 0.85em;
+  white-space: nowrap;
+}
+
+.board-issue-priority.p2 {
+  background: var(--warning-bg);
+  color: var(--warning-text);
+}
+
+.board-issue-priority.p3 {
+  background: var(--danger-bg);
+  color: var(--danger-text);
+}
+
 /* Fase 52: as horas de silêncio e a busca nas configurações. */
 
 .quiet-hours {
