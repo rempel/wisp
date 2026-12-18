@@ -4,7 +4,17 @@
 // volta igual ao reabrir, maximizar e restaurar, a janela movida que reabre onde ficou e volta
 // para perto do mascote, e o "+" da caixa de texto. Uso: node e2e/grid.mjs (precisa do openbox).
 import { execFileSync, spawn } from 'node:child_process'
-import { checks, connect, sleep, startApp, stopApp, testHome, waitFor, wisp } from './lib.mjs'
+import {
+  checks,
+  connect,
+  sleep,
+  startApp,
+  stopApp,
+  testHome,
+  until,
+  waitFor,
+  wisp
+} from './lib.mjs'
 
 const { check, failed } = checks()
 const home = testHome()
@@ -119,8 +129,7 @@ for (const dy of [20, 50, 80]) {
   await sleep(80)
 }
 xdo('mouseup', 1)
-await sleep(500)
-const after = (await panes())[0].h
+const after = (await until(panes, (x) => x[0].h - before > 50))[0].h
 check(
   'G7 arrastar a divisória aumenta o painel de cima',
   after - before > 50,
@@ -157,7 +166,7 @@ for (const dx of [2, 4, 2]) {
 }
 const realZone = await ev(`document.querySelector('.drop-zone')?.textContent ?? null`)
 xdo('mouseup', 1)
-await sleep(600)
+await until(panes, (x) => x.length === 4)
 check(
   'G8b com o mouse de verdade: a zona aparece e o painel se divide',
   realZone === 'À esquerda' && (await panes()).length === 4,
@@ -195,8 +204,7 @@ const hiddenIndex = await ev(
   `[...document.querySelectorAll('.tab')].findIndex((t) => !t.classList.contains('visible'))`
 )
 const label = await dragTo(hiddenIndex, 3, 0.95, 0.5)
-await sleep(500)
-p = await panes()
+p = await until(panes, (x) => x.length === 5)
 check('G9 a zona mostra onde cai', label === 'À direita', label)
 check(
   'G10 solta na borda direita do painel de baixo: ele se divide ali',
@@ -209,8 +217,7 @@ const firstTab = await ev(
   `[...document.querySelectorAll('.tab')].findIndex((t) => t.dataset.tab === ${JSON.stringify(convs[0])})`
 )
 await dragTo(firstTab, 3, 0.5, 0.5)
-await sleep(500)
-const swapped = (await panes()).map((x) => x.conv)
+const swapped = (await until(panes, (x) => x[3].conv === convs[0])).map((x) => x.conv)
 check(
   'G12 no meio: as duas abas trocam de painel',
   swapped[3] === convs[0] && swapped[0] === convs[3],
@@ -219,9 +226,12 @@ check(
 
 console.log('== O "+" e a linha das pílulas')
 await ev(`document.querySelectorAll('.panes .pane')[0].querySelector('.composer-plus').click()`)
-await sleep(200)
-const menu = await ev(
-  `[...document.querySelectorAll('.panes .pane')[0].querySelectorAll('.composer-plus-menu strong')].map((e) => e.textContent)`
+const menu = await until(
+  () =>
+    ev(
+      `[...document.querySelectorAll('.panes .pane')[0].querySelectorAll('.composer-plus-menu strong')].map((e) => e.textContent)`
+    ),
+  (x) => x.length > 0
 )
 check(
   'G13 o + abre anexar, print, recortar, a pré-visualização e a pergunta lateral',
@@ -244,11 +254,14 @@ check(
 await key('Escape', 'Escape', 27, 0)
 // Um painel bem estreito: a divisória quase toda para a esquerda.
 await ev(`window.wisp.tabs.resize([0], [0.1, 0.45, 0.45])`)
-await sleep(400)
-const meta = await ev(`(() => {
+const meta = await until(
+  () =>
+    ev(`(() => {
   const m = document.querySelectorAll('.panes .pane')[0].querySelector('.composer-meta')
   return { overflow: getComputedStyle(m).overflowX, scroll: m.scrollWidth, client: m.clientWidth }
-})()`)
+})()`),
+  (x) => x.scroll > x.client
+)
 check(
   'G15 a linha das pílulas rola de lado num painel estreito',
   meta.overflow === 'auto' && meta.scroll > meta.client,
@@ -261,13 +274,16 @@ const pill = await ev(`(() => {
   pane.querySelector('.mode-pill').click()
   return null
 })()`)
-await sleep(200)
-const modeMenu = await ev(`(() => {
+const modeMenu = await until(
+  () =>
+    ev(`(() => {
   const menu = document.querySelectorAll('.panes .pane')[0].querySelector('.mode .model-menu')
   if (!menu) return null
   const r = menu.getBoundingClientRect()
   return { visible: r.width > 100 && r.height > 60, top: Math.round(r.top) }
-})()`)
+})()`),
+  (x) => x?.visible === true
+)
 check(
   'G16 o menu de uma pílula rolada aparece inteiro',
   modeMenu?.visible === true,
@@ -327,10 +343,13 @@ const dock = await waitFor(() => ev(`!!document.querySelector('.window-dock')`),
 check('G22 movida por você: aparece o "voltar para perto do mascote"', !!dock)
 const moved = await size()
 await ev(`window.wisp.chat.hide()`)
-await sleep(500)
+await waitFor(() => ev(`document.hidden`), 5000)
 wisp(home, '--show')
-await sleep(800)
-const reopened = await size()
+await waitFor(() => ev(`!document.hidden`), 5000)
+const reopened = await until(
+  size,
+  (s) => Math.abs(s.x - moved.x) < 8 && Math.abs(s.y - moved.y) < 8
+)
 check(
   'G23 reabre onde você a deixou',
   Math.abs(reopened.x - moved.x) < 8 && Math.abs(reopened.y - moved.y) < 8,

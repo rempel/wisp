@@ -1484,8 +1484,12 @@ Propostas, sem ordem fechada. Cada uma vira uma fase, com o aceite dela, quando 
   esquema zod por argumento; a função recebe os tipos certos, e um argumento fora do esquema barra
   o pedido inteiro. Só a camada do recorte de área, que liga e desliga os canais a cada recorte,
   ficou no `ipcMain` direto.
-- **Os testes de ponta a ponta (P).** O CI já roda os 50 roteiros em três partes paralelas; ainda
-  há uns 200 `sleep` fixos para trocar por `waitFor`.
+- ~~**Os testes de ponta a ponta (P).**~~ Feito: dos 266 `sleep` fixos dos roteiros, 154 viraram
+  espera pelo que interessa (o texto na caixa, o arquivo no disco, o card respondido, a lista que a
+  busca devolveu), com o `until` e o `answerCard` novos no `e2e/lib.mjs`; o histórico ganhou o
+  `aria-busy` na lista enquanto a busca não volta. Os que ficaram são de propósito: o ritmo das
+  teclas e do mouse de verdade (X11), as conferências de que nada acontece, as janelas de medida do
+  consumo, os prints e os roteiros que só rodam no Windows.
 - ~~**A documentação (P).**~~ Feito: o README ficou só com o começo, e o guia de 189 KB virou 14
   páginas por assunto em `docs/guia/` (instalar, conversas, bancada, Início e pentester, memória,
   Claude Code, voz e tarefas, celular e integrações, ilha e paleta, atalhos e mascote,

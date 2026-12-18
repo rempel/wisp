@@ -5,7 +5,7 @@
 // as mudanças" volta ao do Claude. Uso: node e2e/plano-editar.mjs (veja e2e/run.sh).
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { checks, connect, sleep, startApp, stopApp, testHome, waitFor, wisp } from './lib.mjs'
+import { answerCard, checks, connect, startApp, stopApp, testHome, waitFor, wisp } from './lib.mjs'
 
 const { check, failed } = checks()
 const home = testHome()
@@ -17,7 +17,13 @@ await waitFor(() => ev(`!!document.querySelector('.pane .composer')`), 15000)
 const say = async (text) => {
   await ev(`document.querySelector('.pane .composer textarea').focus()`)
   await chat.send('Input.insertText', { text })
-  await sleep(200)
+  await waitFor(
+    () =>
+      ev(
+        `document.querySelector('.pane .composer textarea')?.value.includes(${JSON.stringify(text)})`
+      ),
+    3000
+  )
   await ev(`document.querySelector('.pane .composer').requestSubmit()`)
 }
 const card = '.pane .permission.permission-pending'
@@ -41,13 +47,14 @@ const nextDecision = (count) =>
 const plan = async () => {
   await say('[plano]')
   await waitFor(() => ev(`!!document.querySelector(${JSON.stringify(card)})`), 10000)
-  // Os cards ignoram cliques no primeiro instante.
-  await sleep(1300)
 }
 const typeInEditor = async (text) => {
   await ev(`document.querySelector('.plan-editor').select()`)
   await chat.send('Input.insertText', { text })
-  await sleep(150)
+  await waitFor(
+    () => ev(`document.querySelector('.plan-editor')?.value === ${JSON.stringify(text)}`),
+    3000
+  )
 }
 const EDITED = '# Plano\n\n1. Ler o código\n2. Escrever os testes antes\n3. **Mudar** o arquivo'
 
@@ -70,7 +77,8 @@ check(
   /Aprovar manda o plano/.test(hint),
   hint
 )
-await button('Aprovar e aceitar edições')
+// Os cards ignoram os cliques no primeiro instante: o answerCard clica até valer.
+await answerCard(ev, 'Aprovar e aceitar edições')
 const approved = await nextDecision(0)
 check(
   'E3 o Claude Code recebe o plano editado, com o modo escolhido',
@@ -110,7 +118,7 @@ console.log('== Editar e continuar planejando')
 await plan()
 await button('Editar o plano')
 await typeInEditor('# Plano curto\n\n1. Só ler')
-await button('Continuar planejando')
+await answerCard(ev, 'Continuar planejando')
 const denied = await nextDecision(1)
 check(
   'E7 "Continuar planejando" manda o plano editado no motivo',
@@ -133,7 +141,7 @@ check(
     `!document.querySelector('.plan-editor') && /Ler o código/.test(document.querySelector(${JSON.stringify(card)}).textContent)`
   )
 )
-await button('Aprovar')
+await answerCard(ev, 'Aprovar')
 const plain = await nextDecision(2)
 check(
   'E9 e aprovar manda o plano como o Claude apresentou',

@@ -16,6 +16,7 @@ import {
   startApp,
   stopApp,
   testHome,
+  until,
   waitFor,
   wisp
 } from './lib.mjs'
@@ -119,7 +120,10 @@ const send = async (text) => {
   await ev(`document.querySelector('.pane.focused .composer textarea').focus()`)
   await chat.send('Input.insertText', { text })
   await key('Enter', 'Enter', 13)
-  await sleep(300)
+  await waitFor(
+    () => ev(`document.querySelector('.pane.focused .composer textarea')?.value === ''`),
+    3000
+  )
   await waitFor(async () => !(await busy()), 15000)
 }
 
@@ -214,8 +218,11 @@ check(
   JSON.stringify(listed)
 )
 await ev(`document.querySelector('.history-more').click()`)
-await sleep(200)
-check('C7 mais 50', (await ev(`document.querySelectorAll('.history-item').length`)) === 100)
+const more = await until(
+  () => ev(`document.querySelectorAll('.history-item').length`),
+  (x) => x === 100
+)
+check('C7 mais 50', more === 100, String(more))
 const opened = Date.now()
 await ev(
   `[...document.querySelectorAll('.history-open')].find(b => b.title === 'Uma conversa bem longa').click()`
@@ -243,7 +250,7 @@ const topBefore = await ev(
   `(() => { const m = document.querySelector('.pane.focused .messages'); m.scrollTop = 0; const el = m.querySelector('.msg'); return { text: el.innerText, top: el.getBoundingClientRect().top } })()`
 )
 await ev(`document.querySelector('.pane.focused .load-earlier').click()`)
-await sleep(300)
+await waitFor(async () => (await rendered()) > firstShown, 3000)
 const topAfter = await ev(
   `(() => { const el = [...document.querySelectorAll('.pane.focused .messages .msg')].find(e => e.innerText === ${JSON.stringify(topBefore.text)}); return el ? el.getBoundingClientRect().top : null })()`
 )
@@ -254,9 +261,12 @@ check(
 )
 await key('f', 'KeyF', 70, 2)
 await chat.send('Input.insertText', { text: 'resposta 1,' })
-await sleep(500)
-const findAll = await ev(
-  `document.querySelector('.pane.focused .load-earlier') === null && document.querySelector('.pane.focused .find-count')?.textContent`
+const findAll = await until(
+  () =>
+    ev(
+      `document.querySelector('.pane.focused .load-earlier') === null && document.querySelector('.pane.focused .find-count')?.textContent`
+    ),
+  (x) => x === '1 de 1'
 )
 check('C10 buscando (Ctrl+F), a conversa inteira entra na busca', findAll === '1 de 1', findAll)
 await key('Escape', 'Escape', 27)

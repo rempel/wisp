@@ -397,6 +397,9 @@ O que mudou em cada versão do Wisp. O detalhe de cada fase (e o que ficou de fo
   teste confere os links e as âncoras da documentação.
 - O IPC é conferido num lugar só (`ipc-handle.ts`): cada canal diz quem pode pedir e o esquema zod
   de cada argumento, e um pedido fora do esquema não chega à função.
+- Os testes de ponta a ponta esperam pelo que interessa no lugar de 154 dos 266 `sleep` fixos (o
+  `until` e o `answerCard` no `e2e/lib.mjs`); a lista do histórico diz `aria-busy` enquanto a busca
+  não volta, o que também ajuda o leitor de tela.
 - O CI ganhou o job **Dependências**, que avisa quando o `npm audit`, o Electron ou o Claude Code
   pedem atualização (sem derrubar o CI).
 - Dependências atualizadas pelo `npm audit fix`: o Electron 44.9.3 (era o 44.7.0) e, no servidor

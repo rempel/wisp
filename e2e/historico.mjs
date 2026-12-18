@@ -5,7 +5,7 @@
 // Uso: node e2e/historico.mjs (veja e2e/run.sh).
 import { existsSync, mkdirSync, readFileSync, statSync, utimesSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { checks, connect, sleep, startApp, stopApp, testHome, waitFor, wisp } from './lib.mjs'
+import { checks, connect, startApp, stopApp, testHome, until, waitFor, wisp } from './lib.mjs'
 
 const { check, failed } = checks()
 const home = testHome()
@@ -66,7 +66,21 @@ const search = async (text) => {
     `(() => { const i = document.querySelector('.history-search input'); i.focus(); const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(i, ''); i.dispatchEvent(new Event('input', { bubbles: true })) })()`
   )
   if (text) await chat.send('Input.insertText', { text })
-  await sleep(600)
+  // A lista fica ocupada até a busca no que foi dito voltar.
+  await waitFor(
+    () => ev(`document.querySelector('.history-list')?.getAttribute('aria-busy') === 'false'`),
+    5000
+  )
+}
+/** Escolhe a pasta no filtro e espera a lista acompanhar. */
+const folder = async (value) => {
+  await ev(
+    `(() => { const s = document.querySelector('.history-folder'); s.value = ${JSON.stringify(value)}; s.dispatchEvent(new Event('change', { bubbles: true })) })()`
+  )
+  await waitFor(
+    () => ev(`document.querySelector('.history-folder')?.value === ${JSON.stringify(value)}`),
+    3000
+  )
 }
 const titles = () =>
   ev(`[...document.querySelectorAll('.history-item .history-title')].map(e => e.textContent)`)
@@ -76,7 +90,13 @@ const period = async (label) => {
   await ev(
     `[...document.querySelectorAll('.history-period button')].find(b => b.textContent === ${JSON.stringify(label)})?.click()`
   )
-  await sleep(250)
+  await waitFor(
+    () =>
+      ev(
+        `[...document.querySelectorAll('.history-period button')].find(b => b.textContent === ${JSON.stringify(label)})?.getAttribute('aria-pressed') === 'true'`
+      ),
+    3000
+  )
 }
 /** O destaque atual da busca na conversa: o texto e a mensagem onde ele está. */
 const current = () =>
@@ -154,28 +174,19 @@ await period('Tudo')
 const options = await ev(
   `[...document.querySelectorAll('.history-folder option')].map(o => o.textContent)`
 )
-await ev(
-  `(() => { const s = document.querySelector('.history-folder'); s.value = ${JSON.stringify(project)}; s.dispatchEvent(new Event('change', { bubbles: true })) })()`
-)
-await sleep(250)
+await folder(project)
 check(
   'F5 a pasta: só as conversas do projeto',
   JSON.stringify(options) === JSON.stringify(['Todas as pastas', 'Sem pasta', 'aquario']) &&
     JSON.stringify(await titles()) === JSON.stringify(['Montando o aquário de água salgada']),
   JSON.stringify(options)
 )
-await ev(
-  `(() => { const s = document.querySelector('.history-folder'); s.value = ''; s.dispatchEvent(new Event('change', { bubbles: true })) })()`
-)
-await sleep(250)
+await folder('')
 check(
   'F6 sem pasta: as do Wisp',
   JSON.stringify(await titles()) === JSON.stringify(['Lista de compras'])
 )
-await ev(
-  `(() => { const s = document.querySelector('.history-folder'); s.value = '*'; s.dispatchEvent(new Event('change', { bubbles: true })) })()`
-)
-await sleep(250)
+await folder('*')
 
 console.log('== Abrir na mensagem')
 await ev(
@@ -213,7 +224,10 @@ check(
 await ev(
   `(() => { const i = document.querySelector('.pane .find-bar input'); const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(i, 'PALHACO'); i.dispatchEvent(new Event('input', { bubbles: true })) })()`
 )
-await sleep(300)
+await until(
+  () => ev(`document.querySelector('.pane .find-count')?.textContent ?? null`),
+  (x) => x === '1 de 1'
+)
 check(
   'O4 o Ctrl+F não liga para acentos nem maiúsculas',
   (await ev(`document.querySelector('.pane .find-count').textContent`)) === '1 de 1' &&
@@ -232,9 +246,12 @@ check(
 await openHistory()
 await search('pepino')
 await ev(`document.querySelector('.history-item .history-delete')?.click()`)
-await sleep(150)
+await waitFor(() => ev(`!!document.querySelector('.history-item.confirming .danger')`), 3000)
 await ev(`document.querySelector('.history-item.confirming .danger')?.click()`)
-await sleep(800)
+await waitFor(
+  async () => (await titles()).length === 0 && !readFileSync(cache, 'utf8').includes('Pepino'),
+  5000
+)
 check(
   'D2 apagada, a conversa sai da busca e do cache na hora',
   (await titles()).length === 0 && !readFileSync(cache, 'utf8').includes('Pepino'),

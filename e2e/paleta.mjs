@@ -57,7 +57,10 @@ const key = async (k, code, vk, modifiers = 0) => {
 const CTRL = 2
 const type = async (text) => {
   await chat.send('Input.insertText', { text })
-  await sleep(250)
+  await waitFor(
+    () => ev(`document.querySelector('.palette-input')?.value === ${JSON.stringify(text)}`),
+    3000
+  )
 }
 const paletteOpen = () => ev(`!!document.querySelector('.palette')`)
 const items = () =>

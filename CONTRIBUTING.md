@@ -47,7 +47,11 @@ npm run build && e2e/run.sh e2e/<o-que-voce-mexeu>.mjs
   num processo e num HOME temporário só dele. `npm test -- stream terminal` roda só esses arquivos.
 - **Ponta a ponta** (`e2e/*.mjs`): cada roteiro abre o app montado num HOME temporário, num X virtual
   (Xvfb) e num D-Bus só dele, e controla as páginas pelo protocolo do DevTools. `e2e/run.sh` sem
-  argumentos roda todos.
+  argumentos roda todos. Um roteiro espera pelo que interessa, não por um tempo fixo: o `waitFor`
+  (até a condição valer), o `until` (lê até a leitura servir e devolve a última, para a conferência
+  mostrar o que veio) e o `answerCard` (clica no botão de um card até ele responder, já que o card
+  ignora os cliques nos primeiros 600 ms), todos do `e2e/lib.mjs`. Um `sleep` fixo só fica onde o
+  tempo é o teste: conferir que nada acontece, medir a CPU, o ritmo das teclas e do mouse.
 - **De mentira, para os testes** (`test/fixtures/`): o Claude Code (`fake-claude`, que fala
   stream-json, tem um modo interativo e lembra as sessões), o gh, o whisper, o Piper, o ntfy, o
   chaveiro (Secret Service) e o servidor de notificações. Nenhum teste usa a rede de verdade nem o

@@ -7,7 +7,7 @@
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { checks, connect, sleep, startApp, stopApp, testHome, waitFor, wisp } from './lib.mjs'
+import { answerCard, checks, connect, startApp, stopApp, testHome, waitFor, wisp } from './lib.mjs'
 
 const { check, failed } = checks()
 const home = testHome({
@@ -44,7 +44,13 @@ const board = () => ev(`window.wisp.board.list()`)
 const say = async (text) => {
   await ev(`document.querySelector('.pane.focused .composer textarea').focus()`)
   await chat.send('Input.insertText', { text })
-  await sleep(200)
+  await waitFor(
+    () =>
+      ev(
+        `document.querySelector('.pane.focused .composer textarea')?.value.includes(${JSON.stringify(text)})`
+      ),
+    3000
+  )
   await ev(`document.querySelector('.pane.focused .composer').requestSubmit()`)
 }
 
@@ -70,10 +76,7 @@ check(
   waiting.length === 1 && waiting[0].column === 'todo' && waiting[0].by === 'claude',
   JSON.stringify(waiting)
 )
-await sleep(1200)
-await ev(
-  `[...document.querySelectorAll('.pane .permission-pending button')].find(b => b.textContent.trim() === 'Permitir')?.click()`
-)
+await answerCard(ev, 'Permitir')
 const started = await waitFor(async () => {
   const [item] = await board()
   return item && item.column !== 'todo' && item.copy ? item : null

@@ -9,10 +9,10 @@ import {
   checks,
   configDir,
   connect,
-  sleep,
   startApp,
   stopApp,
   testHome,
+  until,
   waitFor,
   wisp
 } from './lib.mjs'
@@ -31,7 +31,13 @@ const say = async (text) => {
   const before = await ev(`document.querySelectorAll('.pane.focused .msg.assistant').length`)
   await ev(`document.querySelector('.pane.focused .composer textarea').focus()`)
   await chat.send('Input.insertText', { text })
-  await sleep(200)
+  await waitFor(
+    () =>
+      ev(
+        `document.querySelector('.pane.focused .composer textarea')?.value.includes(${JSON.stringify(text)})`
+      ),
+    3000
+  )
   await ev(`document.querySelector('.pane.focused .composer').requestSubmit()`)
   await waitFor(
     () => ev(`document.querySelectorAll('.pane.focused .msg.assistant').length > ${before}`),
@@ -103,15 +109,21 @@ const visible = () =>
 await ev(
   `[...document.querySelectorAll('.settings-category')].find(b => b.textContent === 'Voz').click()`
 )
-await sleep(300)
+const onlyVoice = await until(visible, (x) => JSON.stringify(x) === '["Voz"]')
 check(
   'I9 a categoria Voz mostra só a voz',
-  JSON.stringify(await visible()) === '["Voz"]',
+  JSON.stringify(onlyVoice) === '["Voz"]',
   JSON.stringify(await visible())
 )
 await ev(`document.querySelector('.settings-nav .settings-search').focus()`)
 await chat.send('Input.insertText', { text: 'telegram' })
-await sleep(400)
+await waitFor(
+  () =>
+    ev(
+      `document.querySelector('.settings-nav .settings-search')?.value.includes(${JSON.stringify('telegram')})`
+    ),
+  3000
+)
 check(
   'I10 a busca acha em qualquer categoria',
   (await visible()).includes('Telegram') && !(await visible()).includes('Voz'),

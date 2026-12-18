@@ -5,7 +5,18 @@
 // Uso: node e2e/conversa.mjs (veja e2e/run.sh).
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { checks, connect, sleep, startApp, stopApp, testHome, waitFor, wisp } from './lib.mjs'
+import {
+  checks,
+  connect,
+  dataDir,
+  sleep,
+  startApp,
+  stopApp,
+  testHome,
+  until,
+  waitFor,
+  wisp
+} from './lib.mjs'
 
 const { check, failed } = checks()
 const home = testHome()
@@ -37,7 +48,13 @@ const key = async (k, code, vk, modifiers = 0) => {
 const typeText = async (text) => {
   await ev(`document.querySelector('.pane .composer textarea').focus()`)
   await chat.send('Input.insertText', { text })
-  await sleep(100)
+  await waitFor(
+    () =>
+      ev(
+        `document.querySelector('.pane .composer textarea')?.value.includes(${JSON.stringify(text)})`
+      ),
+    3000
+  )
 }
 const busy = () =>
   ev(`document.querySelector('.header .status')?.classList.contains('busy') ?? false`)
@@ -45,7 +62,7 @@ const idle = () => waitFor(async () => !(await busy()), 15000)
 const send = async (text) => {
   await typeText(text)
   await key('Enter', 'Enter', 13)
-  await sleep(300)
+  await waitFor(async () => (await box()) === '', 3000)
   await idle()
 }
 const users = () =>
@@ -66,7 +83,7 @@ check(
     )) === 'segunda'
 )
 await ev(`document.querySelector('.pane .edit-last').click()`)
-await sleep(200)
+await waitFor(async () => (await box()) === 'segunda', 3000)
 check(
   'E2 o Editar põe o texto na caixa, com o aviso',
   (await box()) === 'segunda' && /Editando a última mensagem/.test((await banner()) ?? ''),
@@ -110,8 +127,10 @@ console.log('== Buscar na conversa')
 await key('f', 'KeyF', 70, 2)
 const opened = await waitFor(() => ev(`!!document.querySelector('.pane .find-bar input')`), 3000)
 await chat.send('Input.insertText', { text: 'primeira' })
-await sleep(200)
-const count = await ev(`document.querySelector('.pane .find-count').textContent`)
+const count = await until(
+  () => ev(`document.querySelector('.pane .find-count')?.textContent ?? null`),
+  (x) => x === '1 de 2'
+)
 check(
   'E8 Ctrl+F busca e marca os trechos',
   opened && count === '1 de 2' && (await ev(`CSS.highlights.get('wisp-find')?.size`)) === 2,
@@ -155,7 +174,16 @@ check(
 
 console.log('== O rascunho volta')
 await typeText('um rascunho não mandado')
-await sleep(900)
+// O rascunho vai para as abas no disco logo depois que a digitação para.
+await waitFor(() => {
+  try {
+    return readFileSync(join(dataDir(home.home), 'abas.json'), 'utf8').includes(
+      'um rascunho não mandado'
+    )
+  } catch {
+    return false
+  }
+}, 5000)
 const logs = [...mascot.logs, ...chat.logs]
 await stopApp()
 mascot = await startApp(home, env)

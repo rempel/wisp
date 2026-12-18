@@ -55,7 +55,10 @@ const open = async (url) => {
     `document.querySelector('.pane.focused .composer textarea, .pane .composer textarea').focus()`
   )
   await chat.send('Input.insertText', { text: `/preview ${url}` })
-  await sleep(200)
+  await waitFor(
+    () => ev(`document.activeElement?.value === ${JSON.stringify(`/preview ${url}`)}`),
+    3000
+  )
   await ev(
     `(document.querySelector('.pane.focused .composer') ?? document.querySelector('.pane .composer')).requestSubmit()`
   )
@@ -115,8 +118,12 @@ check(
   !!followed,
   JSON.stringify(await users())
 )
+const tabsAtStart = await ev(`document.querySelectorAll('.tab').length`)
 await ev(`window.wisp.tabs.create()`)
-await sleep(800)
+await waitFor(
+  async () => (await ev(`document.querySelectorAll('.tab').length`)) > tabsAtStart,
+  3000
+)
 wisp(home, '--ask', 'na aba nova do pc')
 const moved = await waitFor(async () => {
   const list = await users()

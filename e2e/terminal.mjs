@@ -7,7 +7,17 @@
 // Uso: node e2e/terminal.mjs (veja e2e/run.sh).
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { checks, connect, sleep, startApp, stopApp, testHome, waitFor, wisp } from './lib.mjs'
+import {
+  answerCard,
+  checks,
+  connect,
+  sleep,
+  startApp,
+  stopApp,
+  testHome,
+  waitFor,
+  wisp
+} from './lib.mjs'
 
 const { check, failed } = checks()
 const home = testHome()
@@ -98,10 +108,7 @@ check(
     JSON.stringify(tuiLog().filter((e) => e.start || e.line || e.hook || e.hookDone || e.decision))
 )
 check('T7 o diálogo do terminal aparece junto', /Do you want to proceed/.test(await screen()))
-await sleep(800)
-await ev(
-  `[...document.querySelectorAll('.terminal-cards .permission-pending button')].find(b => b.textContent.trim() === 'Permitir').click()`
-)
+await answerCard(ev, 'Permitir', `document.querySelector('.terminal-cards')`)
 await shows(/Rodei ls -la\./)
 check(
   'T8 permitido pelo card: o hook decide',

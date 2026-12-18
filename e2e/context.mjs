@@ -3,17 +3,7 @@
 // compacta (o /compact, com as instruções do que manter); o botão espera a resposta terminar; a
 // compactação automática avisa; e o aviso volta com a conversa depois de fechar e abrir o Wisp.
 // Uso: node e2e/context.mjs (veja e2e/run.sh).
-import {
-  checks,
-  connect,
-  fakeLog,
-  sleep,
-  startApp,
-  stopApp,
-  testHome,
-  waitFor,
-  wisp
-} from './lib.mjs'
+import { checks, connect, fakeLog, startApp, stopApp, testHome, waitFor, wisp } from './lib.mjs'
 
 const { check, failed } = checks()
 const home = testHome()
@@ -25,6 +15,16 @@ let ev = (expression) => chat.evaluate(expression)
 await waitFor(() => ev(`!!document.querySelector('.pane .composer')`), 15000)
 
 const pill = () => ev(`document.querySelector('.pane .context-pill')?.innerText.trim() ?? null`)
+/** Pergunta pelo terminal e espera a resposta inteira. */
+const ask = async (text) => {
+  const before = await ev(`document.querySelectorAll('.pane .msg.user').length`)
+  wisp(home, '--ask', text)
+  await waitFor(
+    async () => (await ev(`document.querySelectorAll('.pane .msg.user').length`)) > before,
+    5000
+  )
+  await idle()
+}
 const idle = () =>
   waitFor(() => ev(`!document.querySelector('.status')?.classList.contains('busy')`), 15000)
 const notices = () =>
@@ -42,9 +42,7 @@ const typeInstructions = (value) =>
 
 console.log('== A pílula do contexto')
 check('C1 antes da primeira resposta, nenhuma pílula', (await pill()) === null)
-wisp(home, '--ask', 'oi')
-await sleep(400)
-await idle()
+await ask('oi')
 // 3000 iniciais + 30000 da mensagem: 33000 de 200000.
 const first = await waitFor(pill, 5000)
 check('C2 depois da resposta, o percentual', first === '17%', first)
@@ -117,9 +115,7 @@ check(
 )
 
 console.log('== Perto do limite, o Claude Code compacta sozinho')
-wisp(home, '--ask', 'mais uma [grande]')
-await sleep(400)
-await idle()
+await ask('mais uma [grande]')
 const mid = await pill()
 check(
   'C12 a partir de 60%, a pílula fica âmbar',
@@ -127,9 +123,7 @@ check(
     (await ev(`document.querySelector('.pane .context-pill').classList.contains('context-mid')`)),
   mid
 )
-wisp(home, '--ask', 'e mais esta')
-await sleep(400)
-await idle()
+await ask('e mais esta')
 const full = await pill()
 check(
   'C13 perto do limite, vermelha',
@@ -137,9 +131,7 @@ check(
     (await ev(`document.querySelector('.pane .context-pill').classList.contains('context-high')`)),
   full
 )
-wisp(home, '--ask', 'e agora [cheio]')
-await sleep(400)
-await idle()
+await ask('e agora [cheio]')
 const auto = await waitFor(
   async () => (await notices()).find((n) => /compactada sozinha/.test(n)) ?? null,
   8000

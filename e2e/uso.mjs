@@ -4,7 +4,7 @@
 // Uso: node e2e/uso.mjs (veja e2e/run.sh).
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { checks, connect, sleep, startApp, stopApp, testHome, waitFor, wisp } from './lib.mjs'
+import { checks, connect, startApp, stopApp, testHome, until, waitFor, wisp } from './lib.mjs'
 
 const { check, failed } = checks()
 const home = testHome()
@@ -58,7 +58,7 @@ await chat.send('Input.dispatchKeyEvent', {
 await chat.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'p', code: 'KeyP', modifiers: 2 })
 await waitFor(() => ev(`!!document.querySelector('.palette input')`), 5000)
 await chat.send('Input.insertText', { text: 'painel de uso' })
-await sleep(300)
+await waitFor(() => ev(`document.querySelector('.palette input')?.value === 'painel de uso'`), 3000)
 await chat.send('Input.dispatchKeyEvent', {
   type: 'keyDown',
   key: 'Enter',
@@ -93,8 +93,10 @@ console.log('== O período e o CSV')
 await ev(
   `[...document.querySelectorAll('.spend-periods button')].find((b) => b.textContent.startsWith('90')).click()`
 )
-await sleep(800)
-const bars90 = await ev(`document.querySelectorAll('.spend-chart .spend-bar').length`)
+const bars90 = await until(
+  () => ev(`document.querySelectorAll('.spend-chart .spend-bar').length`),
+  (x) => x === 4
+)
 check('U5 em 90 dias, a sessão de 40 dias atrás entra', bars90 === 4, bars90)
 await ev(
   `[...document.querySelectorAll('.spend-view button')].find((b) => b.textContent === 'Exportar CSV').click()`

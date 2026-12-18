@@ -4,7 +4,17 @@
 // Uso: node e2e/skills-aprendidas.mjs (veja e2e/run.sh).
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { checks, connect, sleep, startApp, stopApp, testHome, waitFor, wisp } from './lib.mjs'
+import {
+  answerCard,
+  checks,
+  connect,
+  sleep,
+  startApp,
+  stopApp,
+  testHome,
+  waitFor,
+  wisp
+} from './lib.mjs'
 
 const { check, failed } = checks()
 const home = testHome()
@@ -19,16 +29,17 @@ await waitFor(() => ev(`!!document.querySelector('.pane .composer')`), 15000)
 const say = async (text) => {
   await ev(`document.querySelector('.pane.focused .composer textarea').focus()`)
   await chat.send('Input.insertText', { text })
-  await sleep(200)
+  await waitFor(
+    () =>
+      ev(
+        `document.querySelector('.pane.focused .composer textarea')?.value.includes(${JSON.stringify(text)})`
+      ),
+    3000
+  )
   await ev(`document.querySelector('.pane.focused .composer').requestSubmit()`)
 }
 const card = () => ev(`document.querySelector('.pane .permission-pending')?.innerText ?? null`)
-const allow = async () => {
-  await sleep(1200)
-  await ev(
-    `[...document.querySelectorAll('.pane .permission-pending button')].find(b => b.textContent.trim() === 'Permitir')?.click()`
-  )
-}
+const allow = () => answerCard(ev, 'Permitir')
 
 console.log('== Criar')
 await say('[skill resumo-prs|Resume os PRs abertos em tópicos|1. Rode gh pr list.]')

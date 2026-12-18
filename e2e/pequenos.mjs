@@ -4,17 +4,7 @@
 // Uso: node e2e/pequenos.mjs (veja e2e/run.sh).
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import {
-  checks,
-  configDir,
-  connect,
-  sleep,
-  startApp,
-  stopApp,
-  testHome,
-  waitFor,
-  wisp
-} from './lib.mjs'
+import { checks, configDir, connect, startApp, stopApp, testHome, waitFor, wisp } from './lib.mjs'
 
 const { check, failed } = checks()
 const home = testHome()
@@ -31,7 +21,13 @@ await ev(`window.wisp.tabs.split('row')`)
 await waitFor(() => ev(`document.querySelectorAll('.panes .pane').length === 2`), 5000)
 await ev(`document.querySelector('.pane.focused .composer textarea').focus()`)
 await chat.send('Input.insertText', { text: '/todas oi para as duas' })
-await sleep(200)
+await waitFor(
+  () =>
+    ev(
+      `document.querySelector('.pane.focused .composer textarea')?.value.includes(${JSON.stringify('/todas oi para as duas')})`
+    ),
+  3000
+)
 await ev(`document.querySelector('.pane.focused .composer').requestSubmit()`)
 const both = await waitFor(
   () =>
@@ -56,7 +52,11 @@ await waitFor(() => ev(`!!document.querySelector('.settings-search')`), 5000)
 const total = await ev(`document.querySelectorAll('.settings-section:not([hidden])').length`)
 await ev(`document.querySelector('.settings-search').focus()`)
 await chat.send('Input.insertText', { text: 'silencio' })
-await sleep(300)
+await waitFor(
+  () =>
+    ev(`document.querySelector('.settings-search')?.value.includes(${JSON.stringify('silencio')})`),
+  3000
+)
 const visible = await ev(
   `[...document.querySelectorAll('.settings-section:not([hidden]) h2')].map((h) => h.textContent)`
 )

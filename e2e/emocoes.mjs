@@ -19,6 +19,9 @@ wisp(home, '--show')
 const chat = await connect('/chat/')
 const ev = (expression) => chat.evaluate(expression)
 await waitFor(() => ev(`!!document.querySelector('.pane .composer')`), 15000)
+/** Espera as transições do mascote (cor, bracinhos) chegarem ao fim. */
+const transitionsDone = () =>
+  waitFor(() => m(`!document.getAnimations().some((a) => a instanceof CSSTransition)`), 3000)
 const stage = () =>
   m(
     `(() => { const s = document.querySelector('.stage'); return { ...s.dataset, emoteArt: s.querySelector('.emote')?.dataset.emote ?? null } })()`
@@ -79,7 +82,7 @@ check(
   JSON.stringify(sad)
 )
 // A cor, as bochechas e a sombra mudam aos poucos (0,3 s).
-await sleep(400)
+await transitionsDone()
 const sadLook = await m(`(() => {
   const s = document.querySelector('.stage')
   return {
@@ -168,7 +171,8 @@ check(
 
 console.log('== Falando, a boca abre e fecha')
 await waitFor(() => ev(`!document.querySelector('.pane .stop')`), 8000)
-await sleep(5000)
+// A dança acaba antes: dançando, a boca não fala.
+await waitFor(async () => !(await stage()).dance, 10000)
 wisp(home, '--ask', 'conta devagar [lento]')
 const talking = await waitFor(
   () =>
@@ -184,10 +188,10 @@ await waitFor(() => ev(`!document.querySelector('.pane .stop')`), 20000)
 console.log('== O fantasminha')
 await ev(`window.wisp.settings.set({ avatar: 'fantasma' })`)
 await waitFor(() => m(`!!document.querySelector('.stage.avatar-fantasma')`), 5000)
-await sleep(800)
+await transitionsDone()
 await ev(`window.wisp.settings.previewMascot({ emotion: 'surprised' })`)
 await waitFor(async () => (await stage()).feel === 'surprised', 3000)
-await sleep(600)
+await transitionsDone()
 const arms = await m(`(() => {
   const s = document.querySelector('.stage')
   return { arm: getComputedStyle(s.querySelector('.arm-l')).transform, mouth: getComputedStyle(s.querySelector('.m-O')).opacity, emote: s.querySelector('.emote')?.dataset.emote }

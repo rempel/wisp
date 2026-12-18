@@ -5,17 +5,7 @@
 // direita. Uso: node e2e/bancada-embaixo.mjs (veja e2e/run.sh).
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { join } from 'node:path'
-import {
-  checks,
-  connect,
-  dataDir,
-  sleep,
-  startApp,
-  stopApp,
-  testHome,
-  waitFor,
-  wisp
-} from './lib.mjs'
+import { checks, connect, dataDir, startApp, stopApp, testHome, waitFor, wisp } from './lib.mjs'
 
 const { check, failed } = checks()
 const home = testHome()
@@ -123,7 +113,14 @@ const shorter = await waitFor(
   3000
 )
 check('E7 arrastar a divisória para baixo deixa a bancada mais baixa', !!shorter, shorter)
-await sleep(900)
+// A bancada vai para o disco logo depois da última mudança.
+await waitFor(() => {
+  try {
+    return saved().dock === 'bottom' && Math.abs(saved().height - shorter) < 3
+  } catch {
+    return false
+  }
+}, 3000)
 check(
   'E8 a altura e o lado ficam guardados',
   saved().dock === 'bottom' && Math.abs(saved().height - shorter) < 3,
@@ -140,7 +137,7 @@ check(
 await key('B', 'KeyB', 2 | 8)
 const again = await waitFor(() => ev(`!!document.querySelector('.workbench.dock-bottom')`), 5000)
 check('E10 e volta embaixo', !!again)
-await sleep(900)
+await waitFor(() => saved().dock === 'bottom' && saved().open === true, 3000)
 await stopApp()
 const mascot = await startApp(home)
 wisp(home, '--show')

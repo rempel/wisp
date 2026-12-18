@@ -32,7 +32,13 @@ const key = async (k, code, modifiers = 0, vk = k.toUpperCase().charCodeAt(0)) =
 const say = async (text) => {
   await ev(`document.querySelector('.pane .composer textarea').focus()`)
   await chat.send('Input.insertText', { text })
-  await sleep(200)
+  await waitFor(
+    () =>
+      ev(
+        `document.querySelector('.pane .composer textarea')?.value.includes(${JSON.stringify(text)})`
+      ),
+    3000
+  )
   await ev(`document.querySelector('.pane .composer').requestSubmit()`)
 }
 const screen = () =>
@@ -49,7 +55,7 @@ await ev(`document.querySelector('.pane .composer textarea').focus()`)
 await key('p', 'KeyP', 2)
 await waitFor(() => ev(`!!document.querySelector('.palette')`), 5000)
 await chat.send('Input.insertText', { text: 'Memória' })
-await sleep(300)
+await waitFor(() => ev(`document.querySelector('.palette-input')?.value === 'Memória'`), 3000)
 await key('Enter', 'Enter', 0, 13)
 const shown = await waitFor(
   () =>

@@ -18,6 +18,7 @@ import {
   startApp,
   stopApp,
   testHome,
+  until,
   waitFor,
   wisp
 } from './lib.mjs'
@@ -130,16 +131,23 @@ check('I4 fora da cápsula, o clique é de quem está atrás', outside !== capsu
 console.log('== Espia com o cursor, abre com o clique')
 check('I5 o cursor na cápsula: ela espia', await mode('peek', 3000))
 await shoot('espiando')
-await sleep(400)
-check('I6 e a cápsula espiando pega o cursor', windowAt(650, 70) === capsule)
+// A área que pega o cursor muda logo depois da cápsula.
+const peekAt = await until(
+  () => windowAt(650, 70),
+  (w) => w === capsule
+)
+check('I6 e a cápsula espiando pega o cursor', peekAt === capsule)
 away()
 check('I7 o cursor sai: ela recolhe', await mode('compact', 4000))
 xdo('mousemove', 800, 20)
 await sleep(300)
 xdo('click', 1)
 check('I8 o clique abre a ilha', await mode('open', 3000))
-await sleep(400)
-check('I9 e a ilha aberta pega o cursor', windowAt(500, 160) === capsule)
+const openAt = await until(
+  () => windowAt(500, 160),
+  (w) => w === capsule
+)
+check('I9 e a ilha aberta pega o cursor', openAt === capsule)
 
 console.log('== A música')
 const card = await waitFor(() => text('.island-card.music'), 5000)
@@ -315,23 +323,30 @@ check(
   'R4 aberta de novo, o pedido volta',
   !!(await waitFor(async () => /git status/.test((await text('.island-card.alert')) ?? ''), 4000))
 )
-await sleep(700)
-await press('.island-card.alert button', 'Negar')
+// O card da ilha ignora os cliques nos primeiros 600 ms: clica até a resposta chegar.
 check(
   'R5 Negar pela ilha',
   !!(await waitFor(
-    async () =>
-      /Negado pela ilha/.test(
+    async () => {
+      await press('.island-card.alert button', 'Negar')
+      return /Negado pela ilha/.test(
         await chat.evaluate(`document.querySelector('.pane .messages')?.innerText ?? ''`)
-      ),
-    6000
+      )
+    },
+    6000,
+    150
   ))
 )
 
 console.log('== Abrir ao passar o mouse')
-await press('.island-tab', 'Ajustes')
-await ev(
-  `[...document.querySelectorAll('.island-card.settings label')].find(l => /passar o mouse/.test(l.textContent))?.querySelector('input').click()`
+// As abas da ilha voltam quando o pedido respondido sai dela.
+await waitFor(() => press('.island-tab', 'Ajustes'), 3000)
+await waitFor(
+  () =>
+    ev(
+      `(() => { const input = [...document.querySelectorAll('.island-card.settings label')].find(l => /passar o mouse/.test(l.textContent))?.querySelector('input'); input?.click(); return !!input })()`
+    ),
+  3000
 )
 check('H1 vai para o config.json', !!(await waitFor(() => config().islandHoverOpen === true, 3000)))
 away()

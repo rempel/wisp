@@ -6,7 +6,17 @@
 // Uso: node e2e/acessibilidade.mjs (veja e2e/run.sh).
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { checks, connect, sleep, startApp, stopApp, testHome, waitFor, wisp } from './lib.mjs'
+import {
+  checks,
+  connect,
+  sleep,
+  startApp,
+  stopApp,
+  testHome,
+  until,
+  waitFor,
+  wisp
+} from './lib.mjs'
 
 const { check, failed } = checks()
 const home = testHome()
@@ -99,7 +109,7 @@ check(
 await ev(
   `document.querySelector('.header .icon-button[aria-label="Conversas anteriores"]')?.click()`
 )
-await sleep(500)
+await waitFor(() => ev(`!!document.querySelector('.history-item, .history-empty')`), 5000)
 missing = await unnamed()
 check('A4 no histórico, todo controle tem nome', missing.length === 0, await describeNodes(missing))
 await key('Escape', 'Escape', 27)
@@ -124,17 +134,33 @@ check(
     `document.querySelector('.permission-pending')?.getAttribute('role') + '|' + document.querySelector('.permission-pending')?.getAttribute('aria-label')`
   )) === 'group|Pedido: Rodar um comando no terminal'
 )
-await sleep(700)
-await key('p', 'KeyP', 80, 1)
-const focusedButton = await ev(
-  `(() => { const a = document.activeElement; return a?.closest('.permission-pending') ? a.textContent + '|' + getComputedStyle(a).outlineStyle : null })()`
+// O Alt+P de novo até o foco chegar (o card pode ainda estar entrando).
+const focusedButton = await until(
+  async () => {
+    await key('p', 'KeyP', 80, 1)
+    return ev(
+      `(() => { const a = document.activeElement; return a?.closest('.permission-pending') ? a.textContent + '|' + getComputedStyle(a).outlineStyle : null })()`
+    )
+  },
+  (value) => /^Permitir/.test(value ?? ''),
+  3000,
+  200
 )
 check(
   'A7 Alt+P põe o foco no Permitir, com o anel de foco à vista',
   /^Permitir\|(solid|auto)$/.test(focusedButton ?? ''),
   focusedButton
 )
-await key('Enter', 'Enter', 13, 0, '\r')
+// O card ignora o Enter nos primeiros 600 ms: de novo até ele responder.
+await until(
+  async () => {
+    await key('Enter', 'Enter', 13, 0, '\r')
+    return ev(`!document.querySelector('.permission-pending')`)
+  },
+  (done) => done,
+  3000,
+  200
+)
 const replied = await waitFor(async () => {
   if (await busy()) return null
   const text = await announced()
@@ -172,7 +198,7 @@ check(
 await ev(
   `document.querySelector('.header .icon-button[aria-label="Sessões do terminal"]')?.click()`
 )
-await sleep(500)
+await waitFor(() => ev(`document.querySelector('.sessions')?.childElementCount > 0`), 5000)
 missing = await unnamed()
 await ev(`document.querySelector('.header .icon-button[aria-label="Configurações"]').click()`)
 await waitFor(

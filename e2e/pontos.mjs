@@ -7,7 +7,17 @@
 // Uso: node e2e/pontos.mjs (veja e2e/run.sh).
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { checks, connect, sleep, startApp, stopApp, testHome, waitFor, wisp } from './lib.mjs'
+import {
+  checks,
+  connect,
+  sleep,
+  startApp,
+  stopApp,
+  testHome,
+  until,
+  waitFor,
+  wisp
+} from './lib.mjs'
 
 const { check, failed } = checks()
 const home = testHome()
@@ -104,8 +114,8 @@ const forked = await waitFor(
   5000
 )
 check('P11 uma aba nova', !!forked)
-await sleep(500)
-check('P12 com a conversa até a primeira resposta', (await users()).length === 1, await users())
+const forkedUsers = await until(users, (x) => x.length === 1)
+check('P12 com a conversa até a primeira resposta', forkedUsers.length === 1, forkedUsers)
 const tabTitle = await ev(
   `document.querySelector('.tab.active, .tab[aria-selected="true"]')?.innerText ?? ''`
 )
@@ -122,7 +132,10 @@ console.log('== A pergunta lateral')
 const count = (await users()).length
 await ev(`${pane}.querySelector('.composer textarea').focus()`)
 await chat.send('Input.insertText', { text: '/btw qual era a primeira?' })
-await sleep(200)
+await waitFor(
+  () => ev(`${pane}.querySelector('.composer textarea').value === '/btw qual era a primeira?'`),
+  3000
+)
 await ev(`${pane}.querySelector('.composer').requestSubmit()`)
 const answer = await waitFor(
   () => ev(`document.querySelector('.aside-box .aside-text')?.innerText ?? null`),

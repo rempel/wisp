@@ -4,7 +4,17 @@
 // config.json e recusa um valor errado, com o motivo. Uso: node e2e/demo.mjs (veja e2e/run.sh).
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { checks, connect, sleep, startApp, stopApp, testHome, waitFor, wisp } from './lib.mjs'
+import {
+  answerCard,
+  checks,
+  connect,
+  sleep,
+  startApp,
+  stopApp,
+  testHome,
+  waitFor,
+  wisp
+} from './lib.mjs'
 
 const { check, failed } = checks()
 const home = testHome({ claudePath: '/nao/existe/claude' })
@@ -12,7 +22,6 @@ const config = () => JSON.parse(readFileSync(join(home.home, '.config/wisp/confi
 
 const mascot = await startApp(home)
 mascot.close()
-await sleep(1500)
 wisp(home, '--show')
 const chat = await connect('/chat/')
 await waitFor(() => chat.evaluate(`!!document.querySelector('.pane .composer')`), 15000)
@@ -48,12 +57,7 @@ const pane = () =>
 const idle = () => waitFor(async () => !(await pane()).busy, 15000)
 const pendingCard = () =>
   waitFor(async () => (await pane()).cards.find((card) => /pending/.test(card.cls)), 8000)
-async function clickCard(label) {
-  await sleep(700) // os botões do card só valem depois de 600 ms
-  return ev(
-    `(() => { const b = [...document.querySelectorAll('.pane .permission-pending button')].find(b => b.textContent.trim() === ${JSON.stringify(label)}); if (!b) return false; b.click(); return true })()`
-  )
-}
+const clickCard = (label) => answerCard(ev, label, `document.querySelector('.pane')`)
 const clickSwitch = (label) =>
   ev(
     `(() => { const b = [...document.querySelectorAll('.switch')].find(b => b.querySelector('.settings-label')?.textContent === ${JSON.stringify(label)}); if (!b) return false; b.click(); return true })()`
@@ -89,6 +93,7 @@ check(
       'Atalhos e sistema',
       'Voz',
       'Projetos',
+      'Vigia das dependências',
       'Skills',
       'Subagentes',
       'Servidores MCP',

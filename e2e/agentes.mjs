@@ -5,7 +5,7 @@
 // Uso: node e2e/agentes.mjs (veja e2e/run.sh).
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { checks, connect, sleep, startApp, stopApp, testHome, waitFor, wisp } from './lib.mjs'
+import { checks, connect, startApp, stopApp, testHome, waitFor, wisp } from './lib.mjs'
 
 const { check, failed } = checks()
 const home = testHome()
@@ -55,7 +55,7 @@ check('A2 a tela abre, sem subagentes ainda', /Nenhum subagente ainda/.test(empt
 
 console.log('== Criar')
 await click('.agents-view button', 'Novo subagente')
-await sleep(200)
+await waitFor(() => ev(`!!document.querySelector('.agent-form')`), 3000)
 await fill('Nome', 'revisor')
 await fill('Quando usar', 'Revisa o código: bugs e clareza.')
 await fill('O prompt', 'Você é um revisor cuidadoso.')
@@ -95,7 +95,7 @@ check(
 
 console.log('== Editar')
 await click('.agents-view .agent button', 'Editar')
-await sleep(200)
+await waitFor(() => ev(`!!document.querySelector('.agent-form')`), 3000)
 await fill('Modelo', 'opus')
 await click('.agent-form button', 'Ver o que muda')
 const change = await waitFor(

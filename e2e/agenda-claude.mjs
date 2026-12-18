@@ -6,11 +6,11 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import {
+  answerCard,
   checks,
   configDir,
   connect,
   dataDir,
-  sleep,
   startApp,
   stopApp,
   testHome,
@@ -44,7 +44,13 @@ const answers = () =>
 const say = async (text) => {
   await ev(`document.querySelector('.pane.focused .composer textarea').focus()`)
   await chat.send('Input.insertText', { text })
-  await sleep(200)
+  await waitFor(
+    () =>
+      ev(
+        `document.querySelector('.pane.focused .composer textarea')?.value.includes(${JSON.stringify(text)})`
+      ),
+    3000
+  )
   await ev(`document.querySelector('.pane.focused .composer').requestSubmit()`)
 }
 
@@ -64,10 +70,7 @@ check(
   card
 )
 check('A3 antes do OK, nada é gravado', !(config().scheduledTasks ?? []).length)
-await sleep(1200)
-await ev(
-  `[...document.querySelectorAll('.pane .permission-pending button')].find(b => b.textContent.trim() === 'Permitir')?.click()`
-)
+await answerCard(ev, 'Permitir', `document.querySelector('.pane')`)
 const done = await waitFor(
   () => answers().then((list) => list.find((text) => /Tarefa agendada/.test(text)) ?? null),
   10000
@@ -86,16 +89,14 @@ check(
 console.log('== A entrega')
 const ran = await ev(`window.wisp.settings.runTask(${JSON.stringify(task?.id ?? '')})`)
 check('A6 rodar agora abre a tarefa numa aba', ran?.ok === true, JSON.stringify(ran))
-// O fim da tarefa manda o resultado para a Wisp: um aviso com o nome dela.
-await sleep(1500)
-await ev(`window.wisp.tabs.show(document.querySelector('.tab')?.dataset.tab ?? '')`)
-const posted = await waitFor(
-  () =>
-    ev(
-      `[...document.querySelectorAll('.pane.focused .notice')].map(e => e.innerText).find(t => /Conferir o deploy/.test(t)) ?? null`
-    ),
-  10000
-)
+// O fim da tarefa manda o resultado para a Wisp: um aviso com o nome dela. A primeira aba é a
+// da Wisp; mostrada de novo a cada volta, até o aviso chegar.
+const posted = await waitFor(async () => {
+  await ev(`window.wisp.tabs.show(document.querySelector('.tab')?.dataset.tab ?? '')`)
+  return ev(
+    `[...document.querySelectorAll('.pane.focused .notice')].map(e => e.innerText).find(t => /Conferir o deploy/.test(t)) ?? null`
+  )
+}, 12000)
 check('A7 o resultado aparece na Wisp', !!posted, posted)
 const diaryDir = join(dataDir(home.home), 'memoria', 'diario')
 const diary = await waitFor(() => {

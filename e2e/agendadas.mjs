@@ -6,6 +6,7 @@
 // Uso: node e2e/agendadas.mjs (veja e2e/run.sh).
 import { homedir } from 'node:os'
 import {
+  answerCard,
   checks,
   connect,
   fakeLog,
@@ -111,7 +112,7 @@ check(
 await ev(
   `(() => { const t = document.querySelector('.pane .composer textarea'); const set = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set; set.call(t, '/revisar'); t.dispatchEvent(new Event('input', { bubbles: true })) })()`
 )
-await sleep(200)
+await waitFor(() => ev(`document.querySelector('.pane .composer .send')?.disabled === false`), 3000)
 await ev(`document.querySelector('.pane .composer .send').click()`)
 const byName = await waitFor(async () => ((await draft()).startsWith('Revise') ? true : null), 3000)
 check(
@@ -163,14 +164,11 @@ check(
   !!spawn && !spawns.some((item) => item.args.join(' ').includes('--permission-mode auto')),
   JSON.stringify(spawns.map((item) => item.args.join(' ')))
 )
-await sleep(800)
-await ev(
-  `[...${pane}.querySelectorAll('.permission-pending button')].find(b => b.textContent.trim() === 'Negar').click()`
-)
+await answerCard(ev, 'Negar', pane)
 
 console.log('== Rodar agora, nas configurações')
 wisp(home, '--show')
-await sleep(500)
+await waitFor(() => ev(`document.visibilityState === 'visible'`), 5000)
 await ev(`document.querySelector('.header .icon-button[aria-label="Configurações"]').click()`)
 await waitFor(() => ev(`!!document.querySelector('.settings .automation')`), 5000)
 await settingsCategory(ev, 'Assistente')

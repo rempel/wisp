@@ -208,7 +208,11 @@ export function HistoryView({ onClose }: { onClose: () => void }): JSX.Element {
           {exported}
         </div>
       )}
-      <div className="history-list">
+      <div
+        className="history-list"
+        // Ocupada até a lista chegar e, buscando, até a busca no que foi dito voltar.
+        aria-busy={items === null || (!!typed && result?.query !== typed)}
+      >
         {items === null ? null : found.length === 0 ? (
           <p className="history-empty">
             {items.length === 0

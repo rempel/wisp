@@ -10,10 +10,10 @@ import {
   checks,
   configDir,
   connect,
-  sleep,
   startApp,
   stopApp,
   testHome,
+  until,
   waitFor,
   wisp
 } from './lib.mjs'
@@ -48,8 +48,9 @@ const tabs = () =>
     `[...document.querySelectorAll('.tabs-list > .tab, .tabs-list > .tab-group')].map((e) => e.classList.contains('tab-group') ? '[' + e.textContent + ']' : (e.querySelector('.tab-main').title.split(' · ')[1] ?? '').split('/').pop().replace(/ .*/, ''))`
   )
 const open = async (folder) => {
+  const was = await focused()
   const result = await ev(`window.wisp.tabs.openFolder(${JSON.stringify(folder)}, false)`)
-  await sleep(400)
+  await waitFor(async () => (await focused()) !== was, 3000)
   return result
 }
 const pill = () =>
@@ -60,7 +61,13 @@ const focused = () => ev(`document.querySelector('.pane.focused')?.dataset.conve
 const say = async (text) => {
   await ev(`document.querySelector('.pane.focused .composer textarea').focus()`)
   await chat.send('Input.insertText', { text })
-  await sleep(200)
+  await waitFor(
+    () =>
+      ev(
+        `document.querySelector('.pane.focused .composer textarea')?.value.includes(${JSON.stringify(text)})`
+      ),
+    3000
+  )
   await ev(`document.querySelector('.pane.focused .composer').requestSubmit()`)
 }
 
@@ -113,19 +120,16 @@ check(
 console.log('== A pílula')
 const lojaTab = await focused()
 await ev(`window.wisp.chat.setModel(${JSON.stringify(lojaTab)}, 'sonnet')`)
-await sleep(600)
-const afterLoja = config()
+const afterLoja = await until(config, (c) => c.projects[0].model === 'sonnet')
 check(
   'A8 numa conversa da loja, a pílula muda o modelo do projeto',
   afterLoja.projects[0].model === 'sonnet' && (afterLoja.model ?? null) === null,
   JSON.stringify({ projects: afterLoja.projects, model: afterLoja.model })
 )
 await ev(`[...document.querySelectorAll('.tab-main')].find((t) => /blog/.test(t.title)).click()`)
-await sleep(400)
-const blogTab = await focused()
+const blogTab = await until(focused, (id) => id !== lojaTab)
 await ev(`window.wisp.chat.setModel(${JSON.stringify(blogTab)}, 'haiku')`)
-await sleep(600)
-const afterBlog = config()
+const afterBlog = await until(config, (c) => c.model === 'haiku')
 check(
   'A9 num projeto sem modelo próprio, ela muda o das configurações',
   afterBlog.model === 'haiku' && afterBlog.projects[1].model === undefined,

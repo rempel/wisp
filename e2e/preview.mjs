@@ -25,7 +25,13 @@ await waitFor(() => ev(`!!document.querySelector('.pane .composer')`), 15000)
 const say = async (text) => {
   await ev(`document.querySelector('.pane .composer textarea').focus()`)
   await chat.send('Input.insertText', { text })
-  await sleep(200)
+  await waitFor(
+    () =>
+      ev(
+        `document.querySelector('.pane .composer textarea')?.value.includes(${JSON.stringify(text)})`
+      ),
+    3000
+  )
   await ev(`document.querySelector('.pane .composer').requestSubmit()`)
 }
 

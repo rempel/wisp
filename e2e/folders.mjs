@@ -6,10 +6,10 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import {
+  answerCard,
   checks,
   connect,
   settingsCategory,
-  sleep,
   startApp,
   stopApp,
   testHome,
@@ -75,13 +75,8 @@ const openProject = async (name) => {
 }
 const pendingCard = () =>
   ev(`document.querySelector('.pane .permission-pending')?.innerText ?? null`)
-// Os botões de um card recém-aparecido ignoram cliques por 600 ms (useArmed).
-const clickCard = (label) =>
-  sleep(800).then(() =>
-    ev(
-      `[...document.querySelectorAll('.pane .permission-pending button')].find(b => b.textContent.trim() === ${JSON.stringify(label)}).click()`
-    )
-  )
+// Os botões de um card recém-aparecido ignoram cliques por 600 ms (useArmed): o answerCard insiste.
+const clickCard = (label) => answerCard(ev, label, `document.querySelector('.pane')`)
 const idle = () =>
   waitFor(() => ev(`!document.querySelector('.pane .status')?.classList.contains('busy')`), 15000)
 
@@ -112,8 +107,12 @@ const hello = await waitFor(
 )
 check('F3 o painel diz onde trabalha', /Trabalhando em ~\/projetos\/limpo/.test(hello), hello)
 check('F4 sem nada que rode sozinho, nenhum card', (await pendingCard()) === null)
+const usersBefore = await ev(`document.querySelectorAll('.pane .msg.user').length`)
 wisp(home, '--ask', 'oi')
-await sleep(400)
+await waitFor(
+  async () => (await ev(`document.querySelectorAll('.pane .msg.user').length`)) > usersBefore,
+  5000
+)
 await idle()
 check('F5 o Claude Code roda dentro do projeto', spawns().at(-1).cwd === limpo, spawns().at(-1).cwd)
 

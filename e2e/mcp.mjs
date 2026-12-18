@@ -7,6 +7,7 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import {
+  answerCard,
   checks,
   connect,
   settingsCategory,
@@ -81,9 +82,15 @@ const key = async (k, code, vk, modifiers = 0) => {
 const send = async (text) => {
   await ev(`document.querySelector('.pane .composer textarea').focus()`)
   await chat.send('Input.insertText', { text })
-  await sleep(100)
+  await waitFor(
+    () =>
+      ev(
+        `document.querySelector('.pane .composer textarea')?.value.includes(${JSON.stringify(text)})`
+      ),
+    3000
+  )
   await key('Enter', 'Enter', 13)
-  await sleep(300)
+  await waitFor(() => ev(`document.querySelector('.pane .composer textarea')?.value === ''`), 3000)
 }
 const openSettings = async () => {
   await ev(`document.querySelector('.header .icon-button[aria-label="Configurações"]').click()`)
@@ -199,8 +206,7 @@ check(
   card
 )
 // O card ignora cliques nos primeiros instantes (contra o clique acidental).
-await sleep(1200)
-await button('.pane .permission-pending', 'Permitir')
+await answerCard(ev, 'Permitir', `document.querySelector('.pane')`)
 const used = await waitFor(async () => {
   const value = await answers()
   return value.some((text) => text === 'Usei mcp__agenda__consultar.') ? value : null
@@ -280,7 +286,7 @@ check(
 )
 await button('.mcp-preview', 'Tirar')
 await waitFor(() => !servers().agenda, 10000)
-await sleep(300)
+await waitFor(() => JSON.stringify(config().enabledMcpServers) === '["notas"]', 3000)
 check(
   'T2 sai do ~/.claude.json, do Wisp e das liberadas',
   !servers().agenda &&

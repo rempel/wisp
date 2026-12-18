@@ -5,14 +5,17 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import {
+  answerCard,
   checks,
   connect,
+  dataDir,
   fakeLog,
   relay,
   sleep,
   startApp,
   stopApp,
   testHome,
+  until,
   waitFor,
   wisp
 } from './lib.mjs'
@@ -24,6 +27,13 @@ const approvals = () =>
     return { pid, conv, tool, rest: rest.join(' ') }
   })
 const spawns = () => fakeLog(home, 'spawns').map((line) => JSON.parse(line))
+const savedTabs = () => {
+  try {
+    return JSON.parse(readFileSync(join(dataDir(home.home), 'abas.json'), 'utf8')).tabs?.length ?? 0
+  } catch {
+    return 0
+  }
+}
 const controls = () => fakeLog(home, 'controls').map((line) => JSON.parse(line))
 
 let chat
@@ -31,11 +41,9 @@ let chat
 async function open() {
   const mascot = await startApp(home)
   mascot.close()
-  await sleep(1500)
   wisp(home, '--show')
   chat = await connect('/chat/')
   await waitFor(() => chat.evaluate(`!!document.querySelector('.pane .composer')`), 15000)
-  await sleep(500)
 }
 const ev = (expr) => chat.evaluate(expr)
 const state = () =>
@@ -80,12 +88,8 @@ const pendingCard = (pane, ms = 8000) =>
     ms,
     100
   )
-async function clickButton(pane, label) {
-  await sleep(700) // os botões do card só valem depois de 600 ms
-  return ev(
-    `(() => { const b = [...document.querySelectorAll('.panes .pane')[${pane}].querySelectorAll('.permission-pending button')].find(b => b.textContent.trim() === ${JSON.stringify(label)}); if (!b) return false; b.click(); return true })()`
-  )
-}
+const clickButton = (pane, label) =>
+  answerCard(ev, label, `document.querySelectorAll('.panes .pane')[${pane}]`)
 
 // ---------------------------------------------------------------------------
 console.log('== Uma aba ao abrir, título pela primeira mensagem')
@@ -192,8 +196,7 @@ check(
 )
 // Tira o terceiro painel (a aba continua).
 await ev(`document.querySelectorAll('.panes .pane')[2].querySelector('.pane-close').click()`)
-await sleep(300)
-s = await state()
+s = await until(state, (x) => x.panes.length === 2)
 check(
   'T15 tirar um painel: a aba continua aberta',
   s.panes.length === 2 && s.tabs.length === 3,
@@ -267,9 +270,12 @@ await answered(0, /Não rodei ls; rm/)
 
 console.log('== Modos de permissão')
 await ev(`document.querySelectorAll('.panes .pane')[0].querySelector('.mode-pill').click()`)
-await sleep(200)
-const options = await ev(
-  `[...document.querySelectorAll('.panes .pane')[0].querySelectorAll('.mode-option strong')].map(e => e.textContent)`
+const options = await until(
+  () =>
+    ev(
+      `[...document.querySelectorAll('.panes .pane')[0].querySelectorAll('.mode-option strong')].map(e => e.textContent)`
+    ),
+  (x) => x.length > 0
 )
 check(
   'T26 o menu tem os quatro modos (sem o "pular permissões")',
@@ -280,8 +286,7 @@ check(
 await ev(
   `[...document.querySelectorAll('.panes .pane')[0].querySelectorAll('.mode-option')].find(b => /Automático/.test(b.textContent)).click()`
 )
-await sleep(500)
-s = await state()
+s = await until(state, (x) => x.panes[0].mode === 'Automático')
 check(
   'T27 Automático só nesta conversa',
   s.panes[0].mode === 'Automático' && s.panes[1].mode === 'Pedir',
@@ -334,8 +339,7 @@ check(
 )
 await clickButton(1, 'Aprovar e aceitar edições')
 await answered(1, /Plano aprovado; modo acceptEdits/)
-await sleep(300)
-s = await state()
+s = await until(state, (x) => x.panes[1].mode === 'Aceitar edições')
 check(
   'T35 aprovado com "aceitar edições": a pílula acompanha o Claude Code',
   s.panes[1].mode === 'Aceitar edições',
@@ -364,16 +368,14 @@ const hook = (event, input, stdio) =>
   )
 // Os hooks entram no ~/.claude/settings.json de teste, pelo fluxo da aba Sessões.
 await ev(`document.querySelector('.badge-host').click()`)
-await sleep(500)
 const clickText = (text) =>
   ev(
     `(() => { const b = [...document.querySelectorAll('button')].find(b => b.textContent.trim() === ${JSON.stringify(text)}); if (!b) return false; b.click(); return true })()`
   )
-await clickText('Ver o que muda')
-await sleep(800)
+await waitFor(() => clickText('Ver o que muda'), 5000)
 check(
   'T37a hooks instalados pela aba Sessões',
-  (await clickText('Instalar')) &&
+  !!(await waitFor(() => clickText('Instalar'), 5000)) &&
     !!(await waitFor(() => existsSync(join(home.home, '.claude/settings.json')), 5000))
 )
 hook('SessionStart', { source: 'startup' })
@@ -382,8 +384,7 @@ await waitFor(() => ev(`!!document.querySelector('.session')`), 8000)
 const openTab = await ev(
   `(() => { const b = [...document.querySelectorAll('button')].find(b => /Abrir em aba/.test(b.textContent) || /Abrir em aba/.test(b.title)); if (!b) return false; b.click(); return true })()`
 )
-await sleep(500)
-s = await state()
+s = await until(state, (x) => x.panes.some((p) => p.session))
 const sessionPane = s.panes.findIndex((p) => p.session)
 check(
   'T37 "Abrir em aba" põe a sessão numa aba, no painel em foco',
@@ -420,7 +421,7 @@ console.log('== Fechar e reabrir: as abas voltam')
 await ev(
   `document.querySelectorAll('.panes .pane')[${sessionPane}].dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))`
 )
-await sleep(300)
+await until(state, (x) => x.panes[sessionPane].focused)
 const before = (await state()).tabs.length
 await ctrl('w', 'KeyW', 87)
 s = await state()
@@ -433,17 +434,17 @@ check(
 await ev(
   `[...document.querySelectorAll('.tab')].find(t => t.querySelector('.tab-title').textContent === 'Nova conversa')?.querySelector('.tab-close').click()`
 )
-await sleep(800)
-s = await state()
+s = await until(state, (x) => x.tabs.length === 2)
 const layout = { tabs: s.tabs.map((t) => t.title), panes: s.panes.map((p) => [p.head, p.mode]) }
 check(
   'T41 sobram duas abas, lado a lado',
   s.tabs.length === 2 && s.panes.length === 2,
   JSON.stringify(layout)
 )
-await sleep(800)
+// As abas vão para o disco meio segundo depois da última mudança.
+await until(savedTabs, (x) => x === 2)
 await open()
-s = await state()
+s = await until(state, (x) => x.tabs.length === 2 && x.panes.every((p) => p.answers.length > 0))
 const after = { tabs: s.tabs.map((t) => t.title), panes: s.panes.map((p) => [p.head, p.mode]) }
 check(
   'T42 reabrindo o Wisp, as abas e os painéis voltam como estavam',
@@ -484,7 +485,7 @@ const tabsBefore = (await state()).tabs.length
 await ev(
   `document.querySelectorAll('.panes .pane')[0].dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))`
 )
-await sleep(300)
+await until(state, (x) => x.panes[0].focused)
 await ask(0, '[lento] uma resposta comprida')
 await waitFor(
   async () =>

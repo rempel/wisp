@@ -270,8 +270,9 @@ const transcript = await waitFor(async () => {
   return /arruma o app/.test(value) && /notas\.txt/.test(value) ? value : null
 }, 8000)
 check('C1 a pergunta da ilha, com o arquivo, está na conversa do painel', !!transcript)
+const shown = await chat.evaluate(`document.visibilityState`)
 wisp(home, '--toggle')
-await sleep(500)
+await waitFor(async () => (await chat.evaluate(`document.visibilityState`)) !== shown, 5000)
 
 console.log('== Escrever no painel, com o arquivo solto na ilha')
 const other = join(home.home, 'outra.txt')

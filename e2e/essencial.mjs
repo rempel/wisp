@@ -9,6 +9,7 @@ import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import {
+  answerCard,
   appEnv,
   checks,
   connect,
@@ -16,7 +17,6 @@ import {
   ELECTRON,
   IS_WINDOWS,
   ROOT,
-  sleep,
   startApp,
   stopApp,
   testHome,
@@ -127,10 +127,7 @@ const card = await waitFor(
 )
 check('E5 o card aparece com o comando', /npm test/.test(card ?? ''), card)
 await shoot(chat, 'card')
-await sleep(1200)
-await ev(
-  `[...document.querySelectorAll('.pane .permission-pending button')].find(b => b.textContent.trim() === 'Negar')?.click()`
-)
+await answerCard(ev, 'Negar', `document.querySelector('.pane')`)
 const denied = await waitFor(
   async () => !(await ev(`document.querySelector('.pane .permission-pending') !== null`)),
   10000
@@ -189,10 +186,7 @@ check(
   /ls -la/.test(terminalCard ?? ''),
   terminalCard ?? JSON.stringify(tuiHooks())
 )
-await sleep(800)
-await ev(
-  `[...document.querySelectorAll('.terminal-cards .permission-pending button')].find(b => b.textContent.trim() === 'Permitir')?.click()`
-)
+await answerCard(ev, 'Permitir', `document.querySelector('.terminal-cards')`)
 const ran = await waitFor(async () => {
   const text = await ev(
     `[...document.querySelectorAll('.pane .xterm-rows > div')].map(d => d.textContent).join('\\n')`

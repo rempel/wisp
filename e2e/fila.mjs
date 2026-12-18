@@ -10,6 +10,7 @@ import {
   startApp,
   stopApp,
   testHome,
+  until,
   waitFor,
   wisp
 } from './lib.mjs'
@@ -37,7 +38,13 @@ const key = async (k, code, vk, modifiers = 0) => {
 const typeText = async (text) => {
   await ev(`document.querySelector('.pane .composer textarea').focus()`)
   await chat.send('Input.insertText', { text })
-  await sleep(100)
+  await waitFor(
+    () =>
+      ev(
+        `document.querySelector('.pane .composer textarea')?.value.includes(${JSON.stringify(text)})`
+      ),
+    3000
+  )
 }
 const send = async (text) => {
   await typeText(text)
@@ -94,9 +101,9 @@ check(
   JSON.stringify(menu)
 )
 await chat.send('Input.insertText', { text: 'rev' })
-await sleep(150)
-const filtered = await ev(
-  `[...document.querySelectorAll('.slash-option strong')].map(e => e.textContent)`
+const filtered = await until(
+  () => ev(`[...document.querySelectorAll('.slash-option strong')].map(e => e.textContent)`),
+  (x) => x[0] === '/revisa'
 )
 check(
   'F7 filtra pelo que se digita',
@@ -109,7 +116,7 @@ check('F8 o Tab completa o comando', completed === '/revisa ', JSON.stringify(co
 await ev(
   `(() => { const t = document.querySelector('.pane .composer textarea'); const set = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set; set.call(t, '/'); t.dispatchEvent(new Event('input', { bubbles: true })) })()`
 )
-await sleep(150)
+await waitFor(() => ev(`!!document.querySelector('.slash-menu')`), 3000)
 await key('Escape', 'Escape', 27)
 const visible = await ev(
   `document.visibilityState === 'visible' && !document.querySelector('.slash-menu')`

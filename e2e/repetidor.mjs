@@ -5,7 +5,7 @@
 // motivo (e o servidor de fora nada recebe).
 // Uso: node e2e/repetidor.mjs (veja e2e/run.sh).
 import { createServer } from 'node:http'
-import { checks, connect, sleep, startApp, stopApp, testHome, waitFor, wisp } from './lib.mjs'
+import { checks, connect, startApp, stopApp, testHome, waitFor, wisp } from './lib.mjs'
 
 const { check, failed } = checks()
 const home = testHome()
@@ -63,7 +63,7 @@ console.log('== Editar e mandar')
 await ev(
   `[...document.querySelectorAll('.requests-item')].find(b => /api\\/pedido/.test(b.innerText)).click()`
 )
-await sleep(300)
+await waitFor(() => ev(`!!document.querySelector('.requests-url-input')?.value`), 3000)
 const draft = await ev(`({
   method: document.querySelector('.requests-method-input').value,
   url: document.querySelector('.requests-url-input').value,

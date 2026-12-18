@@ -5,7 +5,17 @@
 // Uso: node e2e/monaco.mjs (veja e2e/run.sh).
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { checks, connect, sleep, startApp, stopApp, testHome, waitFor, wisp } from './lib.mjs'
+import {
+  checks,
+  connect,
+  sleep,
+  startApp,
+  stopApp,
+  testHome,
+  until,
+  waitFor,
+  wisp
+} from './lib.mjs'
 
 const { check, failed } = checks()
 const home = testHome()
@@ -58,9 +68,12 @@ const ready = await waitFor(
   15000
 )
 check('M2 o diff abre no Monaco, que carrega só agora', !!ready && (await monacoLoaded()))
-await sleep(800)
-const numbers = await ev(
-  `[...document.querySelectorAll('.pane .code-diff .editor.modified .line-numbers')].map((n) => n.textContent.trim()).filter(Boolean)`
+const numbers = await until(
+  () =>
+    ev(
+      `[...document.querySelectorAll('.pane .code-diff .editor.modified .line-numbers')].map((n) => n.textContent.trim()).filter(Boolean)`
+    ),
+  (x) => ['10', '11', '12', '13'].every((n) => x?.includes(n))
 )
 check(
   'M3 os números são os das linhas do arquivo',
@@ -108,15 +121,18 @@ await chat.send('Emulation.setDeviceMetricsOverride', {
 })
 await waitFor(() => ev(`!!document.querySelector('.pane .code-diff-toggle')`), 3000)
 await ev(`document.querySelector('.pane .code-diff-toggle').click()`)
-await sleep(500)
-const sideBySide = await ev(`(() => {
+const sideBySide = await until(
+  () =>
+    ev(`(() => {
   const original = document.querySelector('.pane .code-diff .editor.original')
   return {
     pressed: document.querySelector('.pane .code-diff-toggle')?.getAttribute('aria-pressed'),
     remembered: localStorage.getItem('wisp.diff.sideBySide'),
     original: original ? original.getBoundingClientRect().width : 0
   }
-})()`)
+})()`),
+  (x) => x?.original > 200
+)
 check(
   'M7 largo, o lado a lado liga (o de antes à esquerda), e o painel lembra; estreito, em linha',
   !narrowToggle &&
@@ -141,13 +157,16 @@ const viewer = await waitFor(
   15000
 )
 check('M8 o arquivo mudado abre no painel, no editor', !!viewer)
-await sleep(300)
-await shoot(chat, 'arquivo')
-const viewerState = await ev(`(() => ({
+const viewerState = await until(
+  () =>
+    ev(`(() => ({
   title: document.querySelector('.file-viewer-head strong')?.textContent,
   changed: document.querySelectorAll('.file-viewer .monaco-changed-line').length,
   readOnly: !!document.querySelector('.file-viewer .monaco-editor textarea[readonly], .file-viewer .monaco-editor [aria-readonly="true"]')
-}))()`)
+}))()`),
+  (x) => x?.changed === 2 && x.readOnly
+)
+await shoot(chat, 'arquivo')
 check(
   'M9 na linha da mudança (marcada), só para ler',
   viewerState?.title === 'app.ts' && viewerState.changed === 2 && viewerState.readOnly,

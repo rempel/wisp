@@ -4,7 +4,7 @@
 // Uso: node e2e/week.mjs (veja e2e/run.sh).
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { checks, connect, sleep, startApp, stopApp, testHome, waitFor, wisp } from './lib.mjs'
+import { answerCard, checks, connect, startApp, stopApp, testHome, waitFor, wisp } from './lib.mjs'
 
 const { check, failed } = checks()
 const home = testHome()
@@ -18,14 +18,11 @@ const idle = () =>
 
 console.log('== Uma edição e um comando aprovado')
 wisp(home, '--ask', '[edit] muda o b no app')
-await sleep(500)
+await waitFor(() => ev(`!!document.querySelector('.pane .msg.user')`), 5000)
 await idle()
 wisp(home, '--ask', '[pede ls -la ~/segredos]')
 await waitFor(() => ev(`!!document.querySelector('.pane .permission-pending')`), 8000)
-await sleep(700)
-await ev(
-  `[...document.querySelectorAll('.pane .permission-pending button')].find(b => b.textContent.trim() === 'Permitir').click()`
-)
+await answerCard(ev, 'Permitir')
 await idle()
 
 console.log('== O cartão da semana no histórico')

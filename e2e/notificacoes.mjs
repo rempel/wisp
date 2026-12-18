@@ -7,7 +7,18 @@
 import { appendFileSync, readFileSync } from 'node:fs'
 import { execFileSync, spawn } from 'node:child_process'
 import { join } from 'node:path'
-import { checks, connect, ROOT, sleep, startApp, stopApp, testHome, waitFor, wisp } from './lib.mjs'
+import {
+  answerCard,
+  checks,
+  connect,
+  ROOT,
+  sleep,
+  startApp,
+  stopApp,
+  testHome,
+  waitFor,
+  wisp
+} from './lib.mjs'
 
 const { check, failed } = checks()
 const home = testHome()
@@ -63,6 +74,10 @@ const approvals = () => {
   }
 }
 const transcript = () => ev(`document.querySelector('.pane .messages').innerText`)
+const hide = async () => {
+  await ev(`window.wisp.chat.hide()`)
+  await waitFor(() => ev(`document.visibilityState === 'hidden'`), 5000)
+}
 const idle = () =>
   waitFor(
     async () =>
@@ -102,9 +117,15 @@ check(
       JSON.stringify(['Abrir o painel', 'Permitir', 'Negar']),
   JSON.stringify(shown)
 )
-await sleep(800)
-command({ id: shown.id, key: keyOf(shown, 'Permitir') })
-const allowed = await waitFor(() => /npm test.*"allow"/.test(approvals()), 8000)
+// A notificação ignora os cliques nos primeiros 600 ms: clica até a resposta chegar.
+const allowed = await waitFor(
+  () => {
+    command({ id: shown.id, key: keyOf(shown, 'Permitir') })
+    return /npm test.*"allow"/.test(approvals())
+  },
+  8000,
+  200
+)
 wisp(home, '--show')
 await waitFor(() => ev(`document.visibilityState === 'visible'`), 5000)
 check(
@@ -117,8 +138,7 @@ check(
 
 console.log('== O painel que abre tira a notificação')
 await idle()
-await ev(`window.wisp.chat.hide()`)
-await sleep(300)
+await hide()
 await ask('apaga [pede rm velho.txt]')
 const second = await waitFor(() => {
   const n = lastRequest()
@@ -136,10 +156,7 @@ check(
   !!gone && (await ev(`document.querySelectorAll('.permission-pending').length`)) === 1
 )
 // Como sempre no card: um clique logo que o painel aparece não vale.
-await sleep(800)
-await ev(
-  `[...document.querySelectorAll('.permission-pending button')].find(b => b.textContent.trim() === 'Negar').click()`
-)
+await answerCard(ev, 'Negar')
 check(
   'N7 negado no painel, o Claude segue',
   !!(await waitFor(
@@ -150,9 +167,9 @@ check(
 
 console.log('== Enquanto você estava fora')
 await idle()
-await ev(`window.wisp.chat.hide()`)
+await hide()
 command({ lock: true })
-await sleep(500)
+await waitFor(() => /tela: .* = true/.test(readFileSync(join(home.home, 'wisp.log'), 'utf8')), 5000)
 const replies = () => ev(`document.querySelectorAll('.pane .msg.assistant').length`)
 const repliesBefore = await replies()
 await ask('resume o dia')
@@ -192,10 +209,7 @@ console.log('== Não perturbe')
 // O pedido do ls continua esperando: negado no painel.
 wisp(home, '--show')
 await waitFor(() => ev(`document.visibilityState === 'visible'`), 5000)
-await sleep(800)
-await ev(
-  `[...document.querySelectorAll('.permission-pending button')].find(b => b.textContent.trim() === 'Negar')?.click()`
-)
+await answerCard(ev, 'Negar')
 await idle()
 const dndNow = () => ev(`window.wisp.settings.get().then((s) => s.dnd)`)
 check('N10 o desktop diz que o "não perturbe" está desligado', (await dndNow()) === false)
@@ -204,8 +218,7 @@ check(
   'N11 ligado no desktop, o Wisp sabe na hora (pelo sinal)',
   (await waitFor(async () => ((await dndNow()) === true ? true : null), 5000)) === true
 )
-await ev(`window.wisp.chat.hide()`)
-await sleep(300)
+await hide()
 const quietBefore = notifications().shown.length
 await ask('status [pede git status]')
 await waitFor(() => ev(`document.querySelector('.permission-pending') !== null`), 8000)
@@ -219,13 +232,9 @@ command({ inhibit: false })
 await waitFor(async () => ((await dndNow()) === false ? true : null), 5000)
 wisp(home, '--show')
 await waitFor(() => ev(`document.visibilityState === 'visible'`), 5000)
-await sleep(800)
-await ev(
-  `[...document.querySelectorAll('.permission-pending button')].find(b => b.textContent.trim() === 'Negar')?.click()`
-)
+await answerCard(ev, 'Negar')
 await idle()
-await ev(`window.wisp.chat.hide()`)
-await sleep(300)
+await hide()
 await ask('onde [pede pwd]')
 const loud = await waitFor(() => {
   const n = lastRequest()

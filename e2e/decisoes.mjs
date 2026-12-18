@@ -12,11 +12,12 @@ import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { join } from 'node:path'
 import {
+  ROOT,
+  answerCard,
   checks,
   connect,
   dataDir,
   fakeLog,
-  ROOT,
   settingsCategory,
   sleep,
   startApp,
@@ -423,11 +424,7 @@ check(
   JSON.stringify(outsideRequest?.body ?? null)
 )
 // O card não aceita o clique no primeiro instante (contra o clique sem querer).
-await sleep(1200)
-await ev(
-  `[...document.querySelectorAll('.pane.focused .permission button')].find(b => b.textContent.trim() === 'Negar')?.click()`
-)
-await sleep(500)
+await answerCard(ev, 'Negar', `document.querySelector('.pane.focused')`)
 
 console.log('== Classificar em lote (Fase 118)')
 await waitFor(
@@ -466,10 +463,7 @@ check(
     requests.length === classifyAsked,
   classifyCard
 )
-await sleep(1200)
-await ev(
-  `[...document.querySelectorAll('.pane.focused .permission-pending button')].find(b => b.textContent.trim() === 'Permitir')?.click()`
-)
+await answerCard(ev, 'Permitir', `document.querySelector('.pane.focused')`)
 const classified = await waitFor(
   () =>
     ev(

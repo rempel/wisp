@@ -58,7 +58,13 @@ const ask = async (text) => {
   const before = (await answers()).length
   await ev(`document.querySelector('.pane.focused .composer textarea').focus()`)
   await chat.send('Input.insertText', { text })
-  await sleep(200)
+  await waitFor(
+    () =>
+      ev(
+        `document.querySelector('.pane.focused .composer textarea')?.value.includes(${JSON.stringify(text)})`
+      ),
+    3000
+  )
   await ev(`document.querySelector('.pane.focused .composer').requestSubmit()`)
   // A resposta inteira: a conversa em foco parou de trabalhar.
   await waitFor(() => answers().then((list) => list.length > before), 15000)
@@ -74,7 +80,10 @@ const palette = async (text) => {
   await key('p', 'KeyP', 2)
   await waitFor(() => ev(`!!document.querySelector('.palette')`), 5000)
   await chat.send('Input.insertText', { text })
-  await sleep(300)
+  await waitFor(
+    () => ev(`document.querySelector('.palette-input')?.value === ${JSON.stringify(text)}`),
+    3000
+  )
   await key('Enter', 'Enter', 0, 13)
 }
 
@@ -132,9 +141,9 @@ const marked = await waitFor(
 )
 check('M9 e a anotação fica marcada como desfeita', /Desfeita em/.test(marked ?? ''), marked)
 await ev(`document.querySelector('.header button[aria-label="Voltar para a conversa"]').click()`)
-await sleep(300)
+await waitFor(() => ev(`!!document.querySelector('.pane.focused .composer textarea')`), 3000)
 await key('k', 'KeyK', 2)
-await sleep(300)
+await waitFor(() => ev(`!document.querySelector('.pane.focused .msg')`), 3000)
 const forgot = await ask('[sabe aniversário da Ana]')
 check('M10 depois do desfazer, a conversa nova não sabe', /^Não sei/.test(forgot ?? ''), forgot)
 
@@ -152,9 +161,14 @@ check('M13 e não anota nada', /anônima/.test(refused ?? ''), refused)
 check('M14 o arquivo continua sem ela', !/conversa anônima/.test(facts()), facts())
 
 console.log('== Uma pasta fora da memória')
+const was = await ev(`document.querySelector('.pane.focused')?.dataset.conversation ?? null`)
 const opened = await ev(`window.wisp.tabs.openFolder(${JSON.stringify(clientDir)}, false)`)
 check('M15 a pasta do cliente abre numa conversa', opened?.ok === true, JSON.stringify(opened))
-await sleep(500)
+await waitFor(
+  async () =>
+    (await ev(`document.querySelector('.pane.focused')?.dataset.conversation ?? null`)) !== was,
+  3000
+)
 const sees = await ask('[sabe Mora em Curitiba]')
 check('M16 ela lê o EU.md', /^Sei:/.test(sees ?? ''), sees)
 const kept = await ask('[lembra O cliente prefere azul]')

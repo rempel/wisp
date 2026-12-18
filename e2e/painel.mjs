@@ -15,6 +15,7 @@ import {
   startApp,
   stopApp,
   testHome,
+  until,
   waitFor,
   wisp
 } from './lib.mjs'
@@ -28,7 +29,6 @@ wisp(home, '--show')
 let chat = await connect('/chat/')
 let ev = (expression) => chat.evaluate(expression)
 await waitFor(() => ev(`!!document.querySelector('.home-grid')`), 15000)
-await sleep(800)
 
 const shown = () => ev(`[...document.querySelectorAll('.home-block')].map(b => b.dataset.block)`)
 const key = async (k, code, vk, modifiers = 0) => {
@@ -57,9 +57,12 @@ const mouse = (type, x, y) =>
   })
 
 console.log('== O trilho e os blocos do modelo')
-const rail = await ev(`document.querySelector('.sidebar').getBoundingClientRect().width`)
+const rail = await until(
+  () => ev(`document.querySelector('.sidebar').getBoundingClientRect().width`),
+  (w) => w > 40 && w < 80
+)
 check('P1 a sidebar começa como o trilho de ícones', rail > 40 && rail < 80, String(rail))
-const first = await shown()
+const first = await until(shown, (x) => x.length >= 10)
 check(
   'P2 os dez blocos do modelo, na ordem',
   JSON.stringify(first) ===
@@ -109,8 +112,7 @@ check(
 )
 // O olho esconde o uso do plano.
 await ev(`document.querySelector('[data-block="uso"] .home-block-hide').click()`)
-await sleep(200)
-check('P7 o olho esconde', !(await shown()).includes('uso'))
+check('P7 o olho esconde', !(await until(shown, (x) => !x.includes('uso'))).includes('uso'))
 // Com o mouse: o calendário arrastado para depois da agenda (a barra mostra onde cai).
 const target = await center('[data-block="agenda"]')
 const grip = await center('[data-block="calendario"] .home-block-grip')
@@ -124,8 +126,7 @@ for (let step = 1; step <= 8; step++) {
   await sleep(40)
 }
 await mouse('mouseReleased', target.x + target.w / 2 - 8, target.y)
-await sleep(300)
-const dragged = await shown()
+const dragged = await until(shown, (x) => x.indexOf('calendario') === x.indexOf('agenda') + 1)
 check(
   'P8 arrastar com o mouse muda a ordem',
   dragged.indexOf('calendario') === dragged.indexOf('agenda') + 1,
@@ -138,9 +139,9 @@ await mouse('mousePressed', corner.x, corner.y)
 await mouse('mouseMoved', corner.x + before.w / 5 + 20, corner.y + 10)
 await mouse('mouseMoved', corner.x + before.w / 5 + 40, corner.y + 10)
 await mouse('mouseReleased', corner.x + before.w / 5 + 40, corner.y + 10)
-await sleep(300)
-const size = await ev(
-  `document.querySelector('[data-block="conversas"] .home-block-size').textContent`
+const size = await until(
+  () => ev(`document.querySelector('[data-block="conversas"] .home-block-size').textContent`),
+  (x) => x !== '5×5'
 )
 check('P9 o canto muda o tamanho', size !== '5×5' && size.endsWith('×5'), size)
 // A lista traz o clima de volta.
@@ -150,7 +151,7 @@ await ev(
 await ev(
   `[...document.querySelectorAll('.home-blocks li button')].find(b => b.textContent === 'Utilitários').click()`
 )
-await sleep(200)
+await until(shown, (x) => x.includes('clima') && x.includes('utilitarios'))
 check(
   'P10 a lista traz um bloco escondido',
   (await shown()).includes('clima') && (await shown()).includes('utilitarios')
@@ -164,8 +165,16 @@ check('P11 o clima começa desligado, sem consultar nada', !!off && !config().we
 await ev(
   `[...document.querySelectorAll('.home-blocks footer .btn')].find(b => /Pronto/.test(b.textContent)).click()`
 )
-await sleep(800)
-const saved = config().homeLayout ?? []
+const saved = await until(
+  () => {
+    try {
+      return config().homeLayout ?? []
+    } catch {
+      return []
+    }
+  },
+  (x) => x.find((item) => item.id === 'clima')?.hidden === false
+)
 check(
   'P12 a arrumação fica no config.json',
   saved.find((item) => item.id === 'uso')?.hidden === true &&
@@ -209,9 +218,12 @@ const todo = await waitFor(
 )
 check('P14 a tarefa nova aparece na lista', todo === 'Renovar o domínio', todo)
 await ev(`document.querySelector('[data-block="tarefas"] .todo-check').click()`)
-await sleep(300)
 const file = join(dataDir(home.home), 'tarefas.json')
-const stored = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : []
+const stored = await until(
+  () => (existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : []),
+  (x) => x[0]?.doneAt != null
+)
+await waitFor(() => ev(`!document.querySelector('[data-block="tarefas"] .todo-text')`), 3000)
 check(
   'P15 feita, ela sai das abertas e fica no tarefas.json',
   stored.length === 1 &&
@@ -228,7 +240,10 @@ await ev(
   `[...document.querySelectorAll('.home-blocks li button')].find(b => b.textContent === 'Foco').click()`
 )
 await ev(`document.querySelector('.home-toolbar .btn').click()`)
-await sleep(300)
+await waitFor(
+  () => ev(`!!document.querySelector('[data-block="habitos"] .block-tools .icon-button')`),
+  2000
+)
 await ev(`document.querySelector('[data-block="habitos"] .block-tools .icon-button').click()`)
 await waitFor(
   () => ev(`!!document.querySelector('[data-block="habitos"] .inline-add input')`),
@@ -274,8 +289,11 @@ ev = (expression) => chat.evaluate(expression)
 await waitFor(() => ev(`!!document.querySelector('.sidebar-item[aria-label="Início"]')`), 15000)
 await ev(`document.querySelector('.sidebar-item[aria-label="Início"]').click()`)
 await waitFor(() => ev(`!!document.querySelector('.home-grid')`), 5000)
-await sleep(800)
-const again = await shown()
+const again = await until(
+  shown,
+  (x) =>
+    !x.includes('uso') && x.includes('clima') && x.indexOf('calendario') === x.indexOf('agenda') + 1
+)
 check(
   'P18 fechar e abrir volta com a mesma arrumação',
   !again.includes('uso') &&
@@ -303,8 +321,8 @@ await ev(`document.querySelector('.home-toolbar .btn').click()`)
 await ev(
   `[...document.querySelectorAll('.home-blocks footer .btn')].find(b => /Restaurar/.test(b.textContent)).click()`
 )
-await sleep(600)
-check('P20 restaurar volta ao modelo', JSON.stringify(await shown()) === JSON.stringify(first))
+const restored = await until(shown, (x) => JSON.stringify(x) === JSON.stringify(first))
+check('P20 restaurar volta ao modelo', JSON.stringify(restored) === JSON.stringify(first))
 
 check(
   'P21 sem erros nas páginas',

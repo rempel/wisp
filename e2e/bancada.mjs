@@ -12,10 +12,10 @@ import {
   checks,
   connect,
   dataDir,
-  sleep,
   startApp,
   stopApp,
   testHome,
+  until,
   waitFor,
   wisp
 } from './lib.mjs'
@@ -66,7 +66,13 @@ const type = async (text) => {
 const say = async (text) => {
   await ev(`document.querySelector('.pane .composer textarea').focus()`)
   await chat.send('Input.insertText', { text })
-  await sleep(200)
+  await waitFor(
+    () =>
+      ev(
+        `document.querySelector('.pane .composer textarea')?.value.includes(${JSON.stringify(text)})`
+      ),
+    3000
+  )
   await ev(`document.querySelector('.pane .composer').requestSubmit()`)
 }
 
@@ -90,7 +96,8 @@ check(
 console.log('== O terminal')
 await button('.workbench-head', 'Terminal')
 await waitFor(() => ev(`!!document.querySelector('.workbench .xterm-rows')`), 8000)
-await sleep(600)
+// O prompt do shell na tela: ele já lê o que se digita.
+await waitFor(async () => (await screen()).trim().length > 0, 8000)
 await type('echo oi-$((40+2)) && pwd')
 const out = await shows(/oi-42/)
 check('B4 o shell roda o que foi digitado', !!out, await screen())
@@ -192,8 +199,11 @@ const kept = await shows(/oi-42/, 8000)
 check('B18 o terminal continuou lá, com o que tinha mostrado', !!kept, await screen())
 
 console.log('== Fechar e abrir o Wisp')
-await sleep(900)
-const saved = JSON.parse(readFileSync(join(dataDir(home.home), 'bancada.json'), 'utf8'))
+// A bancada vai para o disco logo depois da última mudança.
+const saved = await until(
+  () => JSON.parse(readFileSync(join(dataDir(home.home), 'bancada.json'), 'utf8')),
+  (x) => x.open === true && x.tab === 'terminal' && x.recent?.[0] === page
+)
 check(
   'B19 a bancada fica guardada (aberta, a aba, o último endereço)',
   saved.open === true && saved.tab === 'terminal' && saved.recent?.[0] === page,

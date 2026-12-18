@@ -16,6 +16,7 @@ import {
   startApp,
   stopApp,
   testHome,
+  until,
   waitFor,
   wisp
 } from './lib.mjs'
@@ -57,6 +58,10 @@ const header = (label) =>
   ev(
     `(() => { const b = document.querySelector('.header .icon-button[aria-label=${JSON.stringify(label)}]'); if (!b) return false; b.click(); return true })()`
   )
+const backToChat = async () => {
+  await header('Back to the conversation')
+  await waitFor(() => ev(`!!document.querySelector('.pane .composer')`), 3000)
+}
 const screens = [
   ['Settings', '.settings', 'I5'],
   ['Previous conversations', '.history', 'I6'],
@@ -65,16 +70,19 @@ const screens = [
 for (const [label, selector, id] of screens) {
   const opened = await header(label)
   await waitFor(() => ev(`!!document.querySelector(${JSON.stringify(selector)})`), 5000)
-  await sleep(300)
-  text = await ev(`document.querySelector(${JSON.stringify(selector)})?.innerText ?? ''`)
+  // O que vem do main (listas, estados) chega logo depois da tela.
+  text = await until(
+    () => ev(`document.querySelector(${JSON.stringify(selector)})?.innerText ?? ''`),
+    (value) => leftovers(value).length === 0,
+    2000
+  )
   rest = leftovers(text)
   check(
     `${id} ${label}: o botão em inglês e nada em português`,
     opened && text.length > 0 && rest.length === 0,
     opened ? rest.slice(0, 8).join(' | ') : 'o botão não apareceu'
   )
-  await header('Back to the conversation')
-  await sleep(200)
+  await backToChat()
 }
 
 // O diagnóstico: pelo botão das configurações.
@@ -93,8 +101,7 @@ check(
   diagnostics && !!diag && rest.length === 0,
   rest.slice(0, 8).join(' | ')
 )
-await header('Back to the conversation')
-await sleep(200)
+await backToChat()
 
 console.log('== O mascote e o Claude Code')
 const bubble = await mascot.evaluate(`document.querySelector('.bubble')?.textContent?.trim()`)

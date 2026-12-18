@@ -50,7 +50,7 @@ const conversation = await ev(`document.querySelector('.pane').dataset.conversat
 
 console.log('== O card vira notificação')
 await ev(`window.wisp.chat.hide()`)
-await sleep(300)
+await waitFor(() => ev(`document.visibilityState === 'hidden'`), 5000)
 await ev(`window.wisp.chat.send(${JSON.stringify(conversation)}, 'testa [pede npm test]', [])`)
 const toast = await waitFor(() => toasts().at(-1) ?? null, 15000)
 const allow = /arguments="(wisp:\/\/notificacao\/\d+\/allow-[a-f0-9]{16})"/.exec(toast ?? '')?.[1]

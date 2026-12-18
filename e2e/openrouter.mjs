@@ -8,7 +8,7 @@ import { execFileSync, spawn } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { join } from 'node:path'
-import { checks, connect, ROOT, sleep, startApp, stopApp, testHome, waitFor, wisp } from './lib.mjs'
+import { checks, connect, ROOT, startApp, stopApp, testHome, until, waitFor, wisp } from './lib.mjs'
 
 const { check, failed } = checks()
 const KEY = 'sk-or-v1-e2e0123456789abcdef0123456789'
@@ -194,11 +194,11 @@ check(
   JSON.stringify(listed)
 )
 await type('.openrouter-search', 'model b')
-await sleep(200)
-check(
-  'O12 a busca filtra',
-  (await ev(`document.querySelectorAll('.openrouter-list .model-option').length`)) === 1
+const filtered = await until(
+  () => ev(`document.querySelectorAll('.openrouter-list .model-option').length`),
+  (x) => x === 1
 )
+check('O12 a busca filtra', filtered === 1, String(filtered))
 await ev(`document.querySelector('.openrouter-list .model-option').click()`)
 await waitFor(() => ev(`document.querySelector('${modelPill}').textContent === 'model-b'`), 3000)
 check(

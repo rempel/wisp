@@ -5,7 +5,7 @@
 // Uso: node e2e/revisar.mjs (veja e2e/run.sh).
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { checks, connect, sleep, startApp, stopApp, testHome, waitFor, wisp } from './lib.mjs'
+import { checks, connect, startApp, stopApp, testHome, waitFor, wisp } from './lib.mjs'
 
 const { check, failed } = checks()
 const home = testHome()
@@ -71,8 +71,12 @@ await idle()
 wisp(home, '--ask', `[edit ${file}]`)
 await waitFor(() => ev(`document.querySelectorAll('.pane .review-card').length === 2`), 15000)
 await idle()
+const usersBefore = await ev(`document.querySelectorAll('.pane .msg.user').length`)
 wisp(home, '--ask', 'oi')
-await sleep(1500)
+await waitFor(
+  async () => (await ev(`document.querySelectorAll('.pane .msg.user').length`)) > usersBefore,
+  5000
+)
 await idle()
 const old = await ev(`(() => {
   const cards = document.querySelectorAll('.pane .review-card')

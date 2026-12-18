@@ -7,7 +7,17 @@
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { checks, connect, sleep, startApp, stopApp, testHome, waitFor, wisp } from './lib.mjs'
+import {
+  answerCard,
+  checks,
+  connect,
+  sleep,
+  startApp,
+  stopApp,
+  testHome,
+  waitFor,
+  wisp
+} from './lib.mjs'
 
 const { check, failed } = checks()
 const home = testHome({ projectRoots: ['~/projetos'], pushReview: true })
@@ -58,10 +68,7 @@ const card = () =>
     }
   })()`)
 const deny = async () => {
-  await sleep(1200)
-  await ev(
-    `[...document.querySelectorAll('.pane.focused .permission-pending button')].find(b => b.textContent.trim() === 'Negar')?.click()`
-  )
+  await answerCard(ev, 'Negar', `document.querySelector('.pane.focused')`)
   await waitFor(
     () => ev(`!document.querySelector('.pane.focused .permission.permission-pending')`),
     5000

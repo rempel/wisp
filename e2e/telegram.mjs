@@ -177,7 +177,7 @@ check(
 
 console.log('== Esquecer')
 await ev(`window.wisp.telegram.forget()`)
-await sleep(300)
+await waitFor(() => config().telegram === false, 3000)
 check(
   'T12 esquecer tira a ficha do chaveiro e desliga',
   !JSON.stringify(secrets()).includes(TOKEN) &&

@@ -40,6 +40,47 @@ export async function waitFor(fn, ms = 10000, every = 100) {
 }
 
 /**
+ * Responde pelo botão o primeiro card que espera em `scope` (um seletor de JavaScript, como
+ * `document.querySelector('.pane.focused')`). O card ignora os cliques nos primeiros 600 ms (contra
+ * um clique sem querer), então clica até ele deixar de esperar; o card é marcado antes, para um
+ * card novo que chegue logo depois não levar o clique. true se respondeu.
+ */
+export async function answerCard(ev, label, scope = 'document', ms = 5000) {
+  const mark = `e2e-${Date.now()}-${Math.random().toString(36).slice(2)}`
+  const found = await ev(
+    `(() => { const c = ${scope}?.querySelector('.permission-pending'); if (!c) return false; c.dataset.e2e = ${JSON.stringify(mark)}; return true })()`
+  )
+  if (!found) return false
+  const card = `document.querySelector('[data-e2e=${JSON.stringify(mark)}]')`
+  const answered = await waitFor(
+    async () => {
+      if (!(await ev(`${card}?.classList.contains('permission-pending') ?? false`))) return true
+      await ev(
+        `[...(${card}?.querySelectorAll('button') ?? [])].find(b => b.textContent.trim() === ${JSON.stringify(label)})?.click()`
+      )
+      return false
+    },
+    ms,
+    150
+  )
+  return !!answered
+}
+
+/**
+ * Lê até a leitura servir (ou o tempo acabar) e devolve a última leitura: no lugar de um sleep
+ * fixo antes de conferir, e a verificação ainda mostra o que veio quando falha.
+ */
+export async function until(read, ok, ms = 5000, every = 100) {
+  const start = Date.now()
+  let value = await read()
+  while (!ok(value) && Date.now() - start < ms) {
+    await sleep(every)
+    value = await read()
+  }
+  return value
+}
+
+/**
  * Abre uma categoria das configurações (Fase 90), pelo nome: as seções das outras ficam escondidas,
  * e o innerText delas não traz as quebras de linha.
  */
