@@ -1,5 +1,8 @@
 // O mascote e a voz: o que o main manda à página do mascote (o estado, a ilha, os sons, a
 // captura do microfone) e o que ela devolve.
+import type { AvatarName } from './avatars'
+import type { MascotAct } from './emotions'
+import type { IslandAction, MascotIsland } from './ipc-island'
 
 /**
  * Estados do mascote, ligados aos eventos da conversa (seção 5.3 da especificação). 'sleeping' é
@@ -134,4 +137,56 @@ export interface DroppedFile {
 export interface DroppedFiles {
   files: DroppedFile[]
   problems: string[]
+}
+
+/** O que o mascote (a janela dele) pede e ouve do main (window.wisp.mascot). */
+export interface MascotApi {
+  /** Começa a arrastar o mascote; o offset é o ponto agarrado dentro da janela (px CSS). */
+  dragStart(offsetX: number, offsetY: number): void
+  /** Soltou o mascote; `withCtrl`: com o Ctrl apertado (Fase 48: mostrar a janela de baixo). */
+  dragEnd(withCtrl?: boolean): void
+  click(): void
+  /** Avisa que a página está pronta. Chame depois de registrar o onState. */
+  ready(): void
+  /** Registra quem recebe as mudanças de estado; devolve a função que cancela. */
+  onState(listener: (view: MascotView) => void): () => void
+  onPulse(listener: () => void): () => void
+  onGaze(listener: (gaze: Gaze | null) => void): () => void
+  onReact(listener: (reaction: MascotReaction) => void): () => void
+  /** Uma emoção ou dança pedida, ou a dança da música (Fase 27). */
+  onAct(listener: (act: MascotAct) => void): () => void
+  onAccessory(listener: (accessory: Accessory | null) => void): () => void
+  /** O avatar escolhido (o robô, o fantasminha). */
+  onAvatar(listener: (avatar: AvatarName) => void): () => void
+  /** Menos movimento pedido nas configurações (o do sistema vale sempre). */
+  onMotion(listener: (reduce: boolean) => void): () => void
+  /**
+   * A ilha (null: fora dela): recolhida, espiando ou aberta, a linha de estado e, aberta, as
+   * conversas, o pedido que espera e a música (Fase 37).
+   */
+  onIsland(listener: (island: MascotIsland) => void): () => void
+  /** Um botão da ilha. */
+  island(action: IslandAction): void
+  /** Tocar um som com este volume (o main já conferiu se os sons estão ligados). */
+  onSound(listener: (name: SoundName, volume: number) => void): () => void
+  /** Um som da pasta do usuário chegou (bytes) ou saiu (null). */
+  onCustomSound(listener: (name: SoundName, data: ArrayBuffer | null) => void): () => void
+  /** O cursor entrou ou saiu de cima do mascote. */
+  hover(inside: boolean): void
+  /** O usuário mexeu com o mascote (conta como atividade: ele não cochila). */
+  activity(): void
+  /** Pede um som de reação; toca se os sons estiverem ligados. */
+  playSound(name: SoundName): void
+  /** Arquivos soltos no mascote: o painel abre com eles anexados. */
+  drop(dropped: DroppedFiles): void
+  /** Caminho no disco de um File solto ('' se não houver). */
+  pathForFile(file: File): string
+  /** Abre o menu do mascote (botão direito). */
+  menu(): void
+  /** O main pede para ouvir, parar de ouvir ou falar. */
+  onVoice(listener: (command: VoiceCommand) => void): () => void
+  /** O que a captura ouviu. */
+  voiceEvent(event: VoiceCaptureEvent): void
+  /** Em que pé está a voz (para o mascote mostrar que ouve). */
+  onVoiceStatus(listener: (status: VoiceStatus) => void): () => void
 }

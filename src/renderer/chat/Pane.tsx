@@ -11,7 +11,7 @@ import type {
 } from '../../shared/ipc'
 import { AttachmentList } from './AttachmentList'
 import { ClipboardChip } from './ClipboardChip'
-import { Avatar, CloseIcon, MicIcon, SendIcon, SoundOffIcon, SoundOnIcon, StopIcon } from './icons'
+import { CloseIcon, MicIcon, SendIcon, SoundOffIcon, SoundOnIcon, StopIcon } from './icons'
 import { ComposerMenu } from './ComposerMenu'
 import { ContextPill } from './ContextPill'
 import { ModelPill } from './ModelPill'
@@ -22,7 +22,7 @@ import { WorktreeBar } from './WorktreeBar'
 import { nextMode } from './modes'
 import type { PaneBus } from './paneBus'
 import { requestTitle } from './describe-request'
-import { matchCommands, slashQuery } from './slash'
+import { matchCommands, parseWispCommand, slashQuery } from './slash'
 import type { SlashCommand } from './slash'
 import type { SavedPrompt } from '../../shared/prompts'
 import { SlashMenu } from './SlashMenu'
@@ -32,8 +32,8 @@ import { usePoints } from './Points'
 import { openPreview } from './preview-store'
 import type { ChatState, Item } from './state'
 import { Message } from './Message'
-import { NextEvent } from './NextEvent'
-import { MainDays } from './MainDays'
+import { PaneEmpty } from './PaneEmpty'
+import { replyAnnouncement } from './announce'
 import { TaskBar } from './TaskBar'
 import { TerminalView } from './TerminalView'
 import { ViewToggle } from './ViewToggle'
@@ -55,27 +55,6 @@ const PAGE_ITEMS = 150
  * e volta continua com o que tinha (o main guarda para a próxima abertura do Wisp).
  */
 const drafts = new Map<string, string>()
-
-/** O começo da resposta, em texto corrido, para o leitor de tela (sem a marcação do Markdown). */
-function plainStart(markdown: string, max = 200): string {
-  const text = markdown
-    .replace(/```[\s\S]*?```/g, ' (código) ')
-    .replace(/[#*_`>|~[\]()]/g, '')
-    .replace(/\s+/g, ' ')
-    .trim()
-  return text.length > max ? `${text.slice(0, max)}…` : text
-}
-
-/** O que dizer quando a resposta termina: o começo do último texto do Claude. */
-function replyAnnouncement(items: Item[]): string {
-  const from = lastTurnStart(items)
-  for (let i = items.length - 1; i > from; i--) {
-    const item = items[i]
-    if (item.kind === 'text' && item.text.trim())
-      return t('Resposta pronta: {v1}', { v1: plainStart(item.text) })
-  }
-  return t('O Claude terminou.')
-}
 
 export interface PaneProps {
   /** A conversa desta aba. */
@@ -113,15 +92,6 @@ export interface PaneProps {
   /** A mesma mensagem em todas as conversas da grade (Fase 52); devolve em quantas foi. */
   onBroadcast?: (text: string) => number
 }
-
-/** O que a demonstração sugere pedir (cada um tem uma resposta gravada). */
-const DEMO_PROMPTS = [
-  'O que você faz?',
-  'Abre o Firefox',
-  'Arruma o bug do contador',
-  'Pesquisa a previsão do tempo',
-  'Me lembra de beber água'
-]
 
 /** Uma conversa: as mensagens, os cards e a caixa de texto com anexos, microfone e pílulas. */
 export function Pane({
@@ -363,48 +333,32 @@ export function Pane({
 
   /** Os comandos que o Wisp atende sozinho; true se era um deles. */
   function runWispCommand(text: string): boolean {
-    // Um prompt salvo mandado pelo nome (/nome, sem o menu): vira o texto, para revisar.
-    const saved = /^\/([a-z0-9-]+)$/.exec(text.trim())
-    if (saved && savedPrompts.some((prompt) => prompt.name === saved[1])) {
-      pickCommand({ name: saved[1], description: '', prompt: true })
+    const command = parseWispCommand(
+      text,
+      savedPrompts.map((prompt) => prompt.name)
+    )
+    if (!command) return false
+    // Um prompt salvo mandado pelo nome (sem o menu): vira o texto, para revisar.
+    if (command.kind === 'saved') {
+      pickCommand({ name: command.name, description: '', prompt: true })
       return true
     }
-    // Para todas as conversas da grade (Fase 52): /todas com a mensagem.
-    const all = /^\/todas\s+([\s\S]+)$/.exec(text)
-    if (all && onBroadcast && !attachments.pending.length) {
-      onBroadcast(all[1].trim())
-      setDraft('')
+    // Os outros não levam anexos: com anexos esperando, a mensagem vai ao Claude Code.
+    if (attachments.pending.length || (command.kind === 'all' && !onBroadcast)) return false
+    if (command.kind === 'all') {
+      onBroadcast?.(command.text)
       stick.current = true
-      return true
-    }
-    // A pré-visualização (Fase 47): /preview com o endereço ou o arquivo.
-    const preview = /^\/preview(?:\s+([\s\S]*))?$/.exec(text)
-    if (preview && !attachments.pending.length) {
-      void openPreview(preview[1]?.trim() ?? '', state.folder).then((problem) => {
+    } else if (command.kind === 'preview') {
+      void openPreview(command.target, state.folder).then((problem) => {
         if (problem) points.say(problem)
       })
-      setDraft('')
-      return true
-    }
-    // Revisar um PR (Fase 78): /pr com o número ou o endereço.
-    const pr = /^\/pr(?:\s+([\s\S]*))?$/.exec(text)
-    if (pr && !attachments.pending.length) {
-      void window.wisp.tabs.reviewPr(conversation, pr[1]?.trim() ?? '').then((result) => {
+    } else if (command.kind === 'pr') {
+      void window.wisp.tabs.reviewPr(conversation, command.target).then((result) => {
         if (!result.ok && result.message) points.say(result.message)
       })
-      setDraft('')
-      return true
-    }
-    // A pergunta lateral (Fase 46), como o /btw do Claude Code.
-    const btw = /^\/btw(?:\s+([\s\S]*))?$/.exec(text)
-    if (btw && !attachments.pending.length) {
-      points.aside(btw[1] ?? '')
-      setDraft('')
-      return true
-    }
-    const match = /^\/(compact|clear)(?:\s+([\s\S]*))?$/.exec(text)
-    if (!match || attachments.pending.length) return false
-    if (match[1] === 'compact') window.wisp.chat.compact(conversation, match[2]?.trim() ?? '')
+    } else if (command.kind === 'btw') points.aside(command.question)
+    else if (command.kind === 'compact')
+      window.wisp.chat.compact(conversation, command.instructions)
     else window.wisp.chat.newConversation(conversation)
     setDraft('')
     return true
@@ -692,49 +646,15 @@ export function Pane({
       >
         {/* Na demonstração, as sugestões ficam até a primeira pergunta (os avisos não as tiram). */}
         {(state.items.length === 0 || (demo && !started)) && (
-          <div className="empty">
-            <Avatar size={64} mood={mood} />
-            <p className="hello">{t('Oi! Eu sou o Wisp.')}</p>
-            {state.folder && (
-              <p className="empty-folder">
-                {t('Trabalhando em')} <code>{state.folder}</code>
-                {t(
-                  ', como o Claude Code no terminal: com o CLAUDE.md, as configurações e as skills deste projeto.'
-                )}
-              </p>
-            )}
-            {agenda && <NextEvent event={agenda} />}
-            {main && !demo && <MainDays />}
-            {demo ? (
-              <>
-                <p>
-                  {t('Esta é a')} <strong>{t('demonstração')}</strong>
-                  {t(
-                    ': as respostas são gravadas, e nada roda de verdade no seu computador. Experimente:'
-                  )}
-                </p>
-                <div className="demo-prompts">
-                  {DEMO_PROMPTS.map((prompt) => (
-                    <button
-                      key={prompt}
-                      type="button"
-                      className="demo-prompt"
-                      onClick={() => sendText(prompt)}
-                      disabled={state.busy}
-                    >
-                      {prompt}
-                    </button>
-                  ))}
-                </div>
-              </>
-            ) : (
-              <p>
-                {t(
-                  'Pergunte qualquer coisa, arraste arquivos para cá ou cole uma imagem. Enter envia, Shift+Enter quebra a linha e Shift+Tab troca o modo de permissão.'
-                )}
-              </p>
-            )}
-          </div>
+          <PaneEmpty
+            mood={mood}
+            folder={state.folder}
+            agenda={agenda}
+            main={!!main}
+            demo={demo}
+            busy={state.busy}
+            onPrompt={sendText}
+          />
         )}
         {hiddenItems > 0 && (
           <button type="button" className="load-earlier" onClick={showEarlier}>

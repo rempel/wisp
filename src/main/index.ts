@@ -1,6 +1,6 @@
 // O idioma antes de tudo: os textos guardados em constantes já saem nele (Fase 25).
 import './locale-init'
-import { app, ipcMain, nativeTheme, powerMonitor, screen, shell } from 'electron'
+import { app, ipcMain, nativeTheme, powerMonitor, screen } from 'electron'
 import type { Point } from 'electron'
 import { basename, join } from 'path'
 import appIcon from '../../resources/icon.png?asset'
@@ -12,14 +12,7 @@ import { runClaudeCli } from './claude-cli'
 import { findBrowser, playwrightServer } from './browser'
 import { setupChat } from './chat'
 import type { Chat } from './chat'
-import {
-  CONFIG_PATH,
-  getConfig,
-  loadConfig,
-  notifyConfigChange,
-  onConfigChange,
-  updateConfig
-} from './config'
+import { CONFIG_PATH, getConfig, loadConfig, notifyConfigChange, onConfigChange } from './config'
 import { openInEditor } from './desktop'
 import { setupGithub } from './github-alerts'
 import { deployRelay } from './hooks/install'
@@ -45,7 +38,6 @@ import {
   islandIsOpen,
   islandMessage,
   showIslandTab,
-  isMascotVisible,
   playMascotSound,
   pulseMascot,
   reactMascot,
@@ -56,9 +48,7 @@ import {
   setMascotMotion,
   setMascotGaze,
   setMascotView,
-  setMascotVisible,
   setMascotVoice,
-  sendVoiceCommand,
   setCompact,
   setupMascot
 } from './mascot'
@@ -106,21 +96,18 @@ import { setupSkillsIpc } from './skills-ipc'
 import { soundForEvent, Sounds } from './sounds'
 import { releaseShortcuts } from './shortcut'
 import { setupGlobalShortcuts } from './shortcuts-setup'
-import { dictate } from './dictation'
-import { attachFrontWindow, attachWindowAt } from './window-context'
+import { attachWindowAt } from './window-context'
 import { usageAlertsFor } from './usage-alerts'
 import { createFocus } from './focus'
 import type { ShortcutStatus } from './shortcut'
-import { setupTray } from './tray'
+import { setupAppTray } from './tray'
 import type { AppMenu } from './tray'
-import { Voice } from './voice'
-import { voiceQuick } from './voice-quick'
+import type { Voice } from './voice'
+import { setupVoice, whisperOptions } from './voice-setup'
 import { setupWeekly } from './weekly'
-import { transcribe, whisperSetup } from './whisper'
+import { transcribe } from './whisper'
 import { XPointer } from './xpointer'
 import { IPC } from '../shared/ipc'
-import type { VoiceTestResult } from '../shared/ipc'
-import { pcmStats } from '../shared/vad'
 import { t } from '../shared/i18n'
 import { setSelfCommand } from './self-command'
 import { IS_LINUX, IS_WINDOWS } from './platform'
@@ -429,65 +416,14 @@ async function start(ready: (run: (command: WispCommand) => void) => void): Prom
     const summary = away.unlock(chat?.pendingApprovals() ?? 0)
     if (summary) notify(summary.title, summary.body, () => chat?.open())
   })
-  const whisperOptions = (): { binary: string; model: string; language: string } => {
-    const config = getConfig()
-    return {
-      binary: config.whisperPath,
-      model: config.whisperModel,
-      language: config.voiceLanguage
-    }
-  }
-  const quick = voiceQuick({
+  voice = setupVoice({
     chat: () => chat,
     media: () => media,
+    island: () => island,
     notify,
-    happy: () => mood.flashExternal('happy')
-  })
-  voice = new Voice({
-    command: sendVoiceCommand,
-    status: (status) => {
-      setMascotVoice(status)
-      chat?.voiceStatus(status)
-    },
-    level: (level) => chat?.voiceLevel(level),
-    check: () => void whisperSetup(whisperOptions()),
-    transcribe: async (pcm) => {
-      // No registro, como foi (nunca o que foi dito): quanto áudio, quão alto e quanto demorou.
-      const { seconds, peakDb } = pcmStats(pcm)
-      const started = Date.now()
-      const text = await transcribe(pcm, whisperOptions())
-      console.log(
-        `[wisp] voz: ${seconds.toFixed(1)} s de áudio, pico de ${peakDb} dB, transcrito em ` +
-          `${((Date.now() - started) / 1000).toFixed(1)} s (${text.length} caracteres)`
-      )
-      return text
-    },
-    locked: () => screenLock.locked,
-    pendingApprovals: () => chat?.pendingApprovals() ?? 0,
-    denyApprovals: () => chat?.denyApprovals(),
-    quickCommands: () => getConfig().quickCommands,
-    runQuick: quick.run,
-    deliver: (text, source) => {
-      // O ditado (Fase 53): colado no programa da frente, sem passar pela conversa.
-      if (source === 'dictation') {
-        void dictate(text, getConfig().dictationReplacements, notify)
-        return null
-      }
-      if (!chat) return null
-      // Pelo botão de falar da ilha (Fase 38): vai pela ilha, sem abrir o painel.
-      if (source === 'island') return island?.askByVoice(text) ?? null
-      // Pelo botão do painel (ou com voiceReview), o texto fica na caixa para revisar.
-      if (source === 'panel' || getConfig().voiceReview) {
-        chat.compose(text)
-        return null
-      }
-      return chat.ask(text, { voice: true })
-    },
-    notice: quick.notice,
+    happy: () => mood.flashExternal('happy'),
     activity: () => presence.activity(),
-    replies: () => getConfig().voiceReplies,
-    synthesize: (text) =>
-      synthesize(text, { binary: getConfig().piperPath, model: getConfig().piperModel })
+    locked: () => screenLock.locked
   })
   // A galeria das configurações (Fase 27): mostra uma emoção ou uma dança no mascote.
   ipcMain.on(IPC.mascotPreview, (event, preview: unknown) => {
@@ -499,16 +435,6 @@ async function start(ready: (run: (command: WispCommand) => void) => void): Prom
     } else if (isDance(value.dance)) {
       actMascot({ kind: 'dance', dance: value.dance, ms: DANCE_MS })
     }
-  })
-  ipcMain.on(IPC.voiceToggle, (event) => {
-    if (chat?.isSender(event.sender)) voice?.togglePanel()
-  })
-  ipcMain.on(IPC.voiceCancel, (event) => {
-    if (chat?.isSender(event.sender)) voice?.cancel()
-  })
-  ipcMain.handle(IPC.voiceTest, async (event): Promise<VoiceTestResult | null> => {
-    if (!chat?.isSender(event.sender) || !voice) return null
-    return voice.test()
   })
 
   // Gorro no Natal, óculos no verão (o país do idioma do sistema diz o hemisfério).
@@ -769,50 +695,15 @@ async function start(ready: (run: (command: WispCommand) => void) => void): Prom
     locked: () => screenLock.locked
   })
 
-  menu = setupTray({
-    mascotVisible: isMascotVisible,
-    setMascotVisible,
-    newConversation: () => chat?.newConversation(),
-    avatar: () => getConfig().avatar,
-    setAvatar: (avatar) => {
-      updateConfig({ avatar })
-      notifyConfigChange()
-    },
-    compactEnabled: () => getConfig().compact,
-    setCompactEnabled: (enabled) => {
-      updateConfig({ compact: enabled })
-      notifyConfigChange()
-    },
-    soundEnabled: () => sounds.settings().enabled,
-    setSoundEnabled: (enabled) => sounds.setEnabled(enabled),
-    autostartEnabled: isAutostartEnabled,
-    setAutostartEnabled: (enabled) => {
-      const problem = setAutostart(enabled, entryIcon)
-      if (problem) notify(t('Não mudei o início com o sistema'), problem)
-      settings.notify()
-    },
-    demoEnabled: () => getConfig().demo,
-    setDemoEnabled: (enabled) => {
-      updateConfig({ demo: enabled })
-      notifyConfigChange()
-    },
-    openSettings: () => chat?.openSettings(),
-    openDiagnostics: () => chat?.showView('diagnostics'),
-    openPalette: () => chat?.showView('palette'),
-    showFrontWindow: () => void attachFrontWindow(chat, notify),
+  menu = setupAppTray({
+    chat: () => chat,
+    sounds,
+    settingsChanged: () => settings.notify(),
+    notify,
     quiet,
-    focusEndsAt: () => focus.endsAt(),
-    startFocus: (minutes) => focus.start(minutes),
-    stopFocus: () => focus.stop(),
-    shortcutLabel: () => shortcutLabel('toggle'),
-    voiceShortcutLabel: () => shortcutLabel('voice'),
-    openConfig: () => {
-      // Abre no app padrão para .json; sem um, mostra o arquivo na pasta.
-      void shell.openPath(CONFIG_PATH).then((error) => {
-        if (error) shell.showItemInFolder(CONFIG_PATH)
-      })
-    },
-    quit: () => app.quit()
+    focus,
+    shortcutLabel,
+    entryIcon
   })
   island = new IslandWiring({
     chat: () => chat,

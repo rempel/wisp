@@ -1281,10 +1281,13 @@ Propostas, sem ordem fechada. Cada uma vira uma fase, com o aceite dela, quando 
 
 **Para o código**
 
-- **Os arquivos no limite (M).** `conversation.ts`, `Pane.tsx`, `SettingsView.tsx`, `Chat.tsx` e
-  `index.ts` estão encostados nas 1.000 linhas do `test/manutencao.test.ts`. O `chat.ts` já
-  cedeu o IPC das conversas para o `chat-ipc.ts`, e as integrações saíram do `index.ts`; os
-  outros pedem o mesmo.
+- ~~**Os arquivos no limite (M).**~~ Feito: os sete que encostavam nas 1.000 linhas cederam um
+  pedaço cada — as abas e os cards do `chat.ts` (`chat-tabs-ipc.ts`, `chat-approvals.ts`), o modo
+  terminal da `conversation.ts` (`conversation-terminal.ts`), a voz e a bandeja do `index.ts`
+  (`voice-setup.ts`, `tray.ts`), os tipos do mascote e do chat do `ipc.ts` (`ipc-mascot.ts`,
+  `ipc-chat.ts`), os atalhos do `Chat.tsx` (`useChatKeys.ts`), o painel vazio e os comandos do
+  `Pane.tsx` (`PaneEmpty.tsx`, `announce.ts`, `slash.ts`) e o Mascote e sons do `SettingsView.tsx`
+  (`MascotSection.tsx`). Todos ficaram abaixo de 900 linhas.
 - **O IPC conferido num lugar só (M).** Cada canal confere quem mandou e os tipos à mão. O `zod` já
   está no projeto: um `handle(canal, esquema, função)` tira umas centenas de linhas e um tipo de
   erro inteiro.

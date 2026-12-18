@@ -19,7 +19,7 @@ import {
   usesClipboard
 } from '../src/shared/prompts'
 import type { ScheduledTask } from '../src/shared/prompts'
-import { matchCommands } from '../src/renderer/chat/slash'
+import { matchCommands, parseWispCommand } from '../src/renderer/chat/slash'
 
 const VALUES = {
   folder: '/home/ana/site',
@@ -220,4 +220,34 @@ test('menu da barra: os prompts salvos depois dos do Wisp, na frente do Claude C
     matchCommands('com', [], prompts).map((command) => command.name),
     ['compact', 'commit']
   )
+})
+
+test('os comandos que o Wisp atende sozinho, lidos da caixa', () => {
+  const saved = ['commit', 'review']
+  assert.deepEqual(parseWispCommand('/commit', saved), { kind: 'saved', name: 'commit' })
+  assert.deepEqual(parseWispCommand('  /review  ', saved), { kind: 'saved', name: 'review' })
+  // Um nome que não é de um prompt salvo vai para o Claude Code.
+  assert.equal(parseWispCommand('/init', saved), null)
+  assert.deepEqual(parseWispCommand('/todas  roda os testes ', saved), {
+    kind: 'all',
+    text: 'roda os testes'
+  })
+  assert.equal(parseWispCommand('/todas', saved), null)
+  assert.deepEqual(parseWispCommand('/preview', saved), { kind: 'preview', target: '' })
+  assert.deepEqual(parseWispCommand('/preview localhost:5173', saved), {
+    kind: 'preview',
+    target: 'localhost:5173'
+  })
+  assert.deepEqual(parseWispCommand('/pr 42', saved), { kind: 'pr', target: '42' })
+  assert.deepEqual(parseWispCommand('/btw e o outro?', saved), {
+    kind: 'btw',
+    question: 'e o outro?'
+  })
+  assert.deepEqual(parseWispCommand('/compact só o plano', saved), {
+    kind: 'compact',
+    instructions: 'só o plano'
+  })
+  assert.deepEqual(parseWispCommand('/clear', saved), { kind: 'clear' })
+  assert.equal(parseWispCommand('oi /clear', saved), null)
+  assert.equal(parseWispCommand('/previewx', saved), null)
 })

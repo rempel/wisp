@@ -342,6 +342,9 @@ O que mudou em cada versão do Wisp. O detalhe de cada fase (e o que ficou de fo
 - Manutenção (Fase 28): o código ficou em módulos menores (nenhum arquivo do `src/` passa de 1.000
   linhas, menos o dicionário em inglês), sem mudar o que o app faz; o CSS do painel e o do mascote
   viraram folhas por assunto em `styles/`.
+- Os sete arquivos que tinham voltado a encostar nas 1.000 linhas (`chat.ts`, `conversation.ts`,
+  `ipc.ts`, `Chat.tsx`, `index.ts`, `Pane.tsx` e `SettingsView.tsx`) cederam um pedaço cada a um
+  módulo novo, sem mudar o que o app faz.
 - O CI ganhou o job **Dependências**, que avisa quando o `npm audit`, o Electron ou o Claude Code
   pedem atualização (sem derrubar o CI).
 - Dependências atualizadas pelo `npm audit fix`: o Electron 44.9.3 (era o 44.7.0) e, no servidor

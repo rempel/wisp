@@ -72,3 +72,35 @@ export function matchCommands(
   )
   return [...starts, ...contains].slice(0, MAX_SHOWN)
 }
+
+/** Um comando que o Wisp atende sozinho, já lido (o texto que sobra, sem espaços nas pontas). */
+export type WispCommand =
+  | { kind: 'saved'; name: string }
+  | { kind: 'all'; text: string }
+  | { kind: 'preview'; target: string }
+  | { kind: 'pr'; target: string }
+  | { kind: 'btw'; question: string }
+  | { kind: 'compact'; instructions: string }
+  | { kind: 'clear' }
+
+/**
+ * Lê um comando do Wisp: um prompt salvo pelo nome (/nome), /todas (Fase 52), /preview (47),
+ * /pr (78), /btw (46), /compact e /clear. null: não é um deles (vai para o Claude Code).
+ */
+export function parseWispCommand(text: string, savedNames: string[]): WispCommand | null {
+  const saved = /^\/([a-z0-9-]+)$/.exec(text.trim())
+  if (saved && savedNames.includes(saved[1])) return { kind: 'saved', name: saved[1] }
+  const all = /^\/todas\s+([\s\S]+)$/.exec(text)
+  if (all) return { kind: 'all', text: all[1].trim() }
+  const preview = /^\/preview(?:\s+([\s\S]*))?$/.exec(text)
+  if (preview) return { kind: 'preview', target: preview[1]?.trim() ?? '' }
+  const pr = /^\/pr(?:\s+([\s\S]*))?$/.exec(text)
+  if (pr) return { kind: 'pr', target: pr[1]?.trim() ?? '' }
+  const btw = /^\/btw(?:\s+([\s\S]*))?$/.exec(text)
+  if (btw) return { kind: 'btw', question: btw[1] ?? '' }
+  const match = /^\/(compact|clear)(?:\s+([\s\S]*))?$/.exec(text)
+  if (!match) return null
+  return match[1] === 'compact'
+    ? { kind: 'compact', instructions: match[2]?.trim() ?? '' }
+    : { kind: 'clear' }
+}

@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from 'crypto'
+import { randomUUID } from 'crypto'
 import { homedir } from 'os'
 import { BROWSER_PREFIX, BrowserPolicy } from './browser-policy'
 import { ClaudeSession } from './claude'
@@ -10,13 +10,10 @@ import { folderRisks, isTrusted, tilde, trustFolder } from './folders'
 import { expandHome } from './paths'
 import { pentestApproval } from './pentest'
 import { EDIT_TOOLS, editAllowed, editedPath, permissionScope } from './permission-scope'
-import { copyAttachments, withAttachments } from './attachments'
 import type { PendingReply } from './hooks/server'
-import type { RelayEvent, RelayReply } from './hooks/protocol'
-import { STATUS_EVENT } from './hooks/protocol'
-import { readStatus } from './hooks/status-line'
+import type { RelayEvent } from './hooks/protocol'
 import { checkAnswers, parseQuestions, QUESTION_TOOL } from './questions'
-import { TerminalProcess } from './tui'
+import { TerminalMode } from './conversation-terminal'
 import type {
   AttachmentPreview,
   ChatEvent,
@@ -71,22 +68,8 @@ export class Conversation {
   private trusting: Promise<boolean> | null = null
   /** O que a aba mostra: o chat ou o Claude Code de verdade, num terminal (Fase 17). */
   private viewMode: ConversationView = 'chat'
-  /** O Claude Code do modo terminal (null: não está rodando). */
-  private terminal: TerminalProcess | null = null
-  /** Subindo o terminal (conferindo o CLI, a pasta, a chave). */
-  private starting: Promise<void> | null = null
-  /** O tamanho do terminal na página, para o próximo processo já nascer certo. */
-  private terminalSize = { cols: 100, rows: 30 }
-  /** Uma troca (modelo, modo) espera a resposta acabar para reiniciar o terminal. */
-  private restartPending = false
-  /** O id da ferramenta de cada entrada (pelo hash dela): liga o pedido de permissão ao card. */
-  private readonly terminalTools = new Map<string, string>()
-  /** Os pedidos de permissão do terminal esperando o card, pelo hash da entrada. */
-  private readonly terminalWaiting = new Map<string, AbortController>()
-  /** Quantas respostas do terminal já vieram (para os ids dos blocos de texto). */
-  private terminalReplies = 0
-  /** O Esc no terminal com uma resposta no meio: se nenhum hook chegar, ela parou. */
-  private escTimer: NodeJS.Timeout | null = null
+  /** O Claude Code de verdade, num terminal (conversation-terminal.ts). */
+  private readonly tui: TerminalMode
 
   constructor(private readonly options: ConversationOptions) {
     this.id = options.id
@@ -105,6 +88,30 @@ export class Conversation {
     )
     this.history.provider = options.provider
     if (options.folder) this.setFolder(options.folder)
+    const host = options.host
+    this.tui = new TerminalMode({
+      session: this.session,
+      history: this.history,
+      title: () => this.title,
+      setTitle: (title) => {
+        this.title = title
+      },
+      disposed: () => this.disposed,
+      view: () => this.viewMode,
+      backToChat: (changed) => {
+        this.viewMode = 'chat'
+        host.emit(this, { type: 'view', view: 'chat' }, false)
+        if (changed) host.changed(this)
+      },
+      deliver: (event) => this.deliver(event),
+      notice: (level, text) => this.notice(level, text),
+      cancelApprovals: () => this.cancelApprovals(),
+      requestApproval: (request) => this.requestApproval(request),
+      emit: (event, keep) => host.emit(this, event, keep),
+      changed: () => host.changed(this),
+      data: (chunk) => host.terminalData(this, chunk),
+      demo: () => !!options.demo?.()
+    })
   }
 
   /** A pasta da conversa (null: o workspace do Wisp). */
@@ -168,7 +175,7 @@ export class Conversation {
     this.session.setProvider(provider)
     this.history.provider = provider
     this.session.setModel(this.options.modelFor(provider))
-    this.restartTerminal()
+    this.tui.restart()
   }
 
   /** O modelo volta a ser o do config.json (ele pode ter sido editado à mão). */
@@ -222,7 +229,7 @@ export class Conversation {
     if (!text.trim() && !files.length) return false
     // No modo terminal, o texto vai colado no Claude Code (o hook dele registra a mensagem).
     if (this.viewMode === 'terminal') {
-      void this.sendToTerminal(
+      void this.tui.send(
         text,
         files.map((file) => file.path)
       )
@@ -326,7 +333,7 @@ export class Conversation {
       title: this.title
     })
     this.options.host.changed(this)
-    this.restartTerminal(true)
+    this.tui.restart(true)
     return source.events
   }
 
@@ -367,15 +374,15 @@ export class Conversation {
    */
   async halt(): Promise<void> {
     const terminal = this.viewMode === 'terminal'
-    await haltTree(terminal ? this.terminal?.pid : this.session.pid, () =>
-      terminal ? this.restartTerminal(true) : this.session.halt()
+    await haltTree(terminal ? this.tui.pid : this.session.pid, () =>
+      terminal ? this.tui.restart(true) : this.session.halt()
     )
   }
 
   /** Recomeça a conversa da aba (Ctrl+K); o modo e o modelo continuam. */
   reset(): void {
     this.session.reset()
-    this.restartTerminal(true)
+    this.tui.restart(true)
   }
 
   /** Compacta a conversa (o /compact do Claude Code). */
@@ -386,7 +393,7 @@ export class Conversation {
         return
       }
       const extra = (instructions ?? '').replace(/\s+/g, ' ').trim().slice(0, 500)
-      this.terminal?.paste(extra ? `/compact ${extra}` : '/compact', true)
+      this.tui.paste(extra ? `/compact ${extra}` : '/compact', true)
       return
     }
     if (!this.session.compact(instructions)) {
@@ -401,13 +408,13 @@ export class Conversation {
 
   setModel(model: string | null): void {
     this.session.setModel(model)
-    this.restartTerminal()
+    this.tui.restart()
   }
 
   setMode(mode: PermissionMode): void {
     if (mode === this.mode) return
     this.session.setPermissionMode(mode)
-    this.restartTerminal()
+    this.tui.restart()
   }
 
   /** Reabre uma conversa do histórico: o que ela mostrava volta à página, e a próxima mensagem a retoma. */
@@ -420,7 +427,7 @@ export class Conversation {
     this.history.continue(saved)
     this.title = saved.title
     this.options.host.changed(this)
-    this.restartTerminal(true)
+    this.tui.restart(true)
     return [...saved.events, { type: 'restored', createdAt: saved.createdAt }]
   }
 
@@ -436,7 +443,7 @@ export class Conversation {
     this.title = seed.project
     this.project = seed.project
     this.options.host.changed(this)
-    this.restartTerminal(true)
+    this.tui.restart(true)
   }
 
   /** O que a página precisa para mostrar esta conversa de novo (ela recarregou). */
@@ -464,7 +471,7 @@ export class Conversation {
       ...(cost ? [cost] : []),
       ...(context ? [context] : []),
       { type: 'view', view: this.viewMode },
-      { type: 'terminal', terminal: this.terminalStatus() },
+      { type: 'terminal', terminal: this.tui.status() },
       ...(this.draft ? [{ type: 'draft' as const, text: this.draft }] : [])
     ]
   }
@@ -631,9 +638,7 @@ export class Conversation {
     this.cancelApprovals()
     this.history.flush()
     this.session.dispose()
-    if (this.escTimer) clearTimeout(this.escTimer)
-    void this.terminal?.kill()
-    this.terminal = null
+    this.tui.dispose()
     this.disposed = true
   }
 
@@ -651,15 +656,7 @@ export class Conversation {
 
   /** A ficha do processo do terminal agora (os hooks dele trazem a mesma). */
   get terminalToken(): string | null {
-    return this.terminal?.token ?? null
-  }
-
-  private terminalStatus(): Extract<ChatEvent, { type: 'terminal' }>['terminal'] {
-    return this.terminal ? { state: 'running' } : { state: 'idle' }
-  }
-
-  private emitTerminal(terminal: Extract<ChatEvent, { type: 'terminal' }>['terminal']): void {
-    this.options.host.emit(this, { type: 'terminal', terminal }, false)
+    return this.tui.token
   }
 
   /**
@@ -675,303 +672,27 @@ export class Conversation {
     this.viewMode = view
     this.options.host.emit(this, { type: 'view', view }, false)
     this.options.host.changed(this)
-    if (view === 'terminal') await this.startTerminal()
-    else await this.stopTerminal()
+    if (view === 'terminal') await this.tui.start()
+    else await this.tui.stop()
   }
 
-  /**
-   * A página abriu o terminal da aba: o que ele já mostrou, para repor a tela. Sobe o processo se
-   * ele ainda não estiver rodando (uma aba que voltou no modo terminal sobe só quando aparece).
-   */
+  /** A página abriu o terminal da aba: o que ele já mostrou (e o processo sobe, se preciso). */
   attachTerminal(): string {
-    if (this.viewMode === 'terminal' && !this.terminal) void this.startTerminal()
-    return this.terminal?.snapshot() ?? ''
+    return this.tui.attach()
   }
 
   /** O que a pessoa digitou no terminal. */
   terminalInput(data: string): void {
-    const terminal = this.terminal
-    if (!terminal) return
-    terminal.write(data)
-    // Esc (ou Ctrl+C) com uma resposta no meio a interrompe, e nenhum hook avisa: se nada
-    // chegar logo, a resposta parou.
-    if ((data === '\x1b' || data === '\x03') && this.session.isBusy()) {
-      if (this.escTimer) clearTimeout(this.escTimer)
-      this.escTimer = setTimeout(() => {
-        this.escTimer = null
-        if (!this.session.isBusy() || this.terminal !== terminal) return
-        this.cancelApprovals()
-        this.deliver({ type: 'turn-end', outcome: 'stopped' })
-        this.session.terminalTurn(false, null)
-        this.afterTerminalTurn()
-      }, 600)
-    }
+    this.tui.input(data)
   }
 
   resizeTerminal(cols: number, rows: number): void {
-    this.terminalSize = { cols, rows }
-    this.terminal?.resize(cols, rows)
-  }
-
-  private startTerminal(): Promise<void> {
-    if (this.terminal || this.disposed) return Promise.resolve()
-    if (this.starting) return this.starting
-    this.starting = (async () => {
-      const terminal = new TerminalProcess(
-        {
-          data: (chunk) => {
-            if (this.terminal === terminal) this.options.host.terminalData(this, chunk)
-          },
-          exit: (code) => {
-            if (this.terminal !== terminal) return
-            this.terminal = null
-            if (this.session.isBusy()) {
-              this.cancelApprovals()
-              this.deliver({ type: 'turn-end', outcome: 'error' })
-              this.session.terminalTurn(false, null)
-            }
-            this.options.host.terminalData(
-              this,
-              t('\r\n\u001b[2m[O Claude Code saiu{v1}. ', {
-                v1: code ? t(' com o código {code}', { code }) : ''
-              }) + t('Mande uma mensagem ou troque de modo para abrir de novo.]\u001b[0m\r\n')
-            )
-            this.emitTerminal({ state: 'exited', code })
-          }
-        },
-        this.terminalSize.cols,
-        this.terminalSize.rows
-      )
-      const launch = await this.session.terminalLaunch(terminal.token)
-      if (!launch || this.disposed || this.viewMode !== 'terminal') {
-        // Não deu (o aviso explica): a aba volta para o chat, onde o aviso aparece.
-        if (!launch && this.viewMode === 'terminal' && !this.disposed) {
-          this.viewMode = 'chat'
-          this.options.host.emit(this, { type: 'view', view: 'chat' }, false)
-          this.options.host.changed(this)
-        }
-        return
-      }
-      this.terminalTools.clear()
-      this.terminal = terminal
-      // A tela começa limpa (o processo anterior, se houve, já saiu).
-      this.options.host.terminalData(this, '\x1bc')
-      try {
-        terminal.start(launch)
-      } catch (err) {
-        this.terminal = null
-        this.notice(
-          'error',
-          t('Não consegui abrir o terminal: {message}', { message: (err as Error).message })
-        )
-        this.viewMode = 'chat'
-        this.options.host.emit(this, { type: 'view', view: 'chat' }, false)
-        return
-      }
-      this.emitTerminal({ state: 'running' })
-    })().finally(() => {
-      this.starting = null
-    })
-    return this.starting
-  }
-
-  private async stopTerminal(): Promise<void> {
-    if (this.starting) await this.starting
-    const terminal = this.terminal
-    this.terminal = null
-    if (this.escTimer) clearTimeout(this.escTimer)
-    this.escTimer = null
-    this.cancelApprovals()
-    if (terminal) await terminal.kill()
-    this.emitTerminal({ state: 'idle' })
-  }
-
-  /**
-   * O terminal recomeça com o que mudou (o modelo, o modo, o provedor, outra conversa), na mesma
-   * sessão. Com uma resposta no meio, espera ela acabar. `now`: a conversa mudou, recomeça já.
-   */
-  private restartTerminal(now = false): void {
-    if (this.viewMode !== 'terminal' || this.disposed) return
-    if (this.session.isBusy() && !now) {
-      this.restartPending = true
-      this.notice(
-        'info',
-        t('A troca vale quando esta resposta terminar: o terminal recomeça na mesma conversa.')
-      )
-      return
-    }
-    this.restartPending = false
-    void this.stopTerminal().then(() => this.startTerminal())
-  }
-
-  /** Uma resposta do terminal acabou: uma troca que esperava por isso acontece agora. */
-  private afterTerminalTurn(): void {
-    if (this.restartPending) this.restartTerminal()
-  }
-
-  /** O pedido desta entrada foi respondido no terminal: o card dele some. */
-  private terminalAnswered(inputHash: string): void {
-    this.terminalWaiting.get(inputHash)?.abort()
-    this.terminalWaiting.delete(inputHash)
-  }
-
-  /** Manda uma mensagem ao Claude Code do terminal (colada, com os anexos como caminhos). */
-  private async sendToTerminal(text: string, files: string[]): Promise<void> {
-    if (!this.terminal) await this.startTerminal()
-    if (!this.terminal) return
-    let content = text
-    if (files.length) {
-      try {
-        const copied = await copyAttachments(files, this.session.ensureSessionId())
-        for (const problem of copied.problems) this.notice('warning', problem)
-        content = withAttachments(text, copied.paths)
-      } catch (err) {
-        this.notice(
-          'error',
-          t('Não consegui preparar os anexos: {message}', { message: (err as Error).message })
-        )
-      }
-    }
-    // Só arquivos (o + e o print): entram na caixa do Claude Code, sem enviar, para você
-    // escrever o que fazer com eles.
-    if (content.trim()) this.terminal?.paste(content, text.trim() !== '')
+    this.tui.resize(cols, rows)
   }
 
   /** Um evento dos hooks do Claude Code do terminal desta aba. */
   terminalEvent(event: RelayEvent, pending: PendingReply | null): void {
-    if (this.disposed || event.tab !== this.terminal?.token) {
-      pending?.reply({ decision: null })
-      return
-    }
-    const input = event.input
-    if (this.escTimer && event.event !== STATUS_EVENT) {
-      clearTimeout(this.escTimer)
-      this.escTimer = null
-    }
-    if (event.event !== STATUS_EVENT) this.session.terminalMode(input.permission_mode)
-    switch (event.event) {
-      case STATUS_EVENT:
-        this.session.terminalStatus(readStatus(input))
-        return
-      case 'UserPromptSubmit': {
-        const prompt = typeof input.prompt === 'string' ? input.prompt : ''
-        if (!this.title && prompt.trim()) {
-          this.title = titleOf(prompt, [])
-          this.options.host.changed(this)
-        }
-        const queued = this.session.isBusy()
-        this.session.terminalTurn(true, input.session_id)
-        if (prompt) {
-          if (!this.options.demo?.()) {
-            this.history.user(this.session.ensureSessionId(), prompt, [], false)
-          }
-          // Mandada no meio de uma resposta: na página, os itens da resposta continuam depois.
-          this.options.host.emit(
-            this,
-            { type: 'user', text: prompt, attachments: [], ...(queued ? { queued } : {}) },
-            true
-          )
-          if (queued) this.options.host.emit(this, { type: 'user-delivered' }, true)
-        }
-        return
-      }
-      case 'PreToolUse': {
-        const id = typeof input.tool_use_id === 'string' ? input.tool_use_id : null
-        const name = typeof input.tool_name === 'string' ? input.tool_name : '?'
-        if (!id) return
-        if (event.inputHash) this.terminalTools.set(event.inputHash, id)
-        this.deliver({ type: 'tool-input', id, name, input: input.tool_input })
-        return
-      }
-      case 'PostToolUse':
-      case 'PostToolUseFailure': {
-        const id = typeof input.tool_use_id === 'string' ? input.tool_use_id : null
-        // A ferramenta rodou: um card dela que ainda esperava foi respondido no terminal.
-        if (event.inputHash) this.terminalAnswered(event.inputHash)
-        if (!id) return
-        const failed = event.event === 'PostToolUseFailure'
-        const error = typeof input.error === 'string' ? input.error : ''
-        this.deliver({
-          type: 'tool-result',
-          id,
-          isError: failed,
-          output: failed ? error.slice(0, 4000) : '',
-          ...(event.diff && !failed ? { diff: event.diff } : {})
-        })
-        return
-      }
-      case 'PermissionRequest':
-        if (pending) this.terminalPermission(event, pending)
-        return
-      case 'Stop': {
-        // A resposta acabou: nenhum card dela vai ser usado (foram respondidos no terminal).
-        this.cancelApprovals()
-        const text =
-          typeof input.last_assistant_message === 'string' ? input.last_assistant_message : ''
-        if (text)
-          this.deliver({ type: 'text', blockId: `terminal-${++this.terminalReplies}`, delta: text })
-        this.deliver({ type: 'turn-end', outcome: 'done' })
-        this.session.terminalTurn(false, input.session_id)
-        this.afterTerminalTurn()
-        return
-      }
-      case 'StopFailure': {
-        this.cancelApprovals()
-        const error = typeof input.error === 'string' ? input.error : t('a resposta falhou')
-        this.notice(
-          'error',
-          t('O Claude Code parou com um erro: {v1}', { v1: error.slice(0, 500) })
-        )
-        this.deliver({ type: 'turn-end', outcome: 'error' })
-        this.session.terminalTurn(false, input.session_id)
-        this.afterTerminalTurn()
-        return
-      }
-    }
-  }
-
-  /**
-   * Um pedido de permissão do terminal: o card do Wisp aparece junto com o diálogo do próprio
-   * Claude Code, e vale o que for respondido primeiro. Respondido no terminal, o Claude Code
-   * encerra o relay, e o card some.
-   */
-  private terminalPermission(event: RelayEvent, pending: PendingReply): void {
-    const input = event.input
-    const toolName = typeof input.tool_name === 'string' ? input.tool_name : '?'
-    const toolInput = input.tool_input ?? {}
-    const controller = new AbortController()
-    pending.onClose(() => controller.abort())
-    if (event.inputHash) this.terminalWaiting.set(event.inputHash, controller)
-    controller.signal.addEventListener('abort', () => {
-      if (event.inputHash && this.terminalWaiting.get(event.inputHash) === controller) {
-        this.terminalWaiting.delete(event.inputHash)
-      }
-    })
-    const toolUseId =
-      (event.inputHash ? this.terminalTools.get(event.inputHash) : undefined) ??
-      `terminal-${createHash('sha256').update(JSON.stringify(toolInput)).digest('hex').slice(0, 12)}`
-    void this.requestApproval({
-      toolName,
-      input: toolInput,
-      toolUseId,
-      signal: controller.signal
-    }).then((approval) => {
-      let reply: RelayReply
-      if (!approval.allow) reply = { decision: 'deny', message: approval.message }
-      else if (toolName === QUESTION_TOOL) {
-        const answers = approval.updatedInput?.answers
-        reply =
-          answers && typeof answers === 'object'
-            ? { decision: 'answer', answers: answers as Record<string, string> }
-            : { decision: null }
-      } else {
-        reply = {
-          decision: 'allow',
-          ...(approval.updatedPermissions ? { permissions: approval.updatedPermissions } : {})
-        }
-      }
-      pending.reply(reply)
-    })
+    this.tui.event(event, pending)
   }
 
   /**

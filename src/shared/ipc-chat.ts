@@ -4,7 +4,8 @@ import type { PreviewTab } from './ipc-workbench'
 // eventos do chat, as permissões, as abas e a janela.
 
 import type { Layout } from './layout'
-import type { DroppedFile } from './ipc-mascot'
+import type { DroppedFile, DroppedFiles, MascotState } from './ipc-mascot'
+import type { HomeSnapshot } from './ipc-settings'
 
 /** Limites dos anexos de uma mensagem. O chat confere ao anexar; o main, de novo, ao copiar. */
 export const ATTACHMENT_LIMITS = { maxFiles: 20, maxBytes: 50 * 1024 * 1024 } as const
@@ -724,4 +725,99 @@ export interface MemoryApi {
   cleanup(
     action: 'status' | 'run' | 'accept' | 'discard' | `skill-${'accept' | 'discard'}:${string}`
   ): Promise<MemoryCleanupInfo>
+}
+
+/** O que a página do painel pede e ouve das conversas (window.wisp.chat). */
+export interface ChatApi {
+  /** Avisa que a página está pronta. Chame depois de registrar o onEvent. */
+  ready(): void
+  /** Manda uma mensagem com os anexos (caminhos: veja pathForFile e savePasted). */
+  send(conversation: string, text: string, attachments: OutgoingAttachment[]): void
+  /** Caminho no disco de um File vindo de um arraste ou do seletor de arquivos ('' se não houver). */
+  pathForFile(file: File): string
+  /** Guarda uma imagem colada num arquivo, para ela poder ser anexada. */
+  savePasted(data: ArrayBuffer, type: string): Promise<PastedImage>
+  stop(conversation: string): void
+  /** Troca a última mensagem por outra: a conversa volta para antes dela (Fase 21). */
+  editLast(conversation: string, text: string, attachments: OutgoingAttachment[]): Promise<boolean>
+  /** O que voltar ao turno `turn` faria nos arquivos (Fase 46). */
+  rewindPreview(conversation: string, turn: number): Promise<RewindPreview>
+  /** Volta a conversa para antes do turno `turn`; com `files`, os arquivos também (Fase 46). */
+  rewind(
+    conversation: string,
+    turn: number,
+    files: { path: string; hash: string }[] | null
+  ): Promise<RewindResult>
+  /** Uma aba nova com a conversa até o fim do turno `turn` (Fase 46). */
+  fork(conversation: string, turn: number): Promise<boolean>
+  /** Uma pergunta rápida com o contexto da conversa, sem entrar nela (Fase 46). */
+  aside(conversation: string, question: string): Promise<AsideResult>
+  /** Guarda o rascunho da caixa da aba. */
+  saveDraft(conversation: string, text: string): void
+  /** Exporta a conversa da aba em Markdown (o diálogo do sistema escolhe onde). */
+  exportMarkdown(conversation: string): Promise<ExportResult>
+  /** Recomeça a conversa de uma aba (Ctrl+K). */
+  newConversation(conversation: string): void
+  hide(): void
+  /** Maximiza ou restaura a janela do painel. */
+  maximize(): void
+  /** O painel compacto ou a janela completa (Fase 87). */
+  setWindowMode(mode: 'compact' | 'full'): void
+  /** O Início (Fase 89): a agenda, as tarefas, o GitHub, a memória. */
+  home(): Promise<HomeSnapshot | null>
+  /** A janela volta para perto do mascote (e para de lembrar onde você a deixou). */
+  dock(): void
+  onWindowState(listener: (state: WindowState) => void): () => void
+  /**
+   * Troca o modelo: um de MODEL_CHOICES, ou null para o padrão; numa conversa pela OpenRouter,
+   * o id de um modelo de lá.
+   */
+  setModel(conversation: string, choice: string | null): void
+  /** Troca o provedor da aba; a conversa recomeça (a atual fica no histórico). */
+  setProvider(conversation: string, provider: Provider): void
+  /** Compacta a conversa (o /compact do Claude Code), com instruções opcionais do que manter. */
+  compact(conversation: string, instructions?: string): void
+  /** A aba mostra o chat ou o Claude Code de verdade, num terminal (mesma conversa). */
+  setView(conversation: string, view: ConversationView): void
+  /** Troca o modo de permissão da conversa. */
+  setMode(conversation: string, mode: PermissionMode): void
+  answerPermission(id: string, decision: PermissionDecision): void
+  /** Responde uma pergunta do Claude (texto da pergunta → resposta); null pula. */
+  answerQuestion(id: string, answers: Record<string, string> | null): void
+  /** Registra quem recebe os eventos das conversas; devolve a função que cancela. */
+  onEvent(listener: (conversation: string, event: ChatEvent) => void): () => void
+  /** O humor do mascote, para o avatar do cabeçalho. */
+  onMood(listener: (state: MascotState) => void): () => void
+  /** O painel acabou de aparecer. */
+  onShown(listener: () => void): () => void
+  /** Arquivos soltos no mascote, para anexar. */
+  onAttach(listener: (dropped: DroppedFiles) => void): () => void
+  /** O usuário está mexendo no painel (chame no máximo de tempos em tempos). */
+  activity(): void
+  /** Tira um print da tela (o painel sai da frente) e devolve os arquivos para anexar. */
+  captureScreen(): Promise<DroppedFiles>
+  /** Recorta uma área da tela (Fase 41) e devolve o recorte para anexar (vazio: desistiu). */
+  captureArea(): Promise<DroppedFiles>
+  /** Desfaz arquivos do card do fim do turno (Fase 42). */
+  reviewUndo(
+    conversation: string,
+    turn: number,
+    files: { path: string; hash: string }[]
+  ): Promise<ReviewUndoResult>
+  /** O que a conversa mudou nos arquivos, de antes da primeira edição até agora (Fase 74). */
+  changes(conversation: string): Promise<{ files: ReviewFile[]; partial: boolean }>
+  /** Desfaz arquivos da aba Mudanças (só os que estão como a lista mostrou). */
+  undoChanges(
+    conversation: string,
+    files: { path: string; hash: string }[]
+  ): Promise<ReviewUndoResult>
+  /** O que há de novo na área de transferência (null: nada a oferecer). */
+  onClipboard(listener: (offer: ClipboardOffer | null) => void): () => void
+  /** Usa o que foi copiado: o texto para a caixa ou um anexo. */
+  takeClipboard(id: string): Promise<ClipboardUse>
+  dismissClipboard(id: string): void
+  /** O usuário copiou algo do painel. */
+  copied(): void
+  /** Um texto ditado para a caixa de mensagem. */
+  onCompose(listener: (text: string) => void): () => void
 }

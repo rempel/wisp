@@ -122,14 +122,18 @@ src/
 │  ├─ xpointer.ts    # posição do cursor direto do servidor X (QueryPointer)
 │  ├─ sounds.ts      # quem decide os sons, e a pasta de sons do usuário
 │  ├─ accessory.ts   # acessório do dia (gorro, óculos)
-│  ├─ tray.ts        # menu da bandeja (o mesmo do botão direito no mascote)
+│  ├─ tray.ts        # menu da bandeja (o mesmo do botão direito no mascote) e o que ele liga
+│  ├─ voice-setup.ts # a voz no app: o whisper, o Piper, o Testar voz e o que liga a voz (saiu do index.ts)
 │  ├─ chat.ts        # janela do chat e o IPC das conversas
+│  ├─ chat-tabs-ipc.ts # o IPC das abas, dos painéis e das respostas aos cards (saiu do chat.ts)
+│  ├─ chat-approvals.ts # os cards que esperam, de todas as conversas, e o começo de uma sessão retomada
 │  ├─ chat-tabs.ts   # as abas e os painéis da grade: abrir, fechar, dividir, guardar e reabrir
 │  ├─ chat-window.ts # onde a janela aparece (ao lado do mascote ou onde você a deixou)
 │  ├─ chat-conversation.ts # o workspace e como nasce cada conversa (o processo dela)
 │  ├─ chat-library.ts # o histórico, exportar, abrir uma pasta e expandir um prompt salvo
 │  ├─ chat-types.ts  # o que o chat oferece ao resto do main
 │  ├─ conversation.ts # uma conversa (aba): processo, histórico, cards, "sempre" e modo
+│  ├─ conversation-terminal.ts # o modo terminal de uma conversa: o pseudo-terminal, o relay e os cards
 │  ├─ permission-scope.ts # até onde vai o "Permitir sempre" e o que o Aceitar edições libera
 │  ├─ claude.ts      # processo `claude -p`: mandar, parar, retomar e os pedidos de controle
 │  ├─ claude-stream.ts # a leitura do stream-json, evento por evento
@@ -243,6 +247,10 @@ src/
    │                 # ações) e CommandPalette.tsx (a tela); o editor do VS Code: DiffView.tsx (o
    │                 # diff dos cards), FileViewer.tsx e fileView.ts (o arquivo aberto no painel) e
    │                 # monaco/ (load.ts carrega, monaco.ts é o editor, num pedaço à parte); o
+   │                 # que saiu do Chat.tsx, do Pane.tsx e do SettingsView.tsx por causa do limite
+   │                 # de linhas: useChatKeys.ts (os atalhos), PaneEmpty.tsx (o painel vazio),
+   │                 # announce.ts (o que o leitor de tela diz no fim), slash.ts (os comandos que
+   │                 # o Wisp atende sozinho) e MascotSection.tsx (Mascote e sons); o
    │                 # chat.css liga as folhas de styles/ (base, mensagens, caixa de texto, cards,
    │                 # telas, abas, configurações, o resto e a paleta, nessa ordem)
    └─ common/        # miniaturas das imagens e appearance.ts (as classes reduce-motion e

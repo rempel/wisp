@@ -8,6 +8,8 @@ import { saveIncoming } from './attachments'
 import { captureArea } from './area-capture'
 import { registerConversationIpc } from './chat-ipc'
 import { registerPoints } from './chat-points'
+import { approvalsOf, sessionPreface } from './chat-approvals'
+import { registerTabsIpc } from './chat-tabs-ipc'
 import type { TurnReviews } from './turn-review'
 import { ChatTabs, MAX_TABS } from './chat-tabs'
 import type { SavedTabs } from './chat-tabs'
@@ -37,7 +39,6 @@ import { captureScreens, CaptureError, thumbnailOf } from './screenshot'
 import type { ScreenImage } from './screenshot'
 import { IPC, PERMISSION_MODES } from '../shared/ipc'
 import { columns } from '../shared/layout'
-import type { DropZone } from '../shared/layout'
 import type {
   AgendaItem,
   ChatEvent,
@@ -46,7 +47,6 @@ import type {
   DroppedFiles,
   MascotState,
   PanelView,
-  PermissionDecision,
   PermissionMode,
   Provider,
   WindowState,
@@ -64,13 +64,6 @@ const CLIPBOARD_CHECK_MS = 1000
 
 /** As abas abertas, para voltarem quando o app abrir de novo. */
 const TABS_FILE = join(DATA_DIR, 'abas.json')
-const DECISIONS: PermissionDecision[] = [
-  'allow',
-  'allow-always',
-  'deny',
-  'allow-edits',
-  'allow-auto'
-]
 
 function openExternal(url: string): void {
   if (/^https?:\/\//i.test(url)) void shell.openExternal(url)
@@ -78,9 +71,6 @@ function openExternal(url: string): void {
 
 const isMode = (value: unknown): value is PermissionMode =>
   PERMISSION_MODES.includes(value as PermissionMode)
-
-const DIRECTIONS = new Set(['row', 'column'])
-const ZONES = new Set(['left', 'right', 'top', 'bottom', 'center'])
 
 export type { Chat, ChatOptions, SessionSeed } from './chat-types'
 
@@ -419,55 +409,8 @@ export function setupChat({
   ipcMain.on(IPC.chatHide, (event) => {
     if (fromChat(event) && win) hide(win)
   })
-  ipcMain.on(IPC.chatPermission, (event, id: unknown, decision: unknown) => {
-    if (!fromChat(event) || typeof id !== 'string') return
-    if (!DECISIONS.includes(decision as PermissionDecision)) return
-    const owner = conversations().find((conversation) => conversation.owns(id))
-    owner?.answer(id, decision as PermissionDecision)
-  })
-  ipcMain.on(IPC.chatAnswer, (event, id: unknown, answers: unknown) => {
-    if (!fromChat(event) || typeof id !== 'string') return
-    conversations()
-      .find((conversation) => conversation.owns(id))
-      ?.answerQuestion(id, answers)
-  })
-  ipcMain.on(IPC.tabsNew, (event) => {
-    if (!fromChat(event) || tabs.full) return
-    tabs.addChat()
-  })
-  ipcMain.on(IPC.tabsNewAnonymous, (event) => {
-    if (!fromChat(event) || tabs.full) return
-    const conversation = tabs.addChat()
-    conversation.history.anonymous = true
-    tabs.changed()
-  })
-  ipcMain.on(IPC.tabsClose, (event, id: unknown) => {
-    if (fromChat(event) && typeof id === 'string') tabs.close(id)
-  })
-  ipcMain.on(IPC.tabsShow, (event, id: unknown) => {
-    if (fromChat(event) && typeof id === 'string') showTab(id)
-  })
-  ipcMain.on(IPC.tabsFocus, (event, pane: unknown) => {
-    if (fromChat(event) && Number.isInteger(pane)) tabs.focus(pane as number)
-  })
-  ipcMain.on(IPC.tabsSplit, (event, dir: unknown) => {
-    if (fromChat(event))
-      tabs.split(DIRECTIONS.has(dir as string) ? (dir as 'row' | 'column') : 'row')
-  })
-  ipcMain.on(IPC.tabsDrop, (event, tab: unknown, target: unknown, zone: unknown) => {
-    if (!fromChat(event) || typeof tab !== 'string' || typeof target !== 'string') return
-    if (ZONES.has(zone as string)) tabs.drop(tab, target, zone as DropZone)
-  })
-  ipcMain.on(IPC.tabsResize, (event, path: unknown, sizes: unknown) => {
-    if (!fromChat(event) || !tabs.layout) return
-    if (!Array.isArray(path) || !path.every((i) => Number.isInteger(i) && i >= 0)) return
-    if (!Array.isArray(sizes) || !sizes.every((n) => typeof n === 'number' && Number.isFinite(n))) {
-      return
-    }
-    tabs.resize(path as number[], sizes as number[])
-    sendTabs()
-    scheduleSave()
-  })
+  // Os cards e as abas: responder, abrir, fechar, dividir, arrastar (chat-tabs-ipc.ts).
+  registerTabsIpc({ fromChat, tabs, conversations, showTab, sendTabs, scheduleSave })
   ipcMain.on(IPC.windowMaximize, (event) => {
     if (!fromChat(event) || !win) return
     if (win.isMaximized()) win.unmaximize()
@@ -481,12 +424,6 @@ export function setupChat({
     if (!fromChat(event) || (mode !== 'compact' && mode !== 'full')) return
     updateConfig({ windowMode: mode })
     notifyConfigChange()
-  })
-  ipcMain.on(IPC.tabsUnsplit, (event, pane: unknown) => {
-    if (fromChat(event) && Number.isInteger(pane)) tabs.unsplit(pane as number)
-  })
-  ipcMain.on(IPC.tabsOpenSession, (event, sessionId: unknown) => {
-    if (fromChat(event) && typeof sessionId === 'string') tabs.openSession(sessionId)
   })
   // O histórico, a exportação, as pastas e os prompts salvos (chat-library.ts).
   const search = registerLibrary({
@@ -558,6 +495,12 @@ export function setupChat({
   }
 
   /** O estado da janela para a página (o botão de maximizar e o de voltar para perto do mascote). */
+  /** Abre a janela (criando na primeira vez) ou a mostra. */
+  function reveal(): void {
+    if (!win) win = createWindow()
+    else show(win)
+  }
+
   function sendWindow(): void {
     if (!win || !pageReady) return
     const state: WindowState = {
@@ -699,26 +642,22 @@ export function setupChat({
       }
     },
     open() {
-      if (!win) win = createWindow()
-      else show(win)
+      reveal()
     },
     openSettings() {
       if (win && pageReady) win.webContents.send(IPC.settingsShow)
       else showSettingsOnReady = true
-      if (!win) win = createWindow()
-      else show(win)
+      reveal()
     },
     showView(view) {
       if (win && pageReady) win.webContents.send(IPC.panelView, view)
       else viewOnReady = view
-      if (!win) win = createWindow()
-      else show(win)
+      reveal()
     },
     openSummary() {
       if (win && pageReady) win.webContents.send(IPC.summaryShow)
       else showSummaryOnReady = true
-      if (!win) win = createWindow()
-      else show(win)
+      reveal()
     },
     ask(text, { voice = false } = {}) {
       let conversation = askTarget()
@@ -727,8 +666,7 @@ export function setupChat({
       // terminal; uma pergunta do --ask vai numa aba nova, e a outra segue.
       const queue = voice && conversation.busy && conversation.canSend
       if (conversation.busy && !queue && !tabs.full) conversation = tabs.addChat()
-      if (!win) win = createWindow()
-      else show(win)
+      reveal()
       if (conversation.busy && !queue) {
         if (voice) compose(text)
         conversation.notice(
@@ -808,54 +746,10 @@ export function setupChat({
     utterance(text) {
       focusedConversation().showUser(text, true)
     },
-    pendingApprovals() {
-      return conversations().reduce((sum, conversation) => sum + conversation.pendingCount(), 0)
-    },
-    denyApprovals() {
-      const latest = conversations()
-        .filter((conversation) => conversation.pendingCount() > 0)
-        .sort((a, b) => b.lastRequestAt - a.lastRequestAt)[0]
-      latest?.denyPending()
-    },
-    answerRemote(id, decision, how) {
-      const owner = conversations().find((conversation) => conversation.owns(id))
-      if (!owner) return false
-      const expired = how === 'expired'
-      const ok = owner.answer(
-        id,
-        decision,
-        expired ? t('Ninguém respondeu a tempo: o pedido foi para o celular e expirou.') : undefined
-      )
-      if (ok) {
-        const where = how === 'notification' ? t('pela notificação') : t('pelo celular')
-        owner.notice(
-          'info',
-          expired
-            ? t('O pedido foi para o celular e ninguém respondeu em 2 minutos: ficou negado.')
-            : decision === 'allow'
-              ? t('Permitido {where}.', { where })
-              : t('Negado {where}.', { where })
-        )
-      }
-      return ok
-    },
-    answerIsland(id, answer) {
-      const owner = conversations().find((conversation) => conversation.owns(id))
-      if (!owner) return false
-      if ('answers' in answer) return owner.answerQuestion(id, answer.answers)
-      const ok = owner.answer(id, answer.decision)
-      if (ok) {
-        owner.notice(
-          'info',
-          answer.decision === 'deny' ? t('Negado pela ilha.') : t('Permitido pela ilha.')
-        )
-      }
-      return ok
-    },
+    ...approvalsOf(conversations),
     showConversation(id) {
       tabs.show(id)
-      if (!win) win = createWindow()
-      else show(win)
+      reveal()
     },
     conversationTitle(id) {
       const conversation = conversationById(id)
@@ -919,45 +813,21 @@ export function setupChat({
         return
       }
       const conversation = tabs.fresh()
-      // O que se viu por último no terminal, para a conversa não começar do nada.
-      const preface: ChatEvent[] = []
-      if (seed.prompt) preface.push({ type: 'user', text: seed.prompt, attachments: [] })
-      if (seed.lastMessage) {
-        preface.push({
-          type: 'text',
-          blockId: `terminal:${seed.sessionId}`,
-          delta: seed.lastMessage
-        })
-      }
-      preface.push({
-        type: 'notice',
-        level: 'info',
-        text: seed.alive
-          ? t(
-              'Sessão do terminal em {project}. Ela continua aberta lá, então o Wisp segue numa cópia: as duas não se misturam.',
-              { project: seed.project }
-            )
-          : t('Sessão do terminal em {project}. O Claude continua de onde parou.', {
-              project: seed.project
-            })
-      })
+      const preface = sessionPreface(seed)
       conversation.continueSession({ ...seed, preface })
       for (const event of preface) toPage(conversation.id, event)
       showTab(conversation.id)
-      if (!win) win = createWindow()
-      else show(win)
+      reveal()
     },
     newConversation() {
       if (!tabs.full || tabs.emptyFocused()) showTab(tabs.fresh().id)
-      if (!win) win = createWindow()
-      else show(win)
+      reveal()
     },
     attach(dropped) {
       focusedConversation()
       if (win && pageReady) win.webContents.send(IPC.chatAttach, dropped)
       else pendingAttach.push(dropped)
-      if (!win) win = createWindow()
-      else show(win)
+      reveal()
     },
     notifySound(settings) {
       if (win && pageReady) win.webContents.send(IPC.soundChanged, settings)

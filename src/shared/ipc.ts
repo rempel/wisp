@@ -1,17 +1,12 @@
 // Contrato de IPC entre main, preload e renderer: os canais (IPC) e a API do preload (WispApi).
 // Os tipos de cada assunto ficam nos ipc-*.ts e saem daqui também.
 
-import type { AvatarName } from './avatars'
-import type { MascotAct, MascotPreview } from './emotions'
+import type { MascotPreview } from './emotions'
 import type { DropZone } from './layout'
 import type { SavedPrompt } from './prompts'
 import type { LaunchConfig, ViewBounds, WorkbenchChange, WorkbenchState } from './ipc-workbench'
 import type {
-  ChatEvent,
-  ClipboardOffer,
-  ClipboardUse,
   ConversationSummary,
-  ConversationView,
   ExportResult,
   FileViewResult,
   FolderChoice,
@@ -19,46 +14,22 @@ import type {
   HistoryHit,
   HistoryTarget,
   OpenRouterModelInfo,
-  OutgoingAttachment,
-  PastedImage,
-  PermissionDecision,
-  PermissionMode,
-  Provider,
-  ReviewFile,
-  ReviewUndoResult,
-  RewindPreview,
-  RewindResult,
-  AsideResult,
   PreviewResult,
   PreviewState,
   UsageReport,
   AgentInfo,
   MemoryApi,
   BoardApi,
+  ChatApi,
   AgentPreview,
   AgentResult,
   AgentScope,
   AgentSpec,
   TabsState,
   WorktreeResult,
-  WorktreeStatus,
-  WindowState
+  WorktreeStatus
 } from './ipc-chat'
-import type {
-  Accessory,
-  DroppedFiles,
-  Gaze,
-  MascotReaction,
-  MascotState,
-  MascotView,
-  SoundName,
-  SoundSettings,
-  VoiceCaptureEvent,
-  VoiceCommand,
-  VoiceStatus,
-  VoiceTestResult
-} from './ipc-mascot'
-import type { IslandAction, MascotIsland } from './ipc-island'
+import type { MascotApi, SoundSettings, VoiceStatus, VoiceTestResult } from './ipc-mascot'
 import type { HookPreview, HooksAction, SessionAnswer, SessionsSnapshot } from './ipc-sessions'
 import type {
   AgendaItem,
@@ -84,8 +55,7 @@ import type {
   TaskResult,
   WeekSummaries,
   RemoteChatState,
-  TelegramBridge,
-  HomeSnapshot
+  TelegramBridge
 } from './ipc-settings'
 
 export * from './ipc-chat'
@@ -587,153 +557,8 @@ export interface WispApi {
     image(): Promise<AreaImage | null>
     done(rect: AreaRect | null): void
   }
-  mascot: {
-    /** Começa a arrastar o mascote; o offset é o ponto agarrado dentro da janela (px CSS). */
-    dragStart(offsetX: number, offsetY: number): void
-    /** Soltou o mascote; `withCtrl`: com o Ctrl apertado (Fase 48: mostrar a janela de baixo). */
-    dragEnd(withCtrl?: boolean): void
-    click(): void
-    /** Avisa que a página está pronta. Chame depois de registrar o onState. */
-    ready(): void
-    /** Registra quem recebe as mudanças de estado; devolve a função que cancela. */
-    onState(listener: (view: MascotView) => void): () => void
-    onPulse(listener: () => void): () => void
-    onGaze(listener: (gaze: Gaze | null) => void): () => void
-    onReact(listener: (reaction: MascotReaction) => void): () => void
-    /** Uma emoção ou dança pedida, ou a dança da música (Fase 27). */
-    onAct(listener: (act: MascotAct) => void): () => void
-    onAccessory(listener: (accessory: Accessory | null) => void): () => void
-    /** O avatar escolhido (o robô, o fantasminha). */
-    onAvatar(listener: (avatar: AvatarName) => void): () => void
-    /** Menos movimento pedido nas configurações (o do sistema vale sempre). */
-    onMotion(listener: (reduce: boolean) => void): () => void
-    /**
-     * A ilha (null: fora dela): recolhida, espiando ou aberta, a linha de estado e, aberta, as
-     * conversas, o pedido que espera e a música (Fase 37).
-     */
-    onIsland(listener: (island: MascotIsland) => void): () => void
-    /** Um botão da ilha. */
-    island(action: IslandAction): void
-    /** Tocar um som com este volume (o main já conferiu se os sons estão ligados). */
-    onSound(listener: (name: SoundName, volume: number) => void): () => void
-    /** Um som da pasta do usuário chegou (bytes) ou saiu (null). */
-    onCustomSound(listener: (name: SoundName, data: ArrayBuffer | null) => void): () => void
-    /** O cursor entrou ou saiu de cima do mascote. */
-    hover(inside: boolean): void
-    /** O usuário mexeu com o mascote (conta como atividade: ele não cochila). */
-    activity(): void
-    /** Pede um som de reação; toca se os sons estiverem ligados. */
-    playSound(name: SoundName): void
-    /** Arquivos soltos no mascote: o painel abre com eles anexados. */
-    drop(dropped: DroppedFiles): void
-    /** Caminho no disco de um File solto ('' se não houver). */
-    pathForFile(file: File): string
-    /** Abre o menu do mascote (botão direito). */
-    menu(): void
-    /** O main pede para ouvir, parar de ouvir ou falar. */
-    onVoice(listener: (command: VoiceCommand) => void): () => void
-    /** O que a captura ouviu. */
-    voiceEvent(event: VoiceCaptureEvent): void
-    /** Em que pé está a voz (para o mascote mostrar que ouve). */
-    onVoiceStatus(listener: (status: VoiceStatus) => void): () => void
-  }
-  chat: {
-    /** Avisa que a página está pronta. Chame depois de registrar o onEvent. */
-    ready(): void
-    /** Manda uma mensagem com os anexos (caminhos: veja pathForFile e savePasted). */
-    send(conversation: string, text: string, attachments: OutgoingAttachment[]): void
-    /** Caminho no disco de um File vindo de um arraste ou do seletor de arquivos ('' se não houver). */
-    pathForFile(file: File): string
-    /** Guarda uma imagem colada num arquivo, para ela poder ser anexada. */
-    savePasted(data: ArrayBuffer, type: string): Promise<PastedImage>
-    stop(conversation: string): void
-    /** Troca a última mensagem por outra: a conversa volta para antes dela (Fase 21). */
-    editLast(
-      conversation: string,
-      text: string,
-      attachments: OutgoingAttachment[]
-    ): Promise<boolean>
-    /** O que voltar ao turno `turn` faria nos arquivos (Fase 46). */
-    rewindPreview(conversation: string, turn: number): Promise<RewindPreview>
-    /** Volta a conversa para antes do turno `turn`; com `files`, os arquivos também (Fase 46). */
-    rewind(
-      conversation: string,
-      turn: number,
-      files: { path: string; hash: string }[] | null
-    ): Promise<RewindResult>
-    /** Uma aba nova com a conversa até o fim do turno `turn` (Fase 46). */
-    fork(conversation: string, turn: number): Promise<boolean>
-    /** Uma pergunta rápida com o contexto da conversa, sem entrar nela (Fase 46). */
-    aside(conversation: string, question: string): Promise<AsideResult>
-    /** Guarda o rascunho da caixa da aba. */
-    saveDraft(conversation: string, text: string): void
-    /** Exporta a conversa da aba em Markdown (o diálogo do sistema escolhe onde). */
-    exportMarkdown(conversation: string): Promise<ExportResult>
-    /** Recomeça a conversa de uma aba (Ctrl+K). */
-    newConversation(conversation: string): void
-    hide(): void
-    /** Maximiza ou restaura a janela do painel. */
-    maximize(): void
-    /** O painel compacto ou a janela completa (Fase 87). */
-    setWindowMode(mode: 'compact' | 'full'): void
-    /** O Início (Fase 89): a agenda, as tarefas, o GitHub, a memória. */
-    home(): Promise<HomeSnapshot | null>
-    /** A janela volta para perto do mascote (e para de lembrar onde você a deixou). */
-    dock(): void
-    onWindowState(listener: (state: WindowState) => void): () => void
-    /**
-     * Troca o modelo: um de MODEL_CHOICES, ou null para o padrão; numa conversa pela OpenRouter,
-     * o id de um modelo de lá.
-     */
-    setModel(conversation: string, choice: string | null): void
-    /** Troca o provedor da aba; a conversa recomeça (a atual fica no histórico). */
-    setProvider(conversation: string, provider: Provider): void
-    /** Compacta a conversa (o /compact do Claude Code), com instruções opcionais do que manter. */
-    compact(conversation: string, instructions?: string): void
-    /** A aba mostra o chat ou o Claude Code de verdade, num terminal (mesma conversa). */
-    setView(conversation: string, view: ConversationView): void
-    /** Troca o modo de permissão da conversa. */
-    setMode(conversation: string, mode: PermissionMode): void
-    answerPermission(id: string, decision: PermissionDecision): void
-    /** Responde uma pergunta do Claude (texto da pergunta → resposta); null pula. */
-    answerQuestion(id: string, answers: Record<string, string> | null): void
-    /** Registra quem recebe os eventos das conversas; devolve a função que cancela. */
-    onEvent(listener: (conversation: string, event: ChatEvent) => void): () => void
-    /** O humor do mascote, para o avatar do cabeçalho. */
-    onMood(listener: (state: MascotState) => void): () => void
-    /** O painel acabou de aparecer. */
-    onShown(listener: () => void): () => void
-    /** Arquivos soltos no mascote, para anexar. */
-    onAttach(listener: (dropped: DroppedFiles) => void): () => void
-    /** O usuário está mexendo no painel (chame no máximo de tempos em tempos). */
-    activity(): void
-    /** Tira um print da tela (o painel sai da frente) e devolve os arquivos para anexar. */
-    captureScreen(): Promise<DroppedFiles>
-    /** Recorta uma área da tela (Fase 41) e devolve o recorte para anexar (vazio: desistiu). */
-    captureArea(): Promise<DroppedFiles>
-    /** Desfaz arquivos do card do fim do turno (Fase 42). */
-    reviewUndo(
-      conversation: string,
-      turn: number,
-      files: { path: string; hash: string }[]
-    ): Promise<ReviewUndoResult>
-    /** O que a conversa mudou nos arquivos, de antes da primeira edição até agora (Fase 74). */
-    changes(conversation: string): Promise<{ files: ReviewFile[]; partial: boolean }>
-    /** Desfaz arquivos da aba Mudanças (só os que estão como a lista mostrou). */
-    undoChanges(
-      conversation: string,
-      files: { path: string; hash: string }[]
-    ): Promise<ReviewUndoResult>
-    /** O que há de novo na área de transferência (null: nada a oferecer). */
-    onClipboard(listener: (offer: ClipboardOffer | null) => void): () => void
-    /** Usa o que foi copiado: o texto para a caixa ou um anexo. */
-    takeClipboard(id: string): Promise<ClipboardUse>
-    dismissClipboard(id: string): void
-    /** O usuário copiou algo do painel. */
-    copied(): void
-    /** Um texto ditado para a caixa de mensagem. */
-    onCompose(listener: (text: string) => void): () => void
-  }
+  mascot: MascotApi
+  chat: ChatApi
   /** O modo terminal: o Claude Code de verdade numa aba (Fase 17). */
   tui: {
     /** O que o terminal da conversa já mostrou (e sobe o processo, se preciso). */
