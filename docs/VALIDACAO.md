@@ -266,7 +266,7 @@ status` liberado não libera `git push`, e `ls; rm x` pede de novo.
 
 ## Distribuição e qualidade (Fase 12)
 
-- [ ] **Pacote .deb:** `sudo apt install ./wisp_0.1.0_amd64.deb`. O Wisp aparece no menu de apps
+- [ ] **Pacote .deb:** `sudo apt install ./wisp_0.2.0_amd64.deb`. O Wisp aparece no menu de apps
       e abre no Ubuntu 24.04 sem o `npm run setup:apparmor`; o botão direito no item do menu
       tem **Abrir ou fechar o painel** e **Nova conversa**. `sudo apt remove wisp` tira tudo,
       menos as suas configurações e conversas.

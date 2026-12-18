@@ -185,15 +185,15 @@ Until a version is tagged there, [build them from source](#from-source) — it t
 and the AppArmor profile Ubuntu 23.10+ needs:
 
 ```bash
-sudo apt install ./wisp_0.1.0_amd64.deb
+sudo apt install ./wisp_0.2.0_amd64.deb
 ```
 
 **AppImage** — any distribution (built on Ubuntu 22.04, no `libfuse2` needed). The first run adds the
 `wisp` command and the menu entry:
 
 ```bash
-chmod +x Wisp-0.1.0-x86_64.AppImage
-./Wisp-0.1.0-x86_64.AppImage
+chmod +x Wisp-0.2.0-x86_64.AppImage
+./Wisp-0.2.0-x86_64.AppImage
 ```
 
 **Flatpak** — on top of Flathub's Electron base app (the sandbox is wide open on purpose, since Wisp
@@ -205,7 +205,7 @@ flatpak install --user Wisp.flatpak
 flatpak run io.github.rempel.Wisp
 ```
 
-**Windows** — run `Wisp-0.1.0-Setup-x64.exe` (or `-Setup-arm64.exe`). It installs for your user only,
+**Windows** — run `Wisp-0.2.0-Setup-x64.exe` (or `-Setup-arm64.exe`). It installs for your user only,
 no admin needed. Before that, install Claude Code and [Git for Windows](https://git-scm.com/download/win),
 then run `claude` once to log in:
 
@@ -596,7 +596,7 @@ computador — com o seu `claude`, a sua assinatura e um clique seu antes de qua
 Instale o pacote do seu sistema (os pacotes saem na página de [Releases](https://github.com/rempel/wisp/releases) a cada versão marcada; até lá, monte-os a partir do código):
 
 ```bash
-sudo apt install ./wisp_0.1.0_amd64.deb
+sudo apt install ./wisp_0.2.0_amd64.deb
 ```
 
 Ou, a partir do código:

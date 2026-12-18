@@ -47,7 +47,7 @@ mão, apaga os guardados.) Para montar os seus, veja
 ### .deb (Ubuntu, Debian e derivados)
 
 ```sh
-sudo apt install ./wisp_0.1.0_amd64.deb
+sudo apt install ./wisp_0.2.0_amd64.deb
 ```
 
 - O app fica em `/opt/Wisp`, com o comando `wisp` e a entrada no menu de apps (o botão direito nela
@@ -63,8 +63,8 @@ sudo apt install ./wisp_0.1.0_amd64.deb
 ### AppImage (qualquer distribuição)
 
 ```sh
-chmod +x Wisp-0.1.0-x86_64.AppImage
-./Wisp-0.1.0-x86_64.AppImage
+chmod +x Wisp-0.2.0-x86_64.AppImage
+./Wisp-0.2.0-x86_64.AppImage
 ```
 
 - É montado no Ubuntu 22.04, então roda nele e nos mais novos, e não precisa do `libfuse2`.
@@ -319,7 +319,7 @@ que acontece em cada um:
 Para instalar e conferir o .deb que você gerou:
 
 ```sh
-sudo apt install ./dist/wisp_0.1.0_amd64.deb
+sudo apt install ./dist/wisp_0.2.0_amd64.deb
 wisp --show
 ```
 

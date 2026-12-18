@@ -1495,8 +1495,9 @@ Propostas, sem ordem fechada. Cada uma vira uma fase, com o aceite dela, quando 
   Claude Code, voz e tarefas, celular e integrações, ilha e paleta, atalhos e mascote,
   configuração, privacidade, problemas e desenvolvimento), com o `docs/GUIA.md` como índice. Um
   teste confere cada link relativo e cada âncora da documentação.
-- **Versões (P).** O projeto está na 0.1.0, sem nenhuma tag: cortar a 0.2.0 com o que foi validado
-  até a Fase 58, e uma versão a cada leva de fases validadas.
+- ~~**Versões (P).**~~ Feito: a 0.2.0 é a Fase 58 com a versão nova (a tag `v0.2.0`), com as fases
+  18 a 58, validadas com o uso; o CHANGELOG separa a 0.2.0 do que ainda não foi lançado. Daqui em
+  diante, uma versão a cada leva de fases validadas.
 
 ## Ideias avaliadas e deixadas de fora
 

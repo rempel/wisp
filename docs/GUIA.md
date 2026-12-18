@@ -256,7 +256,8 @@ conhecer o Wisp sem o Claude Code.
 
 ## Situação do projeto
 
-A versão atual é a **0.1.0**. O MVP (mascote, chat, ferramentas de desktop com permissão, anexos,
+A versão lançada é a **0.2.0**, com as fases 18 a 58; o que veio depois está em "Não lançado"
+no [CHANGELOG](../CHANGELOG.md). O MVP (mascote, chat, ferramentas de desktop com permissão, anexos,
 estados e bandeja) está completo, e as fases seguintes vieram uma a uma, cada uma com testes e um
 roteiro de aceite. O que cada fase trouxe está no [histórico](HISTORICO.md) e o que vem depois, no
 [ROADMAP](../ROADMAP.md); os

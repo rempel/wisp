@@ -7,167 +7,6 @@ O que mudou em cada versão do Wisp. O detalhe de cada fase (e o que ficou de fo
 
 ### Novo
 
-- **Aprovar pelo celular** (Fase 18): o card que espera vai para o celular pelo ntfy, com Permitir e
-  Negar, pareado por um QR code; expira em 2 minutos, negado.
-- **Avatares** (Fase 19): o fantasminha, escolhível no menu do mascote, na bandeja e nas
-  configurações.
-- **Primeiros passos e diagnóstico** (Fase 20): o que falta, um passo por vez, na primeira vez; o
-  diagnóstico com o relatório para uma issue (sem nada pessoal); o aviso de versão nova (desligado
-  por padrão).
-- **Conversa mais fluida** (Fase 21): editar e reenviar a última mensagem (↑ na caixa vazia), buscar
-  com Ctrl+F, exportar em Markdown, fixar conversas e o rascunho de cada aba.
-- **Acessibilidade e aparência** (Fase 22): tema claro, escuro ou do sistema; alto contraste; menos
-  animações; o tamanho do painel (Ctrl+mais e Ctrl+menos); o leitor de tela anuncia os pedidos e as
-  respostas, e o Alt+P vai para o card.
-- **Desempenho** (Fase 23): as abas paradas dormem (o Claude Code delas sai e volta pela sessão);
-  conversas longas e históricos grandes carregam por partes; o consumo é medido no CI.
-- **Notificações** (Fase 24): o card vira notificação com Permitir e Negar quando você não está
-  olhando o painel; o resumo "Enquanto você estava fora" ao desbloquear a tela; o card do Bash diz o
-  que o comando faz.
-- **Para a comunidade** (Fase 25): a interface em inglês (pelo idioma do sistema ou nas
-  configurações, e o Claude responde no mesmo idioma); pacotes para ARM64 e o Flatpak; estas notas
-  e o guia de contribuição.
-- **Prompts salvos e tarefas agendadas** (Fase 26): pedidos prontos no menu da barra, com a pasta, o
-  que foi copiado, a data e a hora; e prompts que rodam sozinhos num horário, numa aba nova, sempre
-  no modo Pedir.
-- **Emoções e danças do mascote** (Fase 27): as 31 emoções, os 18 sinais no ar, as 12 danças e a
-  troca atuada do [ClaudeAnimationBase](https://github.com/JohnHeibel/ClaudeAnimationBase), para a
-  gotinha e o fantasminha; o Claude mostra uma quando combina com a conversa (a ferramenta
-  `express`, sem card), e a galeria fica nas configurações.
-- **O histórico que acha** (Fase 29): a busca acha o que foi dito nas conversas (as suas mensagens e
-  as respostas), sem ligar para acentos, com o trecho; abrir leva à mensagem. Filtros por período e
-  por pasta. A busca na conversa (Ctrl+F) também ignora os acentos.
-- **Servidores MCP pelo Wisp** (Fase 30): em Configurações → Servidores MCP, os do seu Claude Code
-  e os dos projetos; pôr e tirar um mostram a mudança no `~/.claude.json` antes, com backup, e
-  gravam pelo `claude mcp`. Os ligados entram nas conversas do Wisp, e cada ferramenta deles pede
-  permissão pelo card até você liberá-la.
-- **Levar o Wisp junto** (Fase 31): exportar as configurações, os prompts, as tarefas e, se quiser,
-  o histórico para um arquivo, e importar noutra máquina vendo antes o que muda (sem chaves, sem
-  apagar nada, com backup do `config.json`). No AppImage, o aviso de versão nova ganha
-  **Atualizar**: baixa, confere a assinatura ed25519 e troca o arquivo (depois que quem publica
-  gerar a chave com `scripts/release-key.mjs`).
-- **Paleta de comandos** (Fase 32): Ctrl+P no painel (Ctrl+Shift+P no modo terminal), Ctrl+Alt+P de
-  qualquer lugar ou `wisp --palette`: abas, ações, modo e modelo, prompts salvos, tarefas, sessões
-  do terminal, projetos e conversas numa busca só, sem acentos, pelo teclado.
-- **Não perturbe** (Fase 32): com o "não perturbe" do KDE ou do GNOME ligado, o Wisp não manda
-  notificações nem toca sons; os cards esperam no painel (`quietWithDnd`).
-- **O Wisp no Windows** (Fase 33): um instalador para o Windows 10 e 11 (x64, por usuário, sem
-  administrador). O mascote, o painel, as conversas, os cards (cada Bash pede, sem passar por um
-  shell), o modo terminal, a bandeja, o atalho global, o print da tela e o início com o sistema
-  funcionam; o Claude Code do instalador oficial ou do npm é achado sozinho. O resto da integração
-  com o desktop chega na Fase 35, e o diagnóstico diz o que ainda não há.
-- **O editor do VS Code** (Fase 34): o diff das edições nos cards (e o das prévias dos arquivos de
-  configuração) no Monaco, com o realce da linguagem, os números das linhas do arquivo, em linha ou
-  lado a lado, no tema do Wisp; e **Abrir o arquivo no painel**, só para ler, na linha da mudança.
-  O editor carrega só quando um diff aparece, e cada linguagem só quando um arquivo dela aparece.
-- **O Windows por inteiro** (Fase 35): os cards do modo terminal e a aba Sessões (os hooks pelo
-  próprio `wisp.exe`, sem shell, e um pipe nomeado de nome sorteado), as notificações com
-  **Permitir** e **Negar** (pelo endereço `wisp://`, que o instalador registra), o chaveiro (as
-  chaves cifradas pelo Windows, DPAPI) e o desktop pelo Claude: abrir um terminal numa pasta (o
-  Windows Terminal, o PowerShell ou o cmd), ver as janelas e trazer uma para a frente, abrir os
-  apps do menu Iniciar (os da loja também) e os links, a música pelo controle de mídia do Windows e
-  o volume do sistema. A voz acha o whisper.cpp e o Piper do Windows. Nada passa pelo cmd, e
-  nenhum programa é procurado na pasta atual.
-
-- **O que faltava no Windows** (Fase 36): na aba Sessões, **Trazer para a frente** acha a janela
-  do terminal da sessão; o navegador do Claude acha o Chrome ou o Edge sozinho; a linha de status
-  do Wisp no modo terminal; e o **Atualizar** com um clique, que baixa o instalador novo, confere a
-  assinatura e instala ao reiniciar.
-
-- **A ilha que abre** (Fase 37, inspirada na do [Coucou](https://github.com/Louis-CFM/coucou)): o
-  clique na cápsula do topo abre a ilha. No **Início**, a conversa ou sessão do terminal em foco
-  com os passos ao vivo (+N −M nas edições) e o começo da resposta, a música com a capa, a barra de
-  progresso e os controles (anterior, tocar, próxima, aleatório, repetir, volume), e as pílulas do
-  resto. Um pedido de permissão abre a ilha sozinho, com **Negar**, **Permitir** e **Sempre**; uma
-  pergunta do Claude mostra as opções. Os **Ajustes** dela: os sons, o tempo para recolher (com a
-  barrinha da contagem), abrir ao passar o mouse e, no Linux, as capas da internet. No Windows, o
-  mascote volta a dançar com a música, e a ilha mostra o que toca.
-
-- **A ilha, parte 2** (Fase 38): o **Perguntar** na ilha (no Windows, a caixa de texto; no Linux,
-  falar ou escrever no painel), com a resposta aparecendo nela sem abrir o painel; arquivos soltos
-  na ilha vão junto com a pergunta; um clique num passo com +N −M abre o diff dele na ilha; as
-  pílulas do **Plano** (5 horas e semana), do **GitHub** (os seus PRs e as revisões pedidas), da
-  **Agenda** e da versão nova, com **Atualizar**; e o atalho **Ctrl+Alt+K**, que abre a ilha no
-  Perguntar (com o Esc e o Ctrl+← e → dentro dela, no Windows).
-
-- **O fogo-fátuo** (Fase 39): o avatar padrão agora é uma chaminha azul que tremula, com uma faísca
-  em cima (o _will-o'-the-wisp_ do nome); a **geleca**, um corpinho gelatinoso que respira
-  amassando, entrou como mais uma escolha, ao lado do fantasminha. Os ícones do app e da bandeja
-  viraram a chama.
-
-- **O Windows sem lacunas** (Fase 40): segurar o atalho de voz ouve até soltar; a agenda pelo
-  endereço iCal do Google, do Outlook ou do iCloud (guardado no chaveiro; vale no Linux também); o
-  "não perturbe" do Windows deixa o Wisp quieto; a linha de status do Wisp também sem o Git Bash;
-  e o instalador para Windows ARM64.
-
-- **Recortar, o aviso do plano e o CI que vira conversa** (Fase 41): recortar uma área da tela
-  para a conversa (pelo **+** ou com Ctrl+Alt+R); um aviso ao passar de 80% e de 95% das janelas
-  do plano; e o clique num CI vermelho ou num pedido de mudanças abre uma aba com o pedido de
-  investigar pronto.
-
-- **Revisar no fim da resposta** (Fase 42): um card com os arquivos que a resposta mudou, o diff de
-  cada um e o **Desfazer**, um a um ou todos.
-
-- **A conversa numa cópia do Git** (Fase 43): abrir um projeto numa worktree, num ramo só da
-  conversa, e no fim juntar na pasta original (sem commit) ou descartar.
-
-- **Tarefas por evento** (Fase 44): uma tarefa pode rodar quando chega uma revisão num PR seu,
-  quando um CI seu falha, quando aparece um arquivo novo numa pasta ou ao desbloquear a tela, com o
-  `{evento}` no prompt.
-
-- **Explicar a seleção e o modo foco** (Fase 45): Ctrl+Alt+E leva o texto marcado em qualquer
-  programa para uma conversa; o modo foco deixa o Wisp quieto por 25 ou 50 minutos.
-
-- **Voltar, ramificar e a pergunta lateral** (Fase 46): voltar a conversa (e, se quiser, os
-  arquivos) para antes de qualquer mensagem sua; ramificar uma conversa numa aba nova a partir de
-  uma resposta; e o `/btw`, uma pergunta rápida que não entra na conversa.
-
-- **A pré-visualização** (Fase 47): um HTML, PDF, imagem ou o servidor local do projeto
-  numa janela ao lado do painel (e um Markdown no próprio painel), pelo `/preview` ou pelos cards;
-  recarrega sozinha, e **Mostrar ao Claude** anexa um print dela.
-
-- **O mascote numa janela** (Fase 48): arraste o mascote com o Ctrl e solte numa janela, ou
-  aperte Ctrl+Alt+J, e o print dela vai para a conversa, com o título e o programa na caixa.
-
-- **O painel de uso** (Fase 49): os tokens e o custo estimado por dia, por projeto e por
-  modelo, lidos dos arquivos que o Claude Code grava na sua máquina, com um gráfico e o CSV.
-
-- **Os subagentes pelo Wisp** (Fase 50): listar, criar, editar e apagar os subagentes do Claude
-  Code (os seus e os do projeto), com o diff antes de gravar e o backup do arquivo de antes.
-
-- **O quadro de tarefas** (Fase 51): cartões em A fazer, Rodando, Revisar e Feito; cada um roda
-  numa cópia do Git do projeto, vai sozinho para Revisar no fim da resposta, e Juntar leva a
-  mudança para a pasta original.
-
-- **Os pequenos** (Fase 52): revisar um PR pelo aviso do pedido de revisão; `/todas` manda a
-  mesma mensagem às conversas da grade; horas de silêncio; busca nas configurações; o botão da
-  pasta dos seus sons; o resumo da semana em imagem; as notas depois de atualizar; e os avisos de
-  CI do GitLab, pelo `glab`.
-
-- **Ditar em qualquer programa** (Fase 53): segure o atalho do ditado, fale e solte; o que você
-  disse (transcrito na sua máquina) é colado no programa da frente, com as suas trocas.
-
-- **Conversar pelo celular, na rede local** (Fase 54): uma página servida pelo Wisp só na rede
-  da sua casa, pareada por um QR de uso único. Ela acompanha a conversa em foco no computador,
-  mostra a conversa inteira (Markdown, ferramentas com o resultado, pedidos, avisos, o que o Claude
-  está fazendo), não pula enquanto você lê lá em cima, tem Parar e conversa nova, e guarda a porta,
-  para o endereço do celular continuar valendo. E faz o que o painel faz: o modelo, o modo e o
-  provedor, os cards de permissão e as perguntas do Claude, fotos e arquivos, editar a última
-  mensagem, os prompts salvos, compactar, recomeçar e fechar a aba, conversa nova numa pasta de
-  projeto e o histórico. Desligada por padrão.
-- **A bancada** (Fase 55): o navegador e o terminal ao lado da conversa, na mesma janela, como a
-  janela dividida do Claude Desktop (o botão do cabeçalho ou Ctrl+Shift+B). O navegador é a
-  pré-visualização, com voltar, avançar, o endereço e os últimos abertos; o terminal é o seu
-  shell, na pasta da conversa, com **Seleção para a conversa** e o atalho para abrir no navegador
-  o localhost que apareceu na saída.
-- **O Claude usa a bancada** (Fase 57): pedir ao Wisp para abrir, ver ou testar o projeto usa o
-  navegador embutido (`preview_open`, o print, o texto e o console da página, clicar e
-  preencher), e pedir para rodar algo que você acompanha usa um terminal do Claude na bancada
-  (`terminal_run` e `terminal_read`), em vez do navegador do sistema ou do Playwright. Abrir, ver
-  e ler não pedem permissão; clicar, preencher e rodar passam pelo card.
-- **Páginas da internet na bancada** (Fase 58): o navegador da bancada abre sites, além do que
-  está na máquina, e o Claude os abre ali quando você pede (`previewWeb`, ligada por padrão; nas
-  configurações dá para voltar a só esta máquina).
 - **O navegador da bancada, parte 2** (Fases 59 a 62): abas (até 6), a mira que manda um elemento
   da página para a conversa com o recorte, a largura de celular e de tablet, e o aviso dos erros
   do console com um clique para a caixa. O Claude ganha `preview_tabs` e `preview_resize`.
@@ -377,6 +216,203 @@ O que mudou em cada versão do Wisp. O detalhe de cada fase (e o que ficou de fo
 
 - O ROADMAP é novo: as Fases 6 a 58, validadas, foram para `docs/HISTORICO.md`, e o ROADMAP ficou
   com o que está em andamento (as Fases 59 a 72) e o que vem depois.
+- Os sete arquivos que tinham voltado a encostar nas 1.000 linhas (`chat.ts`, `conversation.ts`,
+  `ipc.ts`, `Chat.tsx`, `index.ts`, `Pane.tsx` e `SettingsView.tsx`) cederam um pedaço cada a um
+  módulo novo, sem mudar o que o app faz.
+- O guia de uso virou uma página por assunto em `docs/guia/`, com o `docs/GUIA.md` como índice; um
+  teste confere os links e as âncoras da documentação.
+- O IPC é conferido num lugar só (`ipc-handle.ts`): cada canal diz quem pode pedir e o esquema zod
+  de cada argumento, e um pedido fora do esquema não chega à função.
+- Os testes de ponta a ponta esperam pelo que interessa no lugar de 154 dos 266 `sleep` fixos (o
+  `until` e o `answerCard` no `e2e/lib.mjs`); a lista do histórico diz `aria-busy` enquanto a busca
+  não volta, o que também ajuda o leitor de tela.
+
+### Consertado
+
+- **A barra de tarefas do Windows** não fica mais laranja depois de abrir o Wisp: o painel que
+  apareceu sem foco (um card do batimento, por exemplo) apaga o pedido de atenção ao ganhar o foco.
+- **"Tarefas agendadas"** na sidebar abre as configurações já nessa seção (antes caía no topo da
+  categoria Assistente, no Batimento).
+- **O trilho da sidebar** tinha dois riscos seguidos acima do rodapé, que também não ia até o fim:
+  agora há um risco só, e o rodapé fica no fim.
+- **A aba da Wisp**, que não tem o X, ficava com o texto colado na borda direita: agora respira dos
+  dois lados igual.
+- **Uma pergunta pela ilha** abre uma conversa nova, em vez de cair na Wisp; uma pergunta logo
+  depois (em até 10 minutos) segue na mesma conversa.
+- A faixa preta no pé do terminal (o fundo do xterm aparecia no que as linhas não cobriam).
+- No modo demonstração, uma ferramenta aprovada (a edição do contador, abrir o Firefox) ficava
+  "executando" para sempre: o resultado dela voltava com outro id.
+
+## 0.2.0
+
+As fases 18 a 58, todas validadas com o uso.
+
+### Novo
+
+- **Aprovar pelo celular** (Fase 18): o card que espera vai para o celular pelo ntfy, com Permitir e
+  Negar, pareado por um QR code; expira em 2 minutos, negado.
+- **Avatares** (Fase 19): o fantasminha, escolhível no menu do mascote, na bandeja e nas
+  configurações.
+- **Primeiros passos e diagnóstico** (Fase 20): o que falta, um passo por vez, na primeira vez; o
+  diagnóstico com o relatório para uma issue (sem nada pessoal); o aviso de versão nova (desligado
+  por padrão).
+- **Conversa mais fluida** (Fase 21): editar e reenviar a última mensagem (↑ na caixa vazia), buscar
+  com Ctrl+F, exportar em Markdown, fixar conversas e o rascunho de cada aba.
+- **Acessibilidade e aparência** (Fase 22): tema claro, escuro ou do sistema; alto contraste; menos
+  animações; o tamanho do painel (Ctrl+mais e Ctrl+menos); o leitor de tela anuncia os pedidos e as
+  respostas, e o Alt+P vai para o card.
+- **Desempenho** (Fase 23): as abas paradas dormem (o Claude Code delas sai e volta pela sessão);
+  conversas longas e históricos grandes carregam por partes; o consumo é medido no CI.
+- **Notificações** (Fase 24): o card vira notificação com Permitir e Negar quando você não está
+  olhando o painel; o resumo "Enquanto você estava fora" ao desbloquear a tela; o card do Bash diz o
+  que o comando faz.
+- **Para a comunidade** (Fase 25): a interface em inglês (pelo idioma do sistema ou nas
+  configurações, e o Claude responde no mesmo idioma); pacotes para ARM64 e o Flatpak; estas notas
+  e o guia de contribuição.
+- **Prompts salvos e tarefas agendadas** (Fase 26): pedidos prontos no menu da barra, com a pasta, o
+  que foi copiado, a data e a hora; e prompts que rodam sozinhos num horário, numa aba nova, sempre
+  no modo Pedir.
+- **Emoções e danças do mascote** (Fase 27): as 31 emoções, os 18 sinais no ar, as 12 danças e a
+  troca atuada do [ClaudeAnimationBase](https://github.com/JohnHeibel/ClaudeAnimationBase), para a
+  gotinha e o fantasminha; o Claude mostra uma quando combina com a conversa (a ferramenta
+  `express`, sem card), e a galeria fica nas configurações.
+- **O histórico que acha** (Fase 29): a busca acha o que foi dito nas conversas (as suas mensagens e
+  as respostas), sem ligar para acentos, com o trecho; abrir leva à mensagem. Filtros por período e
+  por pasta. A busca na conversa (Ctrl+F) também ignora os acentos.
+- **Servidores MCP pelo Wisp** (Fase 30): em Configurações → Servidores MCP, os do seu Claude Code
+  e os dos projetos; pôr e tirar um mostram a mudança no `~/.claude.json` antes, com backup, e
+  gravam pelo `claude mcp`. Os ligados entram nas conversas do Wisp, e cada ferramenta deles pede
+  permissão pelo card até você liberá-la.
+- **Levar o Wisp junto** (Fase 31): exportar as configurações, os prompts, as tarefas e, se quiser,
+  o histórico para um arquivo, e importar noutra máquina vendo antes o que muda (sem chaves, sem
+  apagar nada, com backup do `config.json`). No AppImage, o aviso de versão nova ganha
+  **Atualizar**: baixa, confere a assinatura ed25519 e troca o arquivo (depois que quem publica
+  gerar a chave com `scripts/release-key.mjs`).
+- **Paleta de comandos** (Fase 32): Ctrl+P no painel (Ctrl+Shift+P no modo terminal), Ctrl+Alt+P de
+  qualquer lugar ou `wisp --palette`: abas, ações, modo e modelo, prompts salvos, tarefas, sessões
+  do terminal, projetos e conversas numa busca só, sem acentos, pelo teclado.
+- **Não perturbe** (Fase 32): com o "não perturbe" do KDE ou do GNOME ligado, o Wisp não manda
+  notificações nem toca sons; os cards esperam no painel (`quietWithDnd`).
+- **O Wisp no Windows** (Fase 33): um instalador para o Windows 10 e 11 (x64, por usuário, sem
+  administrador). O mascote, o painel, as conversas, os cards (cada Bash pede, sem passar por um
+  shell), o modo terminal, a bandeja, o atalho global, o print da tela e o início com o sistema
+  funcionam; o Claude Code do instalador oficial ou do npm é achado sozinho. O resto da integração
+  com o desktop chega na Fase 35, e o diagnóstico diz o que ainda não há.
+- **O editor do VS Code** (Fase 34): o diff das edições nos cards (e o das prévias dos arquivos de
+  configuração) no Monaco, com o realce da linguagem, os números das linhas do arquivo, em linha ou
+  lado a lado, no tema do Wisp; e **Abrir o arquivo no painel**, só para ler, na linha da mudança.
+  O editor carrega só quando um diff aparece, e cada linguagem só quando um arquivo dela aparece.
+- **O Windows por inteiro** (Fase 35): os cards do modo terminal e a aba Sessões (os hooks pelo
+  próprio `wisp.exe`, sem shell, e um pipe nomeado de nome sorteado), as notificações com
+  **Permitir** e **Negar** (pelo endereço `wisp://`, que o instalador registra), o chaveiro (as
+  chaves cifradas pelo Windows, DPAPI) e o desktop pelo Claude: abrir um terminal numa pasta (o
+  Windows Terminal, o PowerShell ou o cmd), ver as janelas e trazer uma para a frente, abrir os
+  apps do menu Iniciar (os da loja também) e os links, a música pelo controle de mídia do Windows e
+  o volume do sistema. A voz acha o whisper.cpp e o Piper do Windows. Nada passa pelo cmd, e
+  nenhum programa é procurado na pasta atual.
+
+- **O que faltava no Windows** (Fase 36): na aba Sessões, **Trazer para a frente** acha a janela
+  do terminal da sessão; o navegador do Claude acha o Chrome ou o Edge sozinho; a linha de status
+  do Wisp no modo terminal; e o **Atualizar** com um clique, que baixa o instalador novo, confere a
+  assinatura e instala ao reiniciar.
+
+- **A ilha que abre** (Fase 37, inspirada na do [Coucou](https://github.com/Louis-CFM/coucou)): o
+  clique na cápsula do topo abre a ilha. No **Início**, a conversa ou sessão do terminal em foco
+  com os passos ao vivo (+N −M nas edições) e o começo da resposta, a música com a capa, a barra de
+  progresso e os controles (anterior, tocar, próxima, aleatório, repetir, volume), e as pílulas do
+  resto. Um pedido de permissão abre a ilha sozinho, com **Negar**, **Permitir** e **Sempre**; uma
+  pergunta do Claude mostra as opções. Os **Ajustes** dela: os sons, o tempo para recolher (com a
+  barrinha da contagem), abrir ao passar o mouse e, no Linux, as capas da internet. No Windows, o
+  mascote volta a dançar com a música, e a ilha mostra o que toca.
+
+- **A ilha, parte 2** (Fase 38): o **Perguntar** na ilha (no Windows, a caixa de texto; no Linux,
+  falar ou escrever no painel), com a resposta aparecendo nela sem abrir o painel; arquivos soltos
+  na ilha vão junto com a pergunta; um clique num passo com +N −M abre o diff dele na ilha; as
+  pílulas do **Plano** (5 horas e semana), do **GitHub** (os seus PRs e as revisões pedidas), da
+  **Agenda** e da versão nova, com **Atualizar**; e o atalho **Ctrl+Alt+K**, que abre a ilha no
+  Perguntar (com o Esc e o Ctrl+← e → dentro dela, no Windows).
+
+- **O fogo-fátuo** (Fase 39): o avatar padrão agora é uma chaminha azul que tremula, com uma faísca
+  em cima (o _will-o'-the-wisp_ do nome); a **geleca**, um corpinho gelatinoso que respira
+  amassando, entrou como mais uma escolha, ao lado do fantasminha. Os ícones do app e da bandeja
+  viraram a chama.
+
+- **O Windows sem lacunas** (Fase 40): segurar o atalho de voz ouve até soltar; a agenda pelo
+  endereço iCal do Google, do Outlook ou do iCloud (guardado no chaveiro; vale no Linux também); o
+  "não perturbe" do Windows deixa o Wisp quieto; a linha de status do Wisp também sem o Git Bash;
+  e o instalador para Windows ARM64.
+
+- **Recortar, o aviso do plano e o CI que vira conversa** (Fase 41): recortar uma área da tela
+  para a conversa (pelo **+** ou com Ctrl+Alt+R); um aviso ao passar de 80% e de 95% das janelas
+  do plano; e o clique num CI vermelho ou num pedido de mudanças abre uma aba com o pedido de
+  investigar pronto.
+
+- **Revisar no fim da resposta** (Fase 42): um card com os arquivos que a resposta mudou, o diff de
+  cada um e o **Desfazer**, um a um ou todos.
+
+- **A conversa numa cópia do Git** (Fase 43): abrir um projeto numa worktree, num ramo só da
+  conversa, e no fim juntar na pasta original (sem commit) ou descartar.
+
+- **Tarefas por evento** (Fase 44): uma tarefa pode rodar quando chega uma revisão num PR seu,
+  quando um CI seu falha, quando aparece um arquivo novo numa pasta ou ao desbloquear a tela, com o
+  `{evento}` no prompt.
+
+- **Explicar a seleção e o modo foco** (Fase 45): Ctrl+Alt+E leva o texto marcado em qualquer
+  programa para uma conversa; o modo foco deixa o Wisp quieto por 25 ou 50 minutos.
+
+- **Voltar, ramificar e a pergunta lateral** (Fase 46): voltar a conversa (e, se quiser, os
+  arquivos) para antes de qualquer mensagem sua; ramificar uma conversa numa aba nova a partir de
+  uma resposta; e o `/btw`, uma pergunta rápida que não entra na conversa.
+
+- **A pré-visualização** (Fase 47): um HTML, PDF, imagem ou o servidor local do projeto
+  numa janela ao lado do painel (e um Markdown no próprio painel), pelo `/preview` ou pelos cards;
+  recarrega sozinha, e **Mostrar ao Claude** anexa um print dela.
+
+- **O mascote numa janela** (Fase 48): arraste o mascote com o Ctrl e solte numa janela, ou
+  aperte Ctrl+Alt+J, e o print dela vai para a conversa, com o título e o programa na caixa.
+
+- **O painel de uso** (Fase 49): os tokens e o custo estimado por dia, por projeto e por
+  modelo, lidos dos arquivos que o Claude Code grava na sua máquina, com um gráfico e o CSV.
+
+- **Os subagentes pelo Wisp** (Fase 50): listar, criar, editar e apagar os subagentes do Claude
+  Code (os seus e os do projeto), com o diff antes de gravar e o backup do arquivo de antes.
+
+- **O quadro de tarefas** (Fase 51): cartões em A fazer, Rodando, Revisar e Feito; cada um roda
+  numa cópia do Git do projeto, vai sozinho para Revisar no fim da resposta, e Juntar leva a
+  mudança para a pasta original.
+
+- **Os pequenos** (Fase 52): revisar um PR pelo aviso do pedido de revisão; `/todas` manda a
+  mesma mensagem às conversas da grade; horas de silêncio; busca nas configurações; o botão da
+  pasta dos seus sons; o resumo da semana em imagem; as notas depois de atualizar; e os avisos de
+  CI do GitLab, pelo `glab`.
+
+- **Ditar em qualquer programa** (Fase 53): segure o atalho do ditado, fale e solte; o que você
+  disse (transcrito na sua máquina) é colado no programa da frente, com as suas trocas.
+
+- **Conversar pelo celular, na rede local** (Fase 54): uma página servida pelo Wisp só na rede
+  da sua casa, pareada por um QR de uso único. Ela acompanha a conversa em foco no computador,
+  mostra a conversa inteira (Markdown, ferramentas com o resultado, pedidos, avisos, o que o Claude
+  está fazendo), não pula enquanto você lê lá em cima, tem Parar e conversa nova, e guarda a porta,
+  para o endereço do celular continuar valendo. E faz o que o painel faz: o modelo, o modo e o
+  provedor, os cards de permissão e as perguntas do Claude, fotos e arquivos, editar a última
+  mensagem, os prompts salvos, compactar, recomeçar e fechar a aba, conversa nova numa pasta de
+  projeto e o histórico. Desligada por padrão.
+- **A bancada** (Fase 55): o navegador e o terminal ao lado da conversa, na mesma janela, como a
+  janela dividida do Claude Desktop (o botão do cabeçalho ou Ctrl+Shift+B). O navegador é a
+  pré-visualização, com voltar, avançar, o endereço e os últimos abertos; o terminal é o seu
+  shell, na pasta da conversa, com **Seleção para a conversa** e o atalho para abrir no navegador
+  o localhost que apareceu na saída.
+- **O Claude usa a bancada** (Fase 57): pedir ao Wisp para abrir, ver ou testar o projeto usa o
+  navegador embutido (`preview_open`, o print, o texto e o console da página, clicar e
+  preencher), e pedir para rodar algo que você acompanha usa um terminal do Claude na bancada
+  (`terminal_run` e `terminal_read`), em vez do navegador do sistema ou do Playwright. Abrir, ver
+  e ler não pedem permissão; clicar, preencher e rodar passam pelo card.
+- **Páginas da internet na bancada** (Fase 58): o navegador da bancada abre sites, além do que
+  está na máquina, e o Claude os abre ali quando você pede (`previewWeb`, ligada por padrão; nas
+  configurações dá para voltar a só esta máquina).
+
+### Mudou
+
 - **O desenho novo** (Fase 56): o painel ficou plano. Cores neutras com uma cor de destaque, formas
   preenchidas no lugar dos contornos, sem degradês nem brilhos, cantos e barras de rolagem
   padronizados. A navegação (sessões, quadro, histórico, bancada e configurações) foi para uma
@@ -390,16 +426,6 @@ O que mudou em cada versão do Wisp. O detalhe de cada fase (e o que ficou de fo
 - Manutenção (Fase 28): o código ficou em módulos menores (nenhum arquivo do `src/` passa de 1.000
   linhas, menos o dicionário em inglês), sem mudar o que o app faz; o CSS do painel e o do mascote
   viraram folhas por assunto em `styles/`.
-- Os sete arquivos que tinham voltado a encostar nas 1.000 linhas (`chat.ts`, `conversation.ts`,
-  `ipc.ts`, `Chat.tsx`, `index.ts`, `Pane.tsx` e `SettingsView.tsx`) cederam um pedaço cada a um
-  módulo novo, sem mudar o que o app faz.
-- O guia de uso virou uma página por assunto em `docs/guia/`, com o `docs/GUIA.md` como índice; um
-  teste confere os links e as âncoras da documentação.
-- O IPC é conferido num lugar só (`ipc-handle.ts`): cada canal diz quem pode pedir e o esquema zod
-  de cada argumento, e um pedido fora do esquema não chega à função.
-- Os testes de ponta a ponta esperam pelo que interessa no lugar de 154 dos 266 `sleep` fixos (o
-  `until` e o `answerCard` no `e2e/lib.mjs`); a lista do histórico diz `aria-busy` enquanto a busca
-  não volta, o que também ajuda o leitor de tela.
 - O CI ganhou o job **Dependências**, que avisa quando o `npm audit`, o Electron ou o Claude Code
   pedem atualização (sem derrubar o CI).
 - Dependências atualizadas pelo `npm audit fix`: o Electron 44.9.3 (era o 44.7.0) e, no servidor
@@ -418,19 +444,6 @@ O que mudou em cada versão do Wisp. O detalhe de cada fase (e o que ficou de fo
 
 ### Consertado
 
-- **A barra de tarefas do Windows** não fica mais laranja depois de abrir o Wisp: o painel que
-  apareceu sem foco (um card do batimento, por exemplo) apaga o pedido de atenção ao ganhar o foco.
-- **"Tarefas agendadas"** na sidebar abre as configurações já nessa seção (antes caía no topo da
-  categoria Assistente, no Batimento).
-- **O trilho da sidebar** tinha dois riscos seguidos acima do rodapé, que também não ia até o fim:
-  agora há um risco só, e o rodapé fica no fim.
-- **A aba da Wisp**, que não tem o X, ficava com o texto colado na borda direita: agora respira dos
-  dois lados igual.
-- **Uma pergunta pela ilha** abre uma conversa nova, em vez de cair na Wisp; uma pergunta logo
-  depois (em até 10 minutos) segue na mesma conversa.
-- A faixa preta no pé do terminal (o fundo do xterm aparecia no que as linhas não cobriam).
-- No modo demonstração, uma ferramenta aprovada (a edição do contador, abrir o Firefox) ficava
-  "executando" para sempre: o resultado dela voltava com outro id.
 - No Windows, o mascote só dançava com a música que o Claude tivesse olhado por último: agora o
   Wisp acompanha o controle de mídia do Windows.
 - No Windows, um hook do Claude Code que terminava depois de o Claude Code sair podia deixar
