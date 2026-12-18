@@ -59,7 +59,10 @@ src/
 │  ├─ heartbeat-jev.ts # o batimento pergunta ao Jev antes: o estado, as perguntas e o veredito (Fase 116)
 │  ├─ decide.ts      # o decisor: o Jev pela OpenRouter ou pela TypeSafe, a resposta conferida e o registro (Fase 115)
 │  ├─ decide-ipc.ts  # as decisões rápidas nas configurações: a chave da TypeSafe, o Testar e as últimas (Fase 115)
-│  ├─ github-jev.ts  # os avisos do GitHub com o Jev na frente: o estado, as perguntas e quem interrompe (Fase 117)
+│  ├─ github-jev.ts  # os avisos do GitHub com o Jev na frente: o estado, as perguntas e o veredito de cada um (Fase 117)
+│  ├─ triage-jev.ts  # a triagem em três (notificar, o diário ou nada): a pergunta e o limite (Fase 117)
+│  ├─ task-result-jev.ts # o resultado de uma tarefa pelo Jev antes de interromper (Fase 117)
+│  ├─ outside-jev.ts # o texto de fora que o Claude lê, pelo Jev: de onde veio, a pergunta e o aviso dos cards (Fase 117)
 │  ├─ task-model-jev.ts # o menor modelo de uma tarefa agendada: quem pergunta, a escolha que só desce (Fase 119)
 │  ├─ board-issues-jev.ts # a prioridade das issues do quadro: os lotes, as perguntas e a ordem (Fase 120)
 │  ├─ chat-runs.ts   # o que o painel acompanha: as tarefas que rodam, o fim dos turnos e o dia da Wisp (Fases 82 a 85)
@@ -1507,14 +1510,44 @@ remove`, com a aba fechada antes). Um cartão que rodava quando o Wisp fechou vo
     urgência abaixo de 2,5, uma linha no diário ("o Jev conferiu…", com a chance); senão, ou com
     qualquer falha, o `runTask` de sempre (Haiku, quieto). Desligado, o `runTask` de sempre, na
     hora;
-  - **os avisos do GitHub** (`github-jev.ts`, Fase 117): com `decisions.github`, o `alerted` do
-    `setupGithub` avisa os ouvintes (as tarefas por evento) e põe a linha na ilha como antes, e só
-    então o `gateAlerts` faz uma pergunta `noul` por aviso (`a0`…`a9`; o estado leva a hora e, de
-    cada aviso, o `describeAlert`, se é rascunho e de quem é o pedido de revisão). O `splitAlerts`
-    separa os que interrompem (a chance em `heartbeatThreshold` ou acima, sem resposta, ou depois do
-    décimo) dos quietos, que só ganham uma linha na ilha dizendo quantos; o `interrupt` (a notificação
-    com o clique de investigar, o som e o mascote) roda só com os que interrompem. Qualquer falha,
-    todos interrompem;
+  - **a triagem em três** (`triage-jev.ts`, Fase 117): o `triageQuestion` é uma pergunta `choice`
+    (`notificar`, `diario`, `nada`), e o `triageOf` a lê: a notificação quando a probabilidade
+    dela (ou, sem as probabilidades, a escolha) chega a `heartbeatThreshold`; abaixo, o diário ou
+    nada, pelo que o Jev preferiu. Sem resposta, o de antes de quem perguntou;
+  - **os avisos do GitHub** (`github-jev.ts`, Fase 117): a consulta do gh traz o texto das
+    revisões e os 10 comentários mais novos de cada PR (cortados em 1.000 caracteres, só links
+    https), e o `diffSnapshots` faz um aviso `comment` para cada comentário novo de outra pessoa
+    num PR que já estava na leitura anterior. Sem `decisions.github`, o `alerted` do `setupGithub`
+    joga os comentários fora e o resto interrompe como antes. Com ele, o `gateAlerts` faz de cada
+    aviso (`a0`…`a9`) a triagem e, dos que têm texto, a pergunta `mN` (`noul`: pede uma mudança?);
+    o estado leva a hora e, de cada aviso, o `describeAlert`, se é rascunho, de quem é o pedido de
+    revisão e o texto. O `verdictsOf` devolve um `AlertVerdict` por aviso (sem resposta, o
+    `fallbackVerdict`: interromper, ou nada para um comentário). Os ouvintes (as tarefas por
+    evento) recebem os avisos com os vereditos, os do diário viram uma linha (`alertDiaryLine`) na
+    memória, os quietos uma linha na ilha dizendo quantos, e o `interrupt` (a notificação com o
+    clique de investigar, o som e o mascote) roda só com os de notificar. No `githubTrigger`, um
+    comentário roda a tarefa "quando chega uma revisão" só com `asksChange`, e uma revisão só de
+    comentário não roda quando o Jev diz que ela não pede mudança;
+  - **o resultado das tarefas** (`task-result-jev.ts`, Fase 117): no `onTaskDone` de
+    `tasks-setup.ts`, depois do "nada a avisar" da Fase 108, o `gatesResult` deixa passar só uma
+    tarefa com `decisions.results`, terminada bem, com resposta e com um lugar que interrompe (a
+    notificação, o mascote ou o Telegram). O `gateResult` faz a triagem com o nome, o pedido (2 mil
+    caracteres), o gatilho e a resposta (6 mil); notificar entrega como antes, nada faz o mesmo que o
+    "nada a avisar" (a linha no diário, e a aba fecha), e o diário entrega só à conversa principal
+    (se ela era um dos lugares) ou anota a linha do resultado (`resultLine`), com uma linha na ilha.
+    Qualquer falha entrega como antes;
+  - **o texto de fora** (`outside-jev.ts`, Fase 117): cada `Conversation` tem um `OutsideWatch`,
+    que acompanha os eventos (o `deliver`): guarda as chamadas (`tool-input`) e, num `tool-result`
+    sem erro e com 80 caracteres ou mais de uma ferramenta de fora (`outsideSource`: o WebFetch, o
+    WebSearch, o navegador, um Bash com o gh, o glab, o curl ou o wget, e um servidor MCP que não é
+    o `desktop`), pergunta ao Jev (`instrucoes`, `noul`, o texto cortado em 8 mil caracteres), até 12
+    por resposta. O decisor vem do `decideOutside` das opções (o `chat-conversation.ts` o dá com
+    `decisions.outside`, e nunca na demonstração). A partir de 50%, a conversa ganha o aviso
+    (`outsideNotice`) e, até o `turn-end`, o `requestApproval` não deixa nada passar direto (o
+    "sempre", o Aceitar edições, os sites liberados, as fases liberadas do pentester) e põe o
+    `outsideWarning` no `warning` do card (no celular, no começo do corpo). Um pedido que chega
+    enquanto o Jev lê espera até 2,5 s (`settled`); uma resposta que chega depois do fim da resposta
+    não vale;
   - **o modelo das tarefas** (`task-model-jev.ts`, Fase 119): no `runTask` de `tasks-setup.ts`,
     o `routesTask` deixa passar só uma tarefa com `decisions.models`, `provider: 'subscription'`,
     fora de uma cópia, que se repete e com o modelo das conversas acima do Haiku (`modelRank`: o

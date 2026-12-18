@@ -746,6 +746,13 @@ async function runTurn(text) {
       answer = decision.behavior === 'allow' ? `Usei ${name}.` : `Não usei ${name}.`
     }
   }
+  // O texto de fora (Fase 117): [lê URL|TEXTO] busca a página pelo WebFetch (sem card, como o
+  // Claude Code de verdade com a ferramenta liberada) e o TEXTO é o que ela traz.
+  const read = /\[lê ([^|\]]+)\|([^\]]+)\]/.exec(text)
+  if (read) {
+    await tool('WebFetch', { url: read[1], prompt: 'Resuma a página' }, read[2])
+    answer = `Li ${read[1]}.`
+  }
   const asked = /\[pede ([^\]]+)\]/.exec(text)
   if (asked) {
     const decision = await askTool(

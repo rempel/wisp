@@ -499,7 +499,9 @@ const FIELDS: { [K in keyof WispConfig]: z.ZodType<WispConfig[K]> } = {
     // Os usos das Fases 117, 119 e 120: um config.json de antes não os tem, e eles vêm desligados.
     models: z.boolean().default(false),
     github: z.boolean().default(false),
-    issues: z.boolean().default(false)
+    issues: z.boolean().default(false),
+    results: z.boolean().default(false),
+    outside: z.boolean().default(false)
   }),
   pentestDockerHost: z
     .string()

@@ -14,6 +14,7 @@ import type { DemoPlayer } from './claude'
 import { getConfig } from './config'
 import type { WispConfig } from './config'
 import { Conversation } from './conversation'
+import { decider } from './decide'
 import type { ConversationHost } from './conversation'
 import { listModels, LOCAL_KEY, localModelsUrl, OPENROUTER_SECRET } from './openrouter'
 import type { MemoryScope } from './mcp-memory'
@@ -179,6 +180,12 @@ export function conversationFactory(
         }
       },
       demo: () => getConfig().demo,
+      // O texto de fora que o Claude lê passa pelo Jev, com o uso ligado (Fase 117).
+      decideOutside: () => {
+        const { decisions } = getConfig()
+        if (!decisions.provider || !decisions.outside) return null
+        return (purpose, request) => decider().decide(purpose, request)
+      },
       // Na pasta do pentester (Fase 99), o servidor MCP dele entra, com o escopo do engajamento.
       mcpConfig: mcpConfig ? () => mcpConfig(id, pentestServers(conversation.folder)) : undefined,
       modeFile: modeFileOf(id),

@@ -32,8 +32,18 @@ export interface PullRequest {
   branch?: string
   /** A decisão das revisões: aprovado, pedem mudanças, esperando revisão (ou nenhuma regra). */
   decision: 'APPROVED' | 'CHANGES_REQUESTED' | 'REVIEW_REQUIRED' | null
-  /** A revisão mais nova de cada pessoa. */
-  reviews: { author: string; state: ReviewState; at: string }[]
+  /** A revisão mais nova de cada pessoa (com o texto dela, cortado, desde a Fase 117). */
+  reviews: { author: string; state: ReviewState; at: string; body?: string }[]
+  /** Os comentários mais novos da conversa do PR (Fase 117; o GitLab não os traz). */
+  comments?: PrComment[]
+}
+
+/** Um comentário na conversa de um PR. O texto é de quem comentou: só vai para o Jev, cortado. */
+export interface PrComment {
+  author: string
+  at: string
+  url: string
+  body: string
 }
 
 export interface ReviewRequest {
@@ -54,8 +64,10 @@ export interface GithubSnapshot {
 
 export type GithubAlert =
   | { kind: 'ci-failed' | 'ci-passed'; pr: PullRequest }
-  | { kind: 'review'; pr: PullRequest; author: string; state: ReviewState }
+  | { kind: 'review'; pr: PullRequest; author: string; state: ReviewState; body?: string }
   | { kind: 'review-requested'; request: ReviewRequest }
+  /** Um comentário novo num PR seu (Fase 117): só chega com o Jev ligado, que decide o que fazer. */
+  | { kind: 'comment'; pr: PullRequest; author: string; body: string; url: string }
 
 /** A consulta: os seus PRs abertos e os que pedem a sua revisão. */
 export const QUERY = `query {
@@ -66,7 +78,8 @@ export const QUERY = `query {
         number title url isDraft reviewDecision headRefName
         repository { nameWithOwner }
         commits(last: 1) { nodes { commit { oid statusCheckRollup { state } } } }
-        latestReviews(first: 20) { nodes { author { login } state submittedAt } }
+        latestReviews(first: 20) { nodes { author { login } state submittedAt body } }
+        comments(last: 10) { nodes { author { login } body createdAt url } }
       }
     }
   }
@@ -83,6 +96,8 @@ export const PROBLEM_POLL_MS = 15 * 60_000
 const SNAPSHOT_MAX_AGE_MS = 12 * 3600_000
 /** No máximo tantos alertas de uma vez; o resto vira um resumo. */
 export const MAX_ALERTS = 5
+/** O maior pedaço do texto de um comentário ou de uma revisão que o Wisp guarda (para o Jev). */
+export const MAX_COMMENT = 1000
 
 const SNAPSHOT_PATH = join(DATA_DIR, 'github.json')
 
@@ -148,7 +163,17 @@ export function parseSnapshot(raw: unknown, at = Date.now()): GithubSnapshot | n
         if (state !== 'APPROVED' && state !== 'CHANGES_REQUESTED' && state !== 'COMMENTED') {
           return []
         }
-        return author ? [{ author, state, at: str(review.submittedAt, 40) }] : []
+        const body = str(review.body, MAX_COMMENT).trim()
+        return author
+          ? [{ author, state, at: str(review.submittedAt, 40), ...(body ? { body } : {}) }]
+          : []
+      }),
+      comments: list(obj(pr.comments).nodes).flatMap((item) => {
+        const comment = obj(item)
+        const author = str(obj(comment.author).login, 100)
+        const url = https(comment.url)
+        const body = str(comment.body, MAX_COMMENT).trim()
+        return author && url && body ? [{ author, at: str(comment.createdAt, 40), url, body }] : []
       })
     })
   }
@@ -189,7 +214,28 @@ export function diffSnapshots(before: GithubSnapshot | null, after: GithubSnapsh
     const seen = new Set((old?.reviews ?? []).map((r) => `${r.author}@${r.at}`))
     for (const review of pr.reviews) {
       if (review.author === after.login || seen.has(`${review.author}@${review.at}`)) continue
-      alerts.push({ kind: 'review', pr, author: review.author, state: review.state })
+      alerts.push({
+        kind: 'review',
+        pr,
+        author: review.author,
+        state: review.state,
+        ...(review.body ? { body: review.body } : {})
+      })
+    }
+    // Comentários novos de outra pessoa (Fase 117), só num PR que já estava na leitura anterior
+    // (senão a conversa inteira de um PR que acabou de aparecer viraria aviso).
+    if (old) {
+      const known = new Set((old.comments ?? []).map((c) => c.url))
+      for (const comment of pr.comments ?? []) {
+        if (comment.author === after.login || known.has(comment.url)) continue
+        alerts.push({
+          kind: 'comment',
+          pr,
+          author: comment.author,
+          body: comment.body,
+          url: comment.url
+        })
+      }
     }
   }
   const requested = new Set(before.reviewRequests.map((r) => r.url))
@@ -225,6 +271,12 @@ export function describeAlert(alert: GithubAlert): { title: string; body: string
             : t('comentou no seu PR')
       return { title: `${alert.author} ${what}`, body: where, url: pr.url }
     }
+    case 'comment':
+      return {
+        title: t('{author} comentou no seu PR', { author: alert.author }),
+        body: where,
+        url: alert.url
+      }
   }
 }
 
@@ -268,6 +320,14 @@ export function investigatePrompt(alert: GithubAlert): string | null {
     return t(
       '{author} pediu mudanças no PR {repo}#{number} "{title}" ({url}). Leia a revisão (`gh pr view {number} --repo {repo} --comments`) e proponha o que mudar, um ponto por vez.',
       { author: alert.author, repo: pr.repo, number: pr.number, title: pr.title, url: pr.url }
+    )
+  }
+  // Um comentário (Fase 117): só os que o Jev achou que valem a notificação chegam aqui.
+  if (alert.kind === 'comment') {
+    const { pr } = alert
+    return t(
+      '{author} comentou no PR {repo}#{number} "{title}" ({url}). Leia a conversa (`gh pr view {number} --repo {repo} --comments`), diga se o comentário pede alguma mudança e proponha o que mudar, um ponto por vez.',
+      { author: alert.author, repo: pr.repo, number: pr.number, title: pr.title, url: alert.url }
     )
   }
   return null

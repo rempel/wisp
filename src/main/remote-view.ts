@@ -211,10 +211,12 @@ function permissionItem(
     detail: toolName(event.toolName),
     request: event.id,
     status: 'waiting',
+    // O aviso em destaque (o pentester, Fase 99; o texto de fora, Fase 117) vem antes do resto.
     body:
-      variant === 'plan'
+      (event.warning ? `⚠ ${event.warning}\n\n` : '') +
+      (variant === 'plan'
         ? clip(field(event.input, 'plan'), 20_000)
-        : requestBody(event.toolName, event.input),
+        : requestBody(event.toolName, event.input)),
     ...(variant ? { variant } : {}),
     ...(!variant && event.always !== 'none' ? { always: alwaysLabel(event) } : {})
   }

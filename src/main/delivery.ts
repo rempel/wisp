@@ -50,6 +50,10 @@ const firstLine = (text: string, max: number): string => {
   return line.length > max ? `${line.slice(0, max - 1)}…` : line
 }
 
+/** A linha do diário de um resultado: o título e o começo do texto. */
+export const resultLine = (title: string, text: string): string =>
+  `${title}: ${firstLine(text, 280)}`
+
 /** Manda o resultado para os lugares pedidos (sem `to`, para todos). */
 export function deliver(
   result: DeliveredResult,
@@ -77,7 +81,7 @@ export function deliver(
     channels.telegram(result.title, text)
     sent.push('telegram')
   }
-  deps.diary(`${result.title}: ${firstLine(text, 280)}`, {
+  deps.diary(resultLine(result.title, text), {
     ...(result.conversation ? { conversation: result.conversation } : {}),
     title: result.title
   })

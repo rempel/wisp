@@ -19,7 +19,10 @@ export const DEFAULT_DECIDE_MODEL: Record<DecideProvider, string> = {
   typesafe: 'jev-1.14'
 }
 
-/** Os limites do batimento (Fase 116): abaixo desta chance de haver algo, o Claude não abre. */
+/**
+ * Os limites do batimento (Fase 116): abaixo desta chance de haver algo, o Claude não abre (e,
+ * desde a Fase 117, um aviso ou o resultado de uma tarefa não interrompem).
+ */
 export const HEARTBEAT_THRESHOLDS = { cauteloso: 0.15, equilibrado: 0.3, economico: 0.5 } as const
 
 /** As decisões rápidas no config.json. */
@@ -41,6 +44,13 @@ export interface DecisionsConfig {
   github: boolean
   /** As issues do quadro ganham uma prioridade sugerida pelo Jev (Fase 120). */
   issues: boolean
+  /**
+   * O resultado de uma tarefa (o que ela leu do seu e-mail, de um CI) passa pelo Jev antes de
+   * interromper você: notificação, só o diário ou nada (Fase 117).
+   */
+  results: boolean
+  /** O texto de fora que o Claude lê (uma issue, um comentário, uma página) passa pelo Jev (Fase 117). */
+  outside: boolean
 }
 
 export const DEFAULT_DECISIONS: DecisionsConfig = {
@@ -50,7 +60,9 @@ export const DEFAULT_DECISIONS: DecisionsConfig = {
   heartbeatThreshold: HEARTBEAT_THRESHOLDS.equilibrado,
   models: false,
   github: false,
-  issues: false
+  issues: false,
+  results: false,
+  outside: false
 }
 
 /** O id de um modelo: letras, números e . _ - / : ~ (como a OpenRouter e a TypeSafe escrevem). */

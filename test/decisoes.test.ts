@@ -347,7 +347,16 @@ test('as configurações: desligado por padrão, e cada campo conferido', () => 
   // Os usos das Fases 117, 119 e 120 que faltam vêm desligados.
   assert.deepEqual(checkSettings({ decisions: ok }), {
     ok: true,
-    patch: { decisions: { ...ok, models: false, github: false, issues: false } }
+    patch: {
+      decisions: {
+        ...ok,
+        models: false,
+        github: false,
+        issues: false,
+        results: false,
+        outside: false
+      }
+    }
   })
   for (const wrong of [
     { ...ok, provider: 'openai' },

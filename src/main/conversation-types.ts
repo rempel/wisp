@@ -3,6 +3,7 @@
 
 import type { ClaudeOptions } from './claude'
 import type { Conversation } from './conversation'
+import type { OutsideDecide } from './outside-jev'
 import type {
   AttachmentPreview,
   ChatEvent,
@@ -63,4 +64,6 @@ export interface ConversationOptions {
   trustedDirs: string[]
   /** Modo demonstração: as respostas são gravadas, e a conversa não vai para o histórico. */
   demo?: () => boolean
+  /** O Jev que lê o texto de fora (Fase 117), quando o uso está ligado; null: desligado. */
+  decideOutside?: () => OutsideDecide | null
 }

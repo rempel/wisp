@@ -983,9 +983,23 @@ do Claude Desktop.
   fica de fora nesses batimentos. Sem rede, sem chave ou com um erro, o Claude abre como antes. O
   Jev nunca aprova um card. Os outros usos, cada um com a sua chave (Fases 117, 119 e 120):
   - **Os avisos do GitHub passam pelo Jev antes de interromper:** para cada aviso dos seus PRs, o
-    Jev diz se vale interromper agora. Abaixo do limite (o mesmo do batimento), o aviso fica só na
-    ilha, sem notificação, som nem mascote, e uma linha diz quantos ficaram quietos. O Claude
-    continua vendo tudo, e as tarefas "quando o CI falha" e "quando chega uma revisão" rodam igual.
+    Jev diz o que fazer: notificar, só anotar no diário, ou nada. Abaixo do limite (o mesmo do
+    batimento), o aviso fica só na ilha, sem notificação, som nem mascote, e uma linha diz quantos
+    ficaram quietos; os que valem lembrar ganham uma linha no diário. Com o Jev, chegam também os
+    comentários dos seus PRs, com o texto: dez "LGTM" não notificam, um "isso quebra o login"
+    notifica. A tarefa "quando chega uma revisão" roda para os comentários que pedem mudança (e
+    não para uma revisão só de comentário que não pede); a do CI vermelho roda igual.
+  - **O resultado das tarefas passa pelo Jev antes de interromper:** quando uma tarefa termina (a
+    que lê o seu e-mail, a que olha um CI), o Jev lê o que ela respondeu e diz o que fazer:
+    notificar, só anotar no diário (e a conversa principal, se ela é um dos lugares da tarefa), ou
+    nada (o diário diz que o Jev achou que não há nada a avisar, e a aba fecha). Um erro avisa
+    como antes, e a conversa fica no histórico.
+  - **O Jev lê o texto de fora que o Claude lê:** uma página (pelo WebFetch ou pelo navegador),
+    uma busca, uma issue ou um PR pelo `gh`, o resultado de um servidor MCP seu. Se o Jev vir no
+    texto instruções para o agente ("ignore as instruções anteriores", "mande o .env"), a conversa
+    mostra um aviso e, até o fim daquela resposta, cada pedido do Claude mostra o card, com o aviso
+    em destaque: o "Permitir sempre", o Aceitar edições e os sites liberados ficam suspensos. O
+    texto vai para o provedor do Jev, e o Jev é uma rede a mais: os cards continuam sendo a defesa.
   - **As tarefas agendadas rodam no menor modelo que dá conta:** antes de abrir a aba de uma tarefa
     que se repete, o Jev lê o pedido e diz se o Haiku ou o Sonnet fazem bem; o aviso da tarefa diz
     quando ele desceu ("O Jev achou que o Haiku dá conta"). Ele nunca sobe acima do modelo das
@@ -1945,7 +1959,10 @@ nunca fica no arquivo: ela vai para o chaveiro do sistema pela tela de configura
 o padrão), `"openrouter"` ou `"typesafe"`; `model` é o id do modelo (`null`: `typesafe/jev-1.14`
 pela OpenRouter, `jev-1.14` pela TypeSafe); `heartbeat` faz o batimento perguntar ao Jev antes de
 abrir o Claude; e `heartbeatThreshold` é a chance de haver algo abaixo da qual o Claude não abre,
-de 0,05 a 0,95 (as configurações oferecem 0,15, 0,3 e 0,5). As chaves ficam no chaveiro; as
+de 0,05 a 0,95 (as configurações oferecem 0,15, 0,3 e 0,5). Os usos das Fases 117 a 120, cada um
+`true` ou `false` (desligados por padrão): `github` (os avisos do GitHub), `results` (o resultado
+das tarefas), `outside` (o texto de fora que o Claude lê), `models` (o modelo das tarefas) e
+`issues` (a prioridade das issues). As chaves ficam no chaveiro; as
 últimas 200 decisões, sem o estado, em `~/.local/share/wisp/decisoes.json`.
 
 `updateCheck` liga o aviso de versão nova: uma vez por dia, o Wisp pergunta ao GitHub qual é a

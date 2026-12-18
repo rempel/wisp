@@ -292,6 +292,15 @@ O que mudou em cada versão do Wisp. O detalhe de cada fase (e o que ficou de fo
   conversas), e o aviso diz quando o Jev desceu. **As issues do quadro** vêm com a prioridade
   sugerida (pelo título e as etiquetas, nunca o texto) e se cabem numa conversa só, as mais urgentes
   primeiro. Sem o Jev, tudo como antes.
+- **O Jev triando o que chega de fora** (Fase 117, o resto): com os avisos do GitHub ligados,
+  chegam também os comentários dos seus PRs, com o texto, e cada aviso vira notificação, uma linha
+  no diário ou nada (dez "LGTM" não notificam; "isso quebra o login" notifica); a tarefa "quando
+  chega uma revisão" roda só para os comentários que pedem mudança. **O resultado das tarefas**
+  (a que lê o seu e-mail, a que olha um CI) passa pelo mesmo crivo antes de interromper. **O texto
+  de fora** que o Claude lê (uma página, uma issue, um PR, um servidor MCP) vai ao Jev: com
+  instruções para o agente nele, a conversa avisa e, até o fim da resposta, cada pedido mostra o
+  card com o aviso (o "Permitir sempre" fica suspenso). Cada um ligado à parte, e desligados por
+  padrão.
 - **O clima para o Claude** (Fase 108): a ferramenta `weather` dá o agora e até sete dias, com a
   chance de chuva, para a sua cidade ou outra pelo nome (a Open-Meteo, sem conta). Uma tarefa
   agendada que responde só "NADA" não entrega nada, e assim "me avisa se for chover" só avisa quando

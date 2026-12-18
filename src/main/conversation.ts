@@ -14,6 +14,7 @@ import type { PendingReply } from './hooks/server'
 import type { RelayEvent } from './hooks/protocol'
 import { checkAnswers, parseQuestions, QUESTION_TOOL } from './questions'
 import { TerminalMode } from './conversation-terminal'
+import { OutsideWatch, outsideNotice } from './outside-jev'
 import type {
   AttachmentPreview,
   ChatEvent,
@@ -70,6 +71,8 @@ export class Conversation {
   private viewMode: ConversationView = 'chat'
   /** O Claude Code de verdade, num terminal (conversation-terminal.ts). */
   private readonly tui: TerminalMode
+  /** O texto de fora que o Claude lê, pelo Jev (Fase 117, outside-jev.ts). */
+  private readonly outside: OutsideWatch
 
   constructor(private readonly options: ConversationOptions) {
     this.id = options.id
@@ -111,6 +114,10 @@ export class Conversation {
       changed: () => host.changed(this),
       data: (chunk) => host.terminalData(this, chunk),
       demo: () => !!options.demo?.()
+    })
+    this.outside = new OutsideWatch({
+      decide: () => (options.demo?.() ? null : (options.decideOutside?.() ?? null)),
+      flagged: (source) => this.notice('warning', outsideNotice(source))
     })
   }
 
@@ -211,6 +218,7 @@ export class Conversation {
       }
     }
     this.browser.track(event)
+    this.outside.track(event)
     this.history.record(event)
     this.options.host.emit(this, event, true)
   }
@@ -510,34 +518,58 @@ export class Conversation {
     }
   }
 
-  /** O Claude quer usar uma ferramenta que precisa de aprovação: decide pelo modo ou mostra o card. */
+  /**
+   * O Claude quer usar uma ferramenta que precisa de aprovação: decide pelo modo ou mostra o card.
+   * Com o Jev ainda lendo um texto de fora desta resposta (Fase 117), espera a resposta dele.
+   */
   requestApproval(request: ApprovalRequest): Promise<Approval> {
+    if (!this.outside.busy) return this.approve(request)
+    return this.outside.settled().then(() => this.approve(request))
+  }
+
+  private approve(request: ApprovalRequest): Promise<Approval> {
     if (request.signal?.aborted) {
       return Promise.resolve({ allow: false, message: t('O pedido foi cancelado.') })
     }
     const scope = permissionScope(request.toolName, request.input)
     let extra: Pick<PermissionRequestEvent, 'site' | 'always' | 'scope' | 'exact' | 'warning'> = {}
+    // O Jev viu instruções para o agente num texto de fora (Fase 117): até o fim da resposta, nada
+    // passa direto, e o card leva o aviso.
+    const outside = request.toolName === QUESTION_TOOL ? null : this.outside.warning
     // O pentester (Fase 99): o começo e as fases de ataque pedem o card; o resto passa direto.
     const pentest = pentestApproval(request.toolName, request.input)
-    if (pentest === 'allow') return Promise.resolve({ allow: true })
-    if (pentest) extra = { always: 'none', warning: pentest.warning ?? undefined }
-    else if (request.toolName.startsWith(BROWSER_PREFIX)) {
-      const verdict = this.browser.check(request.toolName, request.input)
-      if (verdict.allow) return Promise.resolve({ allow: true })
+    if (pentest === 'allow' && !outside) return Promise.resolve({ allow: true })
+    if (pentest) {
       extra = {
-        ...(verdict.site ? { site: verdict.site } : {}),
-        always: verdict.always ? 'site' : 'none'
+        always: 'none',
+        warning: pentest === 'allow' ? undefined : (pentest.warning ?? undefined)
+      }
+    } else if (request.toolName.startsWith(BROWSER_PREFIX)) {
+      const verdict = this.browser.check(request.toolName, request.input)
+      if (verdict.allow) {
+        if (!outside) return Promise.resolve({ allow: true })
+        extra = { always: 'none' }
+      } else {
+        extra = {
+          ...(verdict.site ? { site: verdict.site } : {}),
+          always: verdict.always ? 'site' : 'none'
+        }
       }
     } else if (request.toolName === PLAN_TOOL || request.toolName === TRUST_TOOL) {
       // O plano tem os seus botões (aprovar e em que modo seguir); não há "sempre".
       extra = { always: 'none' }
-    } else if (request.toolName !== QUESTION_TOOL && this.alwaysAllowed.has(scope.key)) {
+    } else if (
+      !outside &&
+      request.toolName !== QUESTION_TOOL &&
+      this.alwaysAllowed.has(scope.key)
+    ) {
       return Promise.resolve({ allow: true })
-    } else if (this.acceptsEdit(request)) {
+    } else if (!outside && this.acceptsEdit(request)) {
       return Promise.resolve({ allow: true })
     } else if (scope.label) {
       extra = { scope: scope.label, ...(scope.exact ? { exact: true } : {}) }
     }
+    if (outside) extra.warning = [extra.warning, outside].filter(Boolean).join(' ')
     const id = randomUUID()
     return new Promise<Approval>((resolve) => {
       const event: PermissionRequestEvent = {

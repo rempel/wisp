@@ -189,17 +189,27 @@ export function DecisionsSection({
         <Toggle
           label={t('Os avisos do GitHub passam pelo Jev antes de interromper')}
           hint={t(
-            'Para cada aviso dos seus PRs (CI, revisões, pedidos de revisão), o Jev diz se vale interromper agora. Abaixo do limite, o aviso fica quieto na ilha, sem notificação nem som; o Claude continua vendo tudo, e as tarefas por evento rodam igual.'
+            'Para cada aviso dos seus PRs (CI, revisões, pedidos de revisão e, com o Jev, os comentários), ele diz o que fazer: notificar, só anotar no diário, ou nada. Abaixo do limite, o aviso fica quieto na ilha, sem notificação nem som; o Claude continua vendo tudo. A tarefa "quando chega uma revisão" roda só para os comentários que pedem mudança.'
           )}
           checked={decisions.github}
           onChange={(github) => void change({ github })}
         />
       )}
-      {provider && (decisions.heartbeat || decisions.github) && (
+      {provider && (
+        <Toggle
+          label={t('O resultado das tarefas passa pelo Jev antes de interromper')}
+          hint={t(
+            'Quando uma tarefa termina (a que lê o seu e-mail, a que olha um CI), o Jev lê o que ela respondeu e diz o que fazer: notificar, só anotar no diário, ou nada. Um erro avisa como antes, e a conversa fica no histórico.'
+          )}
+          checked={decisions.results}
+          onChange={(results) => void change({ results })}
+        />
+      )}
+      {provider && (decisions.heartbeat || decisions.github || decisions.results) && (
         <Row
           label={t('Limite')}
           hint={t(
-            'Abaixo desta chance, o batimento não abre o Claude e o aviso do GitHub não interrompe.'
+            'Abaixo desta chance, o batimento não abre o Claude, e o aviso do GitHub e o resultado de uma tarefa não interrompem.'
           )}
         >
           <select
@@ -242,6 +252,16 @@ export function DecisionsSection({
           )}
           checked={decisions.issues}
           onChange={(issues) => void change({ issues })}
+        />
+      )}
+      {provider && (
+        <Toggle
+          label={t('O Jev lê o texto de fora que o Claude lê')}
+          hint={t(
+            'Uma página, uma issue, um PR pelo gh, o resultado de um servidor MCP: se o Jev vir nele instruções para o agente, até o fim da resposta cada pedido mostra o card, com o aviso (o "Permitir sempre" fica suspenso). O texto vai para o provedor do Jev.'
+          )}
+          checked={decisions.outside}
+          onChange={(outside) => void change({ outside })}
         />
       )}
       {recent.length > 0 && (

@@ -9,7 +9,8 @@ import { shell } from 'electron'
 import type { Chat } from './chat'
 import { getConfig } from './config'
 import { decider } from './decide'
-import { gateAlerts } from './github-jev'
+import { alertDiaryLine, fallbackVerdict, gateAlerts } from './github-jev'
+import type { AlertVerdict } from './github-jev'
 import {
   copyFollowUp,
   describeAlert,
@@ -20,6 +21,7 @@ import {
 } from './github'
 import type { GithubAlert } from './github'
 import { islandMessage, reactMascot } from './mascot'
+import { personalMemory } from './personal-memory'
 import type { Signals } from './notify'
 import { findProgram } from './programs'
 import { gitlabSnapshot, parseGitlab } from './gitlab'
@@ -34,38 +36,55 @@ export interface GithubAlerts {
   update(): void
   /** O retrato dos seus PRs em texto, para o Claude. */
   describe(): Promise<string>
-  /** Os alertas novos, para as tarefas por evento (Fase 44). */
-  onAlerts(listener: (alerts: GithubAlert[]) => void): void
+  /**
+   * Os alertas novos, para as tarefas por evento (Fase 44), com o que o Jev decidiu de cada um
+   * (Fase 117; sem o Jev, o veredito de antes).
+   */
+  onAlerts(listener: AlertsListener): void
 }
+
+export type AlertsListener = (alerts: GithubAlert[], verdicts: AlertVerdict[]) => void
 
 export function setupGithub(signals: Signals, chat: () => Chat | null): GithubAlerts {
   const { notify } = signals
-  const listeners: ((alerts: GithubAlert[]) => void)[] = []
-  const alerted = (alerts: GithubAlert[]): void => {
-    for (const listener of listeners) listener(alerts)
+  const listeners: AlertsListener[] = []
+  const alerted = (all: GithubAlert[]): void => {
+    // Com as decisões rápidas ligadas, o Jev diz antes o que fazer com cada aviso (Fase 117); sem
+    // ele, os comentários nem chegam (como antes) e o resto interrompe.
+    const { decisions } = getConfig()
+    const jev = !!decisions.provider && decisions.github
+    const alerts = jev ? all : all.filter((alert) => alert.kind !== 'comment')
+    if (!alerts.length) return
     signals.activity()
     const first = describeAlert(alerts[0])
     islandMessage(first.title, first.body, 8000)
-    // Com as decisões rápidas ligadas, o Jev diz antes quais avisos interrompem (Fase 117).
-    const { decisions } = getConfig()
-    if (!decisions.provider || !decisions.github) return interrupt(alerts)
-    void gateAlerts(alerts, {
-      threshold: decisions.heartbeatThreshold,
-      decide: (purpose, request) => decider().decide(purpose, request)
-    }).then(({ loud, quiet }) => {
-      if (quiet.length) {
+    const decided = (verdicts: AlertVerdict[]): void => {
+      for (const listener of listeners) listener(alerts, verdicts)
+      const loud = alerts.filter((_, index) => verdicts[index].action === 'notify')
+      const quiet = alerts.length - loud.length
+      // O diário (o da memória pessoal) guarda os que o Jev achou que valem lembrar depois.
+      alerts.forEach((alert, index) => {
+        if (verdicts[index].action !== 'diary') return
+        personalMemory().save('diario', alertDiaryLine(alert), { title: 'GitHub', auto: true })
+      })
+      if (quiet) {
         islandMessage(
           'GitHub',
-          quiet.length === 1
+          quiet === 1
             ? t('Um aviso ficou quieto: o Jev achou que pode esperar.')
             : t('{count} avisos ficaram quietos: o Jev achou que podem esperar.', {
-                count: quiet.length
+                count: quiet
               }),
           8000
         )
       }
       if (loud.length) interrupt(loud)
-    })
+    }
+    if (!jev) return decided(alerts.map(fallbackVerdict))
+    void gateAlerts(alerts, {
+      threshold: decisions.heartbeatThreshold,
+      decide: (purpose, request) => decider().decide(purpose, request)
+    }).then(decided)
   }
   /** A notificação, o som e o mascote de cada aviso. */
   const interrupt = (alerts: GithubAlert[]): void => {

@@ -22,7 +22,7 @@ import {
   alertsState,
   gateAlerts,
   MAX_ASKED,
-  splitAlerts
+  verdictsOf
 } from '../src/main/github-jev'
 import {
   gateTaskModel,
@@ -213,16 +213,20 @@ test('os avisos: uma pergunta por aviso, e o estado com o que cada um é', () =>
   assert.equal(state.avisos.a2.de, 'ana')
   const questions = alertsQuestions(alerts)
   assert.deepEqual(Object.keys(questions), ['a0', 'a1', 'a2'])
-  assert.ok(Object.values(questions).every((question) => question.type === 'noul'))
+  assert.ok(Object.values(questions).every((question) => question.type === 'choice'))
 })
 
+const actions = (result: DecisionResult, list: GithubAlert[]): string[] =>
+  verdictsOf(result, list, 0.3).map((verdict) => verdict.action)
+
 test('os avisos: abaixo do limite ficam quietos; sem resposta, interrompem', () => {
-  const split = splitAlerts(answered({ a0: noul(0.9), a1: noul(0.05) }), alerts, 0.3)
-  assert.deepEqual(split.loud, [alerts[0], alerts[2]])
-  assert.deepEqual(split.quiet, [alerts[1]])
-  assert.deepEqual(splitAlerts(failed, alerts, 0.3), { loud: alerts, quiet: [] })
+  assert.deepEqual(
+    actions(answered({ a0: choice('notificar', 0.9), a1: choice('nada', 0.95) }), alerts),
+    ['notify', 'nothing', 'notify']
+  )
+  assert.deepEqual(actions(failed, alerts), ['notify', 'notify', 'notify'])
   // No limite exato, interrompe.
-  assert.deepEqual(splitAlerts(answered({ a0: noul(0.3) }), [alerts[0]], 0.3).loud, [alerts[0]])
+  assert.deepEqual(actions(answered({ a0: choice('notificar', 0.3) }), [alerts[0]]), ['notify'])
 })
 
 test('os avisos: além dos que vão para o Jev, interrompem como antes', () => {
@@ -231,29 +235,39 @@ test('os avisos: além dos que vão para o Jev, interrompem como antes', () => {
     pr: pr(index + 10)
   }))
   assert.equal(Object.keys(alertsQuestions(many)).length, MAX_ASKED)
-  const answers = Object.fromEntries(many.map((_, index) => [`a${index}`, noul(0)]))
-  const split = splitAlerts(answered(answers), many, 0.3)
-  assert.equal(split.quiet.length, MAX_ASKED)
-  assert.deepEqual(split.loud, many.slice(MAX_ASKED))
+  const answers = Object.fromEntries(many.map((_, index) => [`a${index}`, choice('diario', 0.9)]))
+  const verdicts = actions(answered(answers), many)
+  assert.deepEqual(verdicts.slice(0, MAX_ASKED), Array(MAX_ASKED).fill('diary'))
+  assert.deepEqual(verdicts.slice(MAX_ASKED), ['notify', 'notify'])
 })
 
 test('os avisos: o Jev quebrando deixa todos interromperem', async () => {
-  const split = await gateAlerts(alerts, {
+  const broke = await gateAlerts(alerts, {
     threshold: 0.3,
     decide: async () => {
       throw new Error('quebrou')
     }
   })
-  assert.deepEqual(split, { loud: alerts, quiet: [] })
+  assert.deepEqual(
+    broke.map((verdict) => verdict.action),
+    ['notify', 'notify', 'notify']
+  )
   const asked: string[] = []
   const ok = await gateAlerts(alerts, {
     threshold: 0.3,
     decide: async (purpose) => {
       asked.push(purpose)
-      return answered({ a0: noul(0.8), a1: noul(0.1), a2: noul(0.7) })
+      return answered({
+        a0: choice('notificar', 0.8),
+        a1: choice('diario', 0.9),
+        a2: choice('notificar', 0.7)
+      })
     }
   })
-  assert.deepEqual(ok.quiet, [alerts[1]])
+  assert.deepEqual(
+    ok.map((verdict) => verdict.action),
+    ['notify', 'diary', 'notify']
+  )
   assert.deepEqual(asked, ['avisos do GitHub'])
 })
 
@@ -369,9 +383,18 @@ test('as configurações: um config.json de antes mantém o Jev ligado, com os u
     heartbeatThreshold: 0.3,
     models: false,
     github: false,
-    issues: false
+    issues: false,
+    results: false,
+    outside: false
   })
-  const on = { ...config.decisions, models: true, github: true, issues: true }
+  const on = {
+    ...config.decisions,
+    models: true,
+    github: true,
+    issues: true,
+    results: true,
+    outside: true
+  }
   assert.deepEqual(checkSettings({ decisions: on }), { ok: true, patch: { decisions: on } })
   const wrong = checkSettings({ decisions: { ...on, github: 'sim' } })
   assert.equal(wrong.ok, false)

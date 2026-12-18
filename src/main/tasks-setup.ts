@@ -13,13 +13,14 @@ import { activeBoard } from './board'
 import { promptValues } from './chat-library'
 import { decider } from './decide'
 import { gateHeartbeat } from './heartbeat-jev'
+import { gateResult, gatesResult, quietDeliveries } from './task-result-jev'
 import { gateTaskModel, routesTask } from './task-model-jev'
 import type { RoutedModel } from './task-model-jev'
 import { todos } from './home-ipc'
 import type { Reminder } from './reminders'
 import { runsInCopy, runTaskInCopy, watchTaskCards } from './tasks-copy'
 import { getConfig, notifyConfigChange, onConfigChange, updateConfig } from './config'
-import { deliver, lastReply } from './delivery'
+import { deliver, lastReply, resultLine } from './delivery'
 import { islandMessage, reactMascot } from './mascot'
 import { memoryAccess, MEMORY_DIR, personalMemory } from './personal-memory'
 import {
@@ -34,12 +35,13 @@ import type { Conversation } from './conversation'
 import { describeAlert } from './github'
 import type { GithubAlert } from './github'
 import type { GithubAlerts } from './github-alerts'
+import type { AlertVerdict } from './github-jev'
 import type { Notify } from './notify'
 import { DATA_DIR } from './paths'
 import { TaskScheduler } from './scheduler'
 import type { BoardCard, TaskResult } from '../shared/ipc'
 import { expandPrompt } from '../shared/prompts'
-import type { ScheduledTask, TaskTrigger } from '../shared/prompts'
+import type { ScheduledTask, TaskDelivery, TaskTrigger } from '../shared/prompts'
 import { dateLocale, t } from '../shared/i18n'
 
 /** Uma tarefa por evento não roda de novo antes disso (um PR com dez comentários não abre dez abas). */
@@ -179,9 +181,20 @@ function defaultWatch(dir: string, onChange: () => void): FSWatcher {
   return watcher
 }
 
-/** O gatilho e o {evento} de um alerta do GitHub; null para os que não rodam tarefa. */
-export function githubTrigger(alert: GithubAlert): { trigger: TaskTrigger; event: string } | null {
-  if (alert.kind !== 'ci-failed' && alert.kind !== 'review') return null
+/**
+ * O gatilho e o {evento} de um alerta do GitHub; null para os que não rodam tarefa. Com o Jev
+ * (Fase 117), a tarefa "quando chega uma revisão" roda para os comentários que pedem mudança, e não
+ * para uma revisão só de comentário que não pede; a aprovação e o pedido de mudanças, como antes.
+ */
+export function githubTrigger(
+  alert: GithubAlert,
+  verdict?: AlertVerdict
+): { trigger: TaskTrigger; event: string } | null {
+  if (alert.kind === 'comment' && verdict?.asksChange !== true) return null
+  if (alert.kind === 'review' && alert.state === 'COMMENTED' && verdict?.asksChange === false) {
+    return null
+  }
+  if (alert.kind !== 'ci-failed' && alert.kind !== 'review' && alert.kind !== 'comment') return null
   const { title, body, url } = describeAlert(alert)
   return {
     trigger: alert.kind === 'ci-failed' ? 'ci-failed' : 'pr-review',
@@ -385,53 +398,69 @@ export function setupTasks(options: {
     }
     const inMemory =
       memoryAccess(false, conversation.folder, getConfig().memoryExcludedFolders) === 'full'
+    const origin = {
+      ...(conversation.historyId ? { conversation: conversation.historyId } : {}),
+      title: task.name,
+      auto: true as const
+    }
+    /** Nada a avisar: só uma linha no diário, e a aba fecha. */
+    const nothing = (line: string): void => {
+      if (inMemory) personalMemory().save('diario', line, origin)
+      options.chat()?.closeConversation(conversation.id)
+    }
     // Um aviso condicional sem nada a avisar (Fase 108): só uma linha no diário.
     const reply = lastReply(conversation.history.events())
     if (outcome === 'done' && saysNothing(reply)) {
-      const origin = {
-        ...(conversation.historyId ? { conversation: conversation.historyId } : {}),
-        title: task.name,
-        auto: true as const
-      }
-      if (inMemory) {
-        personalMemory().save(
-          'diario',
-          t('{name}: conferiu, nada a avisar.', { name: task.name }),
-          origin
-        )
-      }
-      options.chat()?.closeConversation(conversation.id)
-      return
+      return nothing(t('{name}: conferiu, nada a avisar.', { name: task.name }))
     }
-    deliver(
-      {
-        title: task.name,
-        text: reply,
-        outcome,
-        ...(conversation.historyId ? { conversation: conversation.historyId } : {})
-      },
-      task.deliver,
-      {
-        postMain: (text) => options.chat()?.postToMain(text),
-        notify: (title, body) => notify(title, body, () => options.chat()?.open()),
-        mascot: (title, text) => {
-          islandMessage(title, text, 8000)
-          reactMascot('remind')
+    const send = (to: TaskDelivery[] | undefined): void => {
+      deliver(
+        {
+          title: task.name,
+          text: reply,
+          outcome,
+          ...(conversation.historyId ? { conversation: conversation.historyId } : {})
         },
-        diary: (line, origin) => {
-          if (inMemory) personalMemory().save('diario', line, { ...origin, auto: true })
+        to,
+        {
+          postMain: (text) => options.chat()?.postToMain(text),
+          notify: (title, body) => notify(title, body, () => options.chat()?.open()),
+          mascot: (title, text) => {
+            islandMessage(title, text, 8000)
+            reactMascot('remind')
+          },
+          diary: (line, from) => {
+            if (inMemory) personalMemory().save('diario', line, { ...from, auto: true })
+          }
         }
+      )
+    }
+    // Com o Jev (Fase 117), o resultado que interromperia você passa por ele antes.
+    const { decisions } = getConfig()
+    if (!gatesResult(task, outcome, reply, decisions)) return send(task.deliver)
+    void gateResult(task, reply, {
+      threshold: decisions.heartbeatThreshold,
+      decide: (purpose, request) => decider().decide(purpose, request)
+    }).then((action) => {
+      if (action === 'notify') return send(task.deliver)
+      if (action === 'nothing') {
+        return nothing(t('{name}: o Jev achou que não há nada a avisar.', { name: task.name }))
       }
-    )
+      // Só o diário (e a conversa principal, se ela era um dos lugares, que não interrompe).
+      const quiet = quietDeliveries(task)
+      if (quiet.length) send(quiet)
+      else if (inMemory) personalMemory().save('diario', resultLine(task.name, reply), origin)
+      islandMessage(task.name, t('O Jev achou que pode esperar: está no diário.'), 8000)
+    })
   })
   const triggers = new TaskTriggers({
     tasks: () => getConfig().scheduledTasks,
     run: (task, event) => void runTask(task, false, event)
   })
   triggers.refreshFolders()
-  options.github.onAlerts((alerts) => {
-    for (const alert of alerts) {
-      const fired = githubTrigger(alert)
+  options.github.onAlerts((alerts, verdicts) => {
+    for (const [index, alert] of alerts.entries()) {
+      const fired = githubTrigger(alert, verdicts[index])
       if (fired) triggers.fire(fired.trigger, fired.event)
     }
   })

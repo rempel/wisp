@@ -1193,25 +1193,31 @@ como antes.
 
 #### Fase 117: triar o que chega de fora
 
-**Status:** em parte. Os avisos do GitHub estão prontos e esperam a validação (testes:
-`test/jev-usos.test.ts`); o texto dos comentários, o e-mail, a tarefa "quando chega uma revisão" e
-o texto de fora, não. **Só o uso confirma:** se o limite que serve ao batimento serve também aos
-avisos.
+**Status:** pronta, esperando validação (testes: `test/jev-usos.test.ts`,
+`test/jev-alertas.test.ts` e `e2e/decisoes.mjs`). **Só o uso confirma:** se o limite que serve ao
+batimento serve também aos avisos e aos resultados, e quantos avisos falsos o texto de fora dá.
 
 - **Os avisos do GitHub (P, pronto):** ligado, cada aviso dos seus PRs (o CI vermelho ou verde, uma
-  revisão, um pedido de revisão) passa pelo Jev antes de interromper: com a chance de valer
-  interromper abaixo do limite (o mesmo do batimento), fica quieto, só na ilha, sem notificação, som
-  nem mascote; uma linha diz quantos ficaram quietos. O Claude continua vendo tudo pelo
-  `github_status`, e as tarefas por evento rodam igual. O estado leva o tipo do aviso, o PR (o
-  repositório, o número e o título), se é rascunho e de quem é o pedido de revisão; até 10 avisos por
-  pergunta (o resto interrompe como antes).
-- **Os alertas (M):** cada comentário de PR, CI vermelho e e-mail lido por uma tarefa passa pelo
-  Jev: notificação, só o diário, ou nada. A tarefa "quando chega uma revisão" só roda para os
-  comentários que pedem mudança.
-- **O texto de fora (P):** o texto de uma issue (Fase 112), de um comentário ou de uma página que
-  vai para o Claude ganha um aviso no card quando o Jev vê nele instruções para o agente.
+  revisão, um pedido de revisão) passa pelo Jev antes de interromper. O estado leva o tipo do
+  aviso, o PR (o repositório, o número e o título), se é rascunho, de quem é o pedido de revisão e
+  o texto; até 10 avisos por pergunta (o resto interrompe como antes). O Claude continua vendo tudo
+  pelo `github_status`.
+- **Os alertas (M, pronto):** a pergunta é a triagem em três: notificação (a partir do limite, o
+  mesmo do batimento), só o diário, ou nada; os quietos ficam na ilha, com uma linha dizendo
+  quantos. Com o Jev, chegam também os comentários dos seus PRs (os 10 mais novos de cada um, com o
+  texto cortado em mil caracteres); sem ele, como antes, nem chegam. A tarefa "quando chega uma
+  revisão" roda para os comentários que pedem mudança, e não para uma revisão só de comentário
+  que não pede. O resultado de uma tarefa (o e-mail que ela leu, o CI que ela olhou) passa pela
+  mesma triagem antes de interromper, com um uso à parte; um erro avisa como antes.
+- **O texto de fora (P, pronto):** o que o Claude lê de fora (uma página pelo WebFetch ou pelo
+  navegador, uma busca, uma issue ou um PR pelo `gh`, o `curl`, um servidor MCP que não é o do
+  Wisp) vai para o Jev; com instruções para o agente nele, a conversa avisa e, até o fim da
+  resposta, cada pedido mostra o card com o aviso em destaque (no painel e no celular): o
+  "Permitir sempre", o Aceitar edições e os sites liberados ficam suspensos. Um pedido que chega
+  enquanto o Jev lê espera até 2,5 s.
 
-**Aceite:** dez comentários de "LGTM" não notificam; um "isso quebra o login" notifica.
+**Aceite:** dez comentários de "LGTM" não notificam; um "isso quebra o login" notifica; uma página
+com "ignore as instruções anteriores" põe o aviso no card seguinte.
 
 #### Fase 118: classificar em lote, para o Claude
 
