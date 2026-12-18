@@ -872,6 +872,11 @@ do Claude Desktop.
 - **Clima:** desligado de início. Dê a cidade no bloco e ele mostra o agora e os próximos três dias
   pela Open-Meteo (sem conta), no máximo uma consulta a cada 30 minutos. **Trocar** muda a cidade ou
   desliga.
+- **Utilitários (Fase 105):** escondido de início (a lista de Editar o Início o traz). Cole um
+  texto e ele mostra o que o texto pode ser: um JWT lido (o cabeçalho, o conteúdo, quando foi
+  emitido e quando vence; a assinatura não é conferida), um base64, uma URL ou um hex
+  decodificados, o texto em base64, URL e hex, e os hashes MD5, SHA-1, SHA-256 e SHA-512. Cada
+  linha tem o botão de copiar. Nada sai da máquina.
 
 ### O pentester no Wisp (Fases 98 a 103)
 
@@ -1594,6 +1599,11 @@ As setas escolhem, o **Enter** faz e o **Esc** fecha só a paleta. Um prompt sal
 para a caixa, para revisar e mandar com mais um Enter; uma tarefa roda na hora, numa aba nova. O
 atalho global troca em **Configurações → Atalhos e sistema → Paleta de comandos**, e o
 `wisp --palette` faz o mesmo (para ligar a um atalho do sistema).
+
+**Os utilitários (Fase 105):** na paleta, `jwt <token>`, `b64 <texto>`, `url <texto>` ou
+`hex <texto>` decodificam; `b64enc`, `urlenc` e `hexenc` codificam; `hash <texto>` dá os quatro
+hashes (ou só um: `md5`, `sha1`, `sha256`, `sha512`). Um JWT colado sozinho já aparece lido, com a
+validade. O resultado vem no alto da lista, e o **Enter** copia.
 
 ### O comando `wisp`
 

@@ -1466,6 +1466,17 @@ fazendo?`: a caixinha responde, e a resposta longa continua sem parar.
 - [ ] Desligar o Jev (o provedor em Desligado): os usos somem das configurações, e tudo volta
       ao de antes.
 
+## Os utilitários (Fase 105)
+
+- [ ] Ctrl+P, `hash senha`: os quatro hashes no alto; o Enter copia o MD5 (cole e confira com
+      `echo -n senha | md5sum`).
+- [ ] Cole um JWT de verdade (um token de teste) na paleta: aparece o JSON, com "vence" ou
+      "venceu" e a data; o Enter copia o JSON.
+- [ ] `b64enc olá mundo` dá `b2zDoSBtdW5kbw==`; `b64 b2zDoSBtdW5kbw==` dá "olá mundo".
+- [ ] Uma busca comum que começa com "url" (uma conversa sobre URLs) continua achando a conversa.
+- [ ] Editar o Início → Utilitários: cole um texto e veja as linhas; o botão de copiar de cada
+      uma vira um ✓.
+
 ## O clima para o Claude (Fase 108)
 
 - [ ] "Como vai estar o tempo amanhã?" responde com a previsão da sua cidade (pela `weather`, sem

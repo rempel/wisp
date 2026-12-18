@@ -36,6 +36,7 @@ import { BoardBlock, ConversationsBlock, GithubBlock, NeedsYouBlock } from './ho
 import { FocusBlock, HabitsBlock, TodosBlock } from './home/blocks-personal'
 import { MusicBlock, WeatherBlock } from './home/blocks-media'
 import { PentestBlock } from './home/blocks-pentest'
+import { ToolsBlock } from './home/blocks-tools'
 import { dateLocale, t } from '../../shared/i18n'
 
 /** Os blocos: o título (na lista e para o leitor de tela) e o conteúdo. */
@@ -65,7 +66,8 @@ function catalog(): Record<string, GridBlock> {
     foco: block(t('Foco'), FocusBlock),
     musica: block(t('Tocando agora'), MusicBlock),
     clima: block(t('Clima'), WeatherBlock),
-    pentest: block(t('Pentest'), PentestBlock)
+    pentest: block(t('Pentest'), PentestBlock),
+    utilitarios: block(t('Utilitários'), ToolsBlock)
   }
 }
 

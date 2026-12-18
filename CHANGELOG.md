@@ -306,6 +306,10 @@ O que mudou em cada versão do Wisp. O detalhe de cada fase (e o que ficou de fo
   ou não, uma das opções, ou uma nota), respondida item a item pelo Jev, com a chance, em
   segundos. Sempre com um card antes (quantos itens, de onde, a pergunta), porque os itens saem da
   máquina.
+- **Os utilitários** (Fase 105): na paleta, `jwt`, `b64`, `url`, `hex` e `hash` seguidos do texto
+  decodificam, codificam (`b64enc`, `urlenc`, `hexenc`) e dão os hashes (MD5, SHA-1, SHA-256,
+  SHA-512); um JWT colado sozinho já aparece lido, com a validade; o Enter copia. E o bloco
+  Utilitários do Início faz tudo de uma vez. Nada sai da máquina.
 - **O clima para o Claude** (Fase 108): a ferramenta `weather` dá o agora e até sete dias, com a
   chance de chuva, para a sua cidade ou outra pelo nome (a Open-Meteo, sem conta). Uma tarefa
   agendada que responde só "NADA" não entrega nada, e assim "me avisa se for chover" só avisa quando

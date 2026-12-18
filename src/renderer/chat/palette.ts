@@ -6,7 +6,7 @@
 import { fold, queryWords } from '../../shared/fold'
 
 export type PaletteGroup =
-  'tab' | 'action' | 'prompt' | 'task' | 'session' | 'folder' | 'conversation' | 'found'
+  'tool' | 'tab' | 'action' | 'prompt' | 'task' | 'session' | 'folder' | 'conversation' | 'found'
 
 export interface PaletteItem {
   id: string
@@ -24,6 +24,7 @@ export interface PaletteItem {
 }
 
 /** A ordem dos grupos, sem busca e no empate. */
+// (Os utilitários, o grupo `tool`, não passam pela ordem: vão antes da lista, Fase 105.)
 export const GROUP_ORDER: PaletteGroup[] = [
   'tab',
   'action',

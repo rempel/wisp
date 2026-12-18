@@ -2,7 +2,8 @@
 // conversa antiga achada sem o acento abre; um prompt salvo vai preenchido para a caixa e é
 // mandado com o Enter; o modo troca; o Esc fecha só a paleta; uma frase dita numa conversa acha a
 // conversa; e, com o painel escondido, o atalho global (o Ctrl+Alt+P de verdade, pelo xdotool) e
-// o `wisp --palette` abrem o painel já na paleta.
+// o `wisp --palette` abrem o painel já na paleta. E os utilitários (Fase 105): "hash abc" e um JWT
+// colado mostram o resultado no alto, e o Enter copia.
 // Uso: node e2e/paleta.mjs (veja e2e/run.sh); precisa do xdotool.
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -165,6 +166,50 @@ check(
     (await ev(`!!document.querySelector('.pane .composer')`)) === true
 )
 
+console.log('== Os utilitários (Fase 105)')
+await openPalette()
+await type('hash abc')
+const hashed = await waitFor(async () => {
+  const list = await items()
+  return list[0]?.id === 'tool-hash-md5' ? list : null
+}, 3000)
+check(
+  'P11 "hash abc": os quatro hashes, primeiro na lista',
+  hashed?.[0]?.text.startsWith('900150983cd24fb0d6963f7d28e17f72') &&
+    hashed.some(
+      (i) =>
+        i.id === 'tool-hash-sha256' &&
+        i.text.startsWith('ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad')
+    ),
+  JSON.stringify(hashed?.slice(0, 4))
+)
+await key('Escape', 'Escape', 27)
+const b64url = (value) => Buffer.from(JSON.stringify(value)).toString('base64url')
+const jwt = `${b64url({ alg: 'HS256' })}.${b64url({ sub: 'ana', exp: 4102444800 })}.assinatura`
+await openPalette()
+await type(jwt)
+const decoded = await waitFor(async () => {
+  const list = await items()
+  return list[0]?.id === 'tool-dec-jwt' ? list[0] : null
+}, 3000)
+check(
+  'P12 um JWT colado sozinho aparece lido, com a validade',
+  /"sub": "ana"/.test(decoded?.text ?? '') &&
+    /vence .*assinatura não conferida/.test(decoded?.text ?? ''),
+  JSON.stringify(decoded)
+)
+// A página não lê a área de transferência (só escreve): o teste anota o que ela copiaria.
+await ev(
+  `navigator.clipboard.writeText = (text) => { window.__copied = text; return Promise.resolve() }`
+)
+await key('Enter', 'Enter', 13)
+const copied = await waitFor(() => ev(`window.__copied ?? null`), 3000)
+check(
+  'P13 o Enter copia o JSON e fecha a paleta',
+  (await paletteOpen()) === false && /"header"[\s\S]*"alg": "HS256"/.test(copied ?? ''),
+  copied
+)
+
 console.log('== De fora do painel')
 await ev(`window.wisp.chat.hide()`)
 await waitFor(() => ev(`document.visibilityState === 'hidden'`), 5000)
@@ -174,7 +219,7 @@ const global = await waitFor(
   () => ev(`document.visibilityState === 'visible' && !!document.querySelector('.palette')`),
   5000
 )
-check('P11 o atalho global (Ctrl+Alt+P) abre o painel já na paleta', global === true)
+check('P14 o atalho global (Ctrl+Alt+P) abre o painel já na paleta', global === true)
 await key('Escape', 'Escape', 27)
 await ev(`window.wisp.chat.hide()`)
 await waitFor(() => ev(`document.visibilityState === 'hidden'`), 5000)
@@ -183,11 +228,11 @@ const command = await waitFor(
   () => ev(`document.visibilityState === 'visible' && !!document.querySelector('.palette')`),
   5000
 )
-check('P12 o `wisp --palette` também', command === true)
+check('P15 o `wisp --palette` também', command === true)
 const launcher = readFileSync(join(home.home, '.local/share/wisp/bin/wisp'), 'utf8')
-check('P13 o comando wisp ensina o --palette', launcher.includes('wisp --palette'))
+check('P16 o comando wisp ensina o --palette', launcher.includes('wisp --palette'))
 check(
-  'P14 sem erros nas páginas',
+  'P17 sem erros nas páginas',
   mascot.logs.length === 0 && chat.logs.length === 0,
   [...mascot.logs, ...chat.logs].join('\n')
 )

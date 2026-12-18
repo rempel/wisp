@@ -218,6 +218,7 @@ src/
 │  ├─ ipc-island.ts  # a ilha: o que ela mostra (tarefas, pedidos, música, ajustes) e os botões
 │  ├─ steps.ts       # os passos numa linha ("Editar app.ts"), do painel e da ilha
 │  ├─ classify.ts    # o pedido da classify lido para o card: no painel, no celular e no ntfy (Fase 118)
+│  ├─ decoders.ts    # os utilitários: JWT, base64, URL, hex, os hashes (o MD5 à mão) e o pedido da paleta (Fase 105)
 │  ├─ ipc-sessions.ts # as sessões do terminal e os hooks
 │  ├─ ipc-settings.ts # as configurações, o diagnóstico, o celular, as skills e a agenda
 │  ├─ diff.ts        # diff das edições (do Claude Code ou calculado) e contagem +N −M
@@ -249,7 +250,7 @@ src/
    │                 # pareamento do celular), o Testar voz, o diagnóstico e os primeiros passos;
    │                 # describe-request.tsx diz o que cada pedido quer (o card e o leitor de tela);
    │                 # a paleta de comandos: palette.ts (achar e ordenar), palette-actions.ts (as
-   │                 # ações) e CommandPalette.tsx (a tela); o editor do VS Code: DiffView.tsx (o
+   │                 # ações), palette-tools.ts (os utilitários) e CommandPalette.tsx (a tela); o editor do VS Code: DiffView.tsx (o
    │                 # diff dos cards), FileViewer.tsx e fileView.ts (o arquivo aberto no painel) e
    │                 # monaco/ (load.ts carrega, monaco.ts é o editor, num pedaço à parte); o
    │                 # que saiu do Chat.tsx, do Pane.tsx e do SettingsView.tsx por causa do limite
@@ -870,7 +871,11 @@ add-json --scope user` ou `claude mcp remove --scope user` (com o mesmo ambiente
   (`history.search`, depois de 150 ms parado); o `palette.ts` acha (todas as palavras, sem acento,
   no título, no detalhe ou nas palavras escondidas) e ordena (o começo do título, o começo de uma
   palavra, o meio; no empate, a ordem dos grupos). Uma conversa aparece uma vez: pelo título, ou
-  pelo trecho achado.
+  pelo trecho achado. Os utilitários (Fase 105): o `palette-tools.ts` lê o pedido
+  (`parseToolCommand` do `shared/decoders.ts`: `jwt`, `b64`, `url`, `hex`, `hash` e os `-enc`, ou
+  um JWT sozinho) e devolve itens do grupo `tool`, que vão antes da lista ordenada (sem tirar o
+  resto); o Enter copia. Os hashes vêm do Web Crypto (assíncronos, num efeito), e o MD5, do
+  `md5()` à mão. O bloco Utilitários do Início (`home/blocks-tools.tsx`) usa as mesmas funções.
 - **Não perturbe:** o `dnd.ts` usa a conexão do D-Bus das notificações. No KDE, lê a propriedade
   `Inhibited` de `org.freedesktop.Notifications` e assina o `PropertiesChanged` dela; no GNOME, lê
   `show-banners` de `org.gnome.desktop.notifications` pelo `org.freedesktop.portal.Settings`
@@ -1643,7 +1648,7 @@ remove`, com a aba fechada antes). Um cartão que rodava quando o Wisp fechou vo
     coluna de leitura da conversa no modo completo (as mensagens com folga para caber em 800 px no
     meio). Os prints da janela completa saem de `scripts/prints-interface.mjs`, no modo demonstração.
 - **O Início como painel de controle (Fases 92 a 97):**
-  - **a arrumação** (`renderer/chat/home/layout.ts`): o catálogo dos 20 blocos (o tamanho padrão, o
+  - **a arrumação** (`renderer/chat/home/layout.ts`): o catálogo dos 22 blocos (o tamanho padrão, o
     mínimo e o máximo, em colunas de 12 e linhas de 56 px) e as mudanças puras (mover, passar o
     vizinho, redimensionar, esconder). O que vem do `config.json` (`homeLayout`, conferido pelo zod)
     passa pelo `resolveLayout`: sem repetidos nem desconhecidos, os tamanhos no permitido e os blocos

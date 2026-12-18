@@ -3,10 +3,12 @@ import type { JSX, KeyboardEvent } from 'react'
 import type { ConversationSummary, FolderChoice, HistoryHit } from '../../shared/ipc'
 import { t } from '../../shared/i18n'
 import { rankPalette } from './palette'
+import { useToolItems } from './palette-tools'
 import type { PaletteGroup, PaletteItem } from './palette'
 
 /** O nome de cada grupo, ao lado do item. */
 const GROUP_LABEL: Record<PaletteGroup, string> = {
+  tool: t('Utilitário'),
   tab: t('Aba'),
   action: t('Ação'),
   prompt: t('Prompt'),
@@ -50,6 +52,7 @@ export function CommandPalette({
   const [hits, setHits] = useState<HistoryHit[]>([])
   const input = useRef<HTMLInputElement>(null)
   const list = useRef<HTMLUListElement>(null)
+  const tools = useToolItems(query)
 
   useEffect(() => {
     input.current?.focus()
@@ -112,14 +115,16 @@ export function CommandPalette({
     const ranked = rankPalette([...actions, ...conversations, ...folders, ...found], query)
     // Uma conversa aparece uma vez: pelo título, se ele bate; senão, pelo trecho achado.
     const seen = new Set<string>()
-    return ranked.filter((item) => {
+    const unique = ranked.filter((item) => {
       if (item.group !== 'conversation' && item.group !== 'found') return true
       const id = item.id.slice(item.id.indexOf('-') + 1)
       if (seen.has(id)) return false
       seen.add(id)
       return true
     })
-  }, [actions, summaries, projects, hits, query])
+    // "jwt …", "b64 …", "hash …" (Fase 105): o resultado vem antes de tudo.
+    return [...tools, ...unique]
+  }, [actions, summaries, projects, hits, query, tools])
 
   useEffect(() => {
     list.current
@@ -213,7 +218,7 @@ export function CommandPalette({
           )}
         </ul>
         <div className="palette-help" aria-hidden="true">
-          {t('↑↓ escolhem · Enter faz · Esc fecha')}
+          {t('↑↓ escolhem · Enter faz · Esc fecha · jwt, b64, url, hex ou hash + texto')}
         </div>
       </div>
     </div>

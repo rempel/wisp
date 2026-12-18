@@ -2035,7 +2035,6 @@ export const EN: Record<string, string> = {
   'Paleta de comandos': 'Command palette',
   'Buscar ações, conversas, prompts…': 'Search actions, conversations, prompts…',
   'Nada com “{query}”.': 'Nothing for “{query}”.',
-  '↑↓ escolhem · Enter faz · Esc fecha': '↑↓ choose · Enter runs · Esc closes',
   'De qualquer lugar: conversas, prompts, tarefas e ações numa busca só. No painel, Ctrl+P.':
     'From anywhere: conversations, prompts, tasks and actions in a single search. In the panel, Ctrl+P.',
   'Ficar quieto no “não perturbe”': 'Stay quiet in “do not disturb”',
@@ -3909,5 +3908,26 @@ export const EN: Record<string, string> = {
   'sim ou não': 'yes or no',
   'uma de: {options}': 'one of: {options}',
   'uma nota, de {low} a {high}': 'a score, from {low} to {high}',
-  '{count} itens de {origin}: {question}': '{count} items from {origin}: {question}'
+  '{count} itens de {origin}: {question}': '{count} items from {origin}: {question}',
+  Utilitário: 'Utility',
+  '↑↓ escolhem · Enter faz · Esc fecha · jwt, b64, url, hex ou hash + texto':
+    '↑↓ choose · Enter runs · Esc closes · jwt, b64, url, hex or hash + text',
+  Utilitários: 'Utilities',
+  'Copiar {what}': 'Copy {what}',
+  '{kind} decodificado': '{kind} decoded',
+  'Em {kind}': 'As {kind}',
+  'Texto para decodificar, codificar ou gerar os hashes': 'Text to decode, encode or hash',
+  'Cole um JWT, um base64, uma URL, um hex ou qualquer texto…':
+    'Paste a JWT, base64, a URL, hex or any text…',
+  'Tudo aqui fica na máquina: nada vai para fora.':
+    'Everything here stays on this computer: nothing is sent out.',
+  'Enter copia': 'Enter copies',
+  '{kind} codificado': '{kind} encoded',
+  'emitido {date}': 'issued {date}',
+  'venceu {date}': 'expired {date}',
+  'vence {date}': 'expires {date}',
+  'assinatura não conferida': 'signature not verified',
+  'sem assinatura': 'unsigned',
+  'binário, {n} bytes': 'binary, {n} bytes',
+  'binário, {n} bytes (em hex)': 'binary, {n} bytes (as hex)'
 }

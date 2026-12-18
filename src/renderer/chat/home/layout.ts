@@ -50,7 +50,8 @@ export const BLOCKS: BlockSpec[] = [
   spec('foco', 3, 5, [2, 4], true),
   spec('musica', 4, 3, [3, 2], true),
   spec('clima', 3, 4, [2, 3], true),
-  spec('pentest', 4, 4, [3, 3], true)
+  spec('pentest', 4, 4, [3, 3], true),
+  spec('utilitarios', 4, 6, [3, 4], true)
 ]
 
 const byId = new Map(BLOCKS.map((block) => [block.id, block]))

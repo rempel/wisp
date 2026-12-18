@@ -1,7 +1,8 @@
 // O Início como painel de controle (Fases 92 a 97), de ponta a ponta: o trilho de ícones; os blocos
 // do modelo; a edição (arrastar com o mouse, as setas do teclado, o tamanho com Shift, esconder,
 // trazer de volta, restaurar), guardada no config.json e de volta depois de fechar e abrir; as suas
-// tarefas e os hábitos; o foco; a pergunta que vai para a aba Wisp; o clima desligado.
+// tarefas e os hábitos; o foco; a pergunta que vai para a aba Wisp; o clima desligado; e o bloco
+// Utilitários (Fase 105).
 // Uso: node e2e/painel.mjs (veja e2e/run.sh).
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -88,7 +89,7 @@ await ev(`document.querySelector('.home-toolbar .btn').click()`)
 await waitFor(() => ev(`!!document.querySelector('.home-blocks')`), 3000)
 check(
   'P4 a edição mostra a lista dos blocos',
-  (await ev(`document.querySelectorAll('.home-blocks li').length`)) === 21
+  (await ev(`document.querySelectorAll('.home-blocks li').length`)) === 22
 )
 // Pelo teclado: a agenda passa o batimento; as tarefas ficam mais largas.
 await ev(`document.querySelector('[data-block="agenda"] .home-block-grip').focus()`)
@@ -146,8 +147,14 @@ check('P9 o canto muda o tamanho', size !== '5×5' && size.endsWith('×5'), size
 await ev(
   `[...document.querySelectorAll('.home-blocks li button')].find(b => b.textContent === 'Clima').click()`
 )
+await ev(
+  `[...document.querySelectorAll('.home-blocks li button')].find(b => b.textContent === 'Utilitários').click()`
+)
 await sleep(200)
-check('P10 a lista traz um bloco escondido', (await shown()).includes('clima'))
+check(
+  'P10 a lista traz um bloco escondido',
+  (await shown()).includes('clima') && (await shown()).includes('utilitarios')
+)
 const off = await waitFor(
   () =>
     ev(`/Open-Meteo/.test(document.querySelector('[data-block="clima"]').innerText) ? true : null`),
@@ -167,6 +174,24 @@ check(
   JSON.stringify(saved.slice(0, 6))
 )
 
+// Os utilitários (Fase 105): o texto colado aparece decodificado, codificado e com os hashes.
+await ev(`document.querySelector('[data-block="utilitarios"] .tools-input').focus()`)
+await chat.send('Input.insertText', { text: 'b2zDoSBtdW5kbw==' })
+const rows = await waitFor(
+  () =>
+    ev(
+      `(() => { const r = Object.fromEntries([...document.querySelectorAll('[data-block="utilitarios"] .tools-row')].map(e => [e.dataset.row, e.querySelector('.tools-text').textContent])); return r['hash-sha256'] ? r : null })()`
+    ),
+  3000
+)
+check(
+  'P13 o bloco Utilitários decodifica o base64 e dá os hashes',
+  rows?.['dec-base64'] === 'olá mundo' &&
+    rows?.['enc-url'] === 'b2zDoSBtdW5kbw%3D%3D' &&
+    /^[0-9a-f]{32}$/.test(rows?.['hash-md5'] ?? ''),
+  JSON.stringify(rows)
+)
+
 console.log('== As suas tarefas, os hábitos e o foco')
 await ev(
   `[...document.querySelectorAll('[data-block="tarefas"] .btn')].find(b => /Nova/.test(b.textContent)).click()`
@@ -182,13 +207,13 @@ const todo = await waitFor(
   () => ev(`document.querySelector('[data-block="tarefas"] .todo-text')?.textContent ?? null`),
   3000
 )
-check('P13 a tarefa nova aparece na lista', todo === 'Renovar o domínio', todo)
+check('P14 a tarefa nova aparece na lista', todo === 'Renovar o domínio', todo)
 await ev(`document.querySelector('[data-block="tarefas"] .todo-check').click()`)
 await sleep(300)
 const file = join(dataDir(home.home), 'tarefas.json')
 const stored = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : []
 check(
-  'P14 feita, ela sai das abertas e fica no tarefas.json',
+  'P15 feita, ela sai das abertas e fica no tarefas.json',
   stored.length === 1 &&
     stored[0].doneAt !== null &&
     !(await ev(`!!document.querySelector('[data-block="tarefas"] .todo-text')`)),
@@ -223,7 +248,7 @@ const streak = await waitFor(
   () => ev(`document.querySelector('[data-block="habitos"] .habit-streak')?.textContent || null`),
   3000
 )
-check('P15 marcar hoje conta um dia seguido', streak === '1🔥', streak)
+check('P16 marcar hoje conta um dia seguido', streak === '1🔥', streak)
 await ev(
   `[...document.querySelectorAll('[data-block="foco"] .btn')].find(b => /25/.test(b.textContent)).click()`
 )
@@ -234,7 +259,7 @@ const running = await waitFor(
     ),
   4000
 )
-check('P16 o foco de 25 minutos começa (o mesmo modo foco do mascote)', !!running)
+check('P17 o foco de 25 minutos começa (o mesmo modo foco do mascote)', !!running)
 await ev(
   `[...document.querySelectorAll('[data-block="foco"] .btn')].find(b => /Parar/.test(b.textContent)).click()`
 )
@@ -252,7 +277,7 @@ await waitFor(() => ev(`!!document.querySelector('.home-grid')`), 5000)
 await sleep(800)
 const again = await shown()
 check(
-  'P17 fechar e abrir volta com a mesma arrumação',
+  'P18 fechar e abrir volta com a mesma arrumação',
   !again.includes('uso') &&
     again.includes('clima') &&
     again.indexOf('calendario') === again.indexOf('agenda') + 1,
@@ -268,7 +293,7 @@ const asked = await waitFor(
     ),
   8000
 )
-check('P18 a pergunta do alto vai para a aba Wisp, e a conversa abre', !!asked)
+check('P19 a pergunta do alto vai para a aba Wisp, e a conversa abre', !!asked)
 // Restaurar o padrão.
 await ev(
   `[...document.querySelectorAll('.sidebar-item')].find(b => b.getAttribute('aria-label') === 'Início').click()`
@@ -279,10 +304,10 @@ await ev(
   `[...document.querySelectorAll('.home-blocks footer .btn')].find(b => /Restaurar/.test(b.textContent)).click()`
 )
 await sleep(600)
-check('P19 restaurar volta ao modelo', JSON.stringify(await shown()) === JSON.stringify(first))
+check('P20 restaurar volta ao modelo', JSON.stringify(await shown()) === JSON.stringify(first))
 
 check(
-  'P20 sem erros nas páginas',
+  'P21 sem erros nas páginas',
   mascot.logs.length === 0 && chat.logs.length === 0,
   [...mascot.logs, ...chat.logs].join('\n')
 )

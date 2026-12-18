@@ -974,20 +974,37 @@ Do lado do Wisp: com o pentester "no Docker", o servidor MCP da conversa é o se
 compose; o `findings.json` em dia dispensa o normalizador; e, no modo Automático, o hook do Bash
 ainda pede o card para os comandos que rodam o pentester (`PENTEST_RUNNERS`).
 
-## Fases 104 a 107: as ferramentas de segurança e de desenvolvimento (planejadas)
+## Fases 104 a 107: as ferramentas de segurança e de desenvolvimento (dezembro de 2026)
 
 Fora do pentester, para o dia a dia.
 
 - **Fase 104, o repetidor HTTP (M):** editar e reenviar uma requisição capturada na bancada, dentro
   do escopo do engajamento.
-- **Fase 105, os utilitários (P):** decodificar JWT, base64, URL e hex, gerar hashes, na paleta e
-  num bloco.
+- **Fase 105, os utilitários (P):** feita; o detalhe está abaixo.
 - **Fase 106, o vigia das dependências (M):** o osv-scanner, o `npm audit` e o `pip-audit` nos seus
   projetos, numa tarefa agendada; avisa só o que é novo, e vira um cartão no quadro para corrigir
   numa cópia.
 - **Fase 107, o CI vermelho e a revisão antes do push (M):** com um CI quebrado, o Wisp lê o log e
   propõe a correção numa cópia; e um hook opcional pede uma revisão de segurança do diff antes do
   push (segredos, injeção, autenticação).
+
+### Fase 105: os utilitários (P)
+
+Na paleta (Ctrl+P), `jwt <token>`, `b64 <texto>`, `url <texto>` e `hex <texto>` decodificam;
+`b64enc`, `urlenc` e `hexenc` codificam; `hash <texto>` dá o MD5, o SHA-1, o SHA-256 e o SHA-512
+(ou só um: `sha256 <texto>`); um JWT colado sozinho já aparece lido. O resultado vem no alto da
+lista e o Enter copia. O JWT mostra o cabeçalho e o conteúdo, quando foi emitido e quando vence
+(ou venceu); a assinatura não é conferida (para isso seria preciso a chave). Bytes que não são
+texto aparecem em hex, com o aviso. E o bloco **Utilitários** do Início (escondido no começo; a
+lista de Editar o Início o traz) faz tudo de uma vez: cole um texto e veja o que ele pode ser,
+codificado e com os hashes, cada linha com o botão de copiar.
+
+Tudo na máquina: o SHA vem do Web Crypto, o MD5 é calculado à mão (o Web Crypto não tem). Uma busca
+comum que começa com "url" ou "hash" continua achando as conversas: os itens do utilitário só vão
+antes delas.
+
+**Status:** pronta, esperando validação (testes: `test/utilitarios.test.ts`, `e2e/paleta.mjs` e
+`e2e/painel.mjs`).
 
 ## Fase 108: o clima para o Claude (novembro de 2026)
 
