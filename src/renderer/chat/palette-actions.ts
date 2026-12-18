@@ -240,7 +240,8 @@ export function paletteActions(ctx: PaletteContext): PaletteItem[] {
     ['browser', t('Bancada: navegador'), t('preview pré-visualização localhost página dividir')],
     ['terminal', t('Bancada: terminal'), t('shell console comandos dividir')],
     ['changes', t('Bancada: mudanças'), t('diff arquivos editados desfazer revisar')],
-    ['plan', t('Bancada: plano'), t('passos tarefas planejar andamento')]
+    ['plan', t('Bancada: plano'), t('passos tarefas planejar andamento')],
+    ['requests', t('Bancada: requisições'), t('repetidor http reenviar rede pentest')]
   ] as const) {
     items.push({
       id: `workbench-${tab}`,

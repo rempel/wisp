@@ -306,6 +306,10 @@ O que mudou em cada versão do Wisp. O detalhe de cada fase (e o que ficou de fo
   ou não, uma das opções, ou uma nota), respondida item a item pelo Jev, com a chance, em
   segundos. Sempre com um card antes (quantos itens, de onde, a pergunta), porque os itens saem da
   máquina.
+- **O repetidor HTTP** (Fase 104): a aba Requisições da bancada lista o que o navegador dela
+  pediu; escolha um pedido, edite o método, o endereço, os cabeçalhos e o corpo e mande de novo,
+  com a resposta ao lado. Só para esta máquina ou para o escopo do engajamento ativo; nada vai
+  para o disco.
 - **Os utilitários** (Fase 105): na paleta, `jwt`, `b64`, `url`, `hex` e `hash` seguidos do texto
   decodificam, codificam (`b64enc`, `urlenc`, `hexenc`) e dão os hashes (MD5, SHA-1, SHA-256,
   SHA-512); um JWT colado sozinho já aparece lido, com a validade; o Enter copia. E o bloco

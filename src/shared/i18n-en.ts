@@ -4010,5 +4010,35 @@ export const EN: Record<string, string> = {
     'Clicking the alert for a broken CI on a PR of one of your projects puts a card on the board and starts the fix in a Git copy, in Ask mode, without pushing.',
   'Revisar a segurança antes do push': 'Security review before push',
   'Antes do card de um git push do Claude, os commits que vão subir passam pelos padrões de segredo e por uma leitura do Claude (Haiku); o que for achado aparece no card.':
-    'Before the card for a git push from Claude, the commits about to be pushed go through the secret patterns and a reading by Claude (Haiku); whatever is found shows on the card.'
+    'Before the card for a git push from Claude, the commits about to be pushed go through the secret patterns and a reading by Claude (Haiku); whatever is found shows on the card.',
+  '… (cortado: {n} bytes)': '… (cut: {n} bytes)',
+  '(binário, {n} bytes)': '(binary, {n} bytes)',
+  'Só endereços http e https.': 'Only http and https addresses.',
+  'Fora desta máquina, só dentro do escopo de um engajamento ativo (na tela Pentest).':
+    'Outside this computer, only within the scope of an active engagement (on the Pentest screen).',
+  'Esse método não é válido.': 'That method is not valid.',
+  'Um cabeçalho não é válido.': 'A header is not valid.',
+  'Sem resposta em 30 segundos.': 'No response in 30 seconds.',
+  'Não deu para mandar: {message}': 'Could not send: {message}',
+  '(arquivo enviado)': '(uploaded file)',
+  Requisições: 'Requests',
+  'Manda para esta máquina e para o escopo de "{name}": {scope}.':
+    'Sends to this computer and to the scope of "{name}": {scope}.',
+  'Sem engajamento ativo: manda só para esta máquina (localhost).':
+    'No active engagement: sends only to this computer (localhost).',
+  'Só XHR e fetch': 'XHR and fetch only',
+  'Requisições do navegador da bancada': 'Requests from the workbench browser',
+  'Nenhuma requisição ainda': 'No requests yet',
+  'Abra uma página no navegador da bancada: o que ela pedir aparece aqui.':
+    'Open a page in the workbench browser: what it requests shows up here.',
+  'Mandando…': 'Sending…',
+  'Cabeçalhos, um por linha': 'Headers, one per line',
+  'Nome: valor (um por linha)': 'Name: value (one per line)',
+  Corpo: 'Body',
+  'Corpo (para POST, PUT, PATCH…)': 'Body (for POST, PUT, PATCH…)',
+  Resposta: 'Response',
+  '{ms} ms · {bytes} bytes': '{ms} ms · {bytes} bytes',
+  'Cabeçalhos da resposta ({n})': 'Response headers ({n})',
+  'Bancada: requisições': 'Workbench: requests',
+  'repetidor http reenviar rede pentest': 'repeater http resend network pentest'
 }

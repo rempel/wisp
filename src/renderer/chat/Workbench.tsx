@@ -6,13 +6,22 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { JSX, PointerEvent as ReactPointerEvent } from 'react'
 import type { Terminal } from '@xterm/xterm'
 import { useFileTarget } from './fileView'
-import { CloseIcon, GlobeIcon, PencilIcon, PlanIcon, PlusIcon, TerminalIcon } from './icons'
+import {
+  CloseIcon,
+  GlobeIcon,
+  PencilIcon,
+  PlanIcon,
+  PlusIcon,
+  RouteIcon,
+  TerminalIcon
+} from './icons'
 import { lastLocalhost, openPreview, terminalFailure, useMarkdown } from './preview-store'
 import { LaunchRow } from './LaunchRow'
 import { TerminalView } from './TerminalView'
 import { BrowserTab } from './WorkbenchBrowser'
 import { ChangesTab } from './WorkbenchChanges'
 import { PlanTab } from './WorkbenchPlan'
+import { RequestsTab } from './WorkbenchRequests'
 import type { Item } from './state'
 import type { TerminalLink } from './TerminalView'
 import { askedForWorkbench, wasAsked } from './workbench-store'
@@ -287,7 +296,8 @@ export function Workbench({
     ['browser', t('Navegador'), <GlobeIcon key="browser" />],
     ['terminal', t('Terminal'), <TerminalIcon key="terminal" />],
     ['changes', t('Mudanças'), <PencilIcon key="changes" />],
-    ['plan', t('Plano'), <PlanIcon key="plan" />]
+    ['plan', t('Plano'), <PlanIcon key="plan" />],
+    ['requests', t('Requisições'), <RouteIcon key="requests" />]
   ]
   return (
     <aside
@@ -341,6 +351,8 @@ export function Workbench({
         />
       ) : state.tab === 'plan' ? (
         <PlanTab items={items} />
+      ) : state.tab === 'requests' ? (
+        <RequestsTab />
       ) : state.tab === 'changes' ? (
         <ChangesTab conversation={conversation} folder={folder} busy={busy} onCompose={onCompose} />
       ) : (

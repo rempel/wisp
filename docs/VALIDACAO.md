@@ -1466,6 +1466,17 @@ fazendo?`: a caixinha responde, e a resposta longa continua sem parar.
 - [ ] Desligar o Jev (o provedor em Desligado): os usos somem das configurações, e tudo volta
       ao de antes.
 
+## O repetidor HTTP (Fase 104)
+
+- [ ] Abra o servidor local de um projeto no navegador da bancada e use a página: a aba
+      Requisições lista os pedidos (o método, o endereço, o status); **Só XHR e fetch** filtra.
+- [ ] Escolha um POST, mude um campo do corpo e um cabeçalho, **Mandar**: a resposta aparece
+      (o status, o tempo, os cabeçalhos, o corpo), e o servidor recebe o pedido editado.
+- [ ] Sem engajamento, mude o endereço para um site de fora: recusado, com o motivo.
+- [ ] Com um engajamento ativo (tela Pentest), um host do escopo vai; um fora do escopo é
+      recusado; com a validade vencida, também.
+- [ ] **Limpar** esvazia a lista; fechar e abrir o Wisp também (nada vai para o disco).
+
 ## Os utilitários (Fase 105)
 
 - [ ] Ctrl+P, `hash senha`: os quatro hashes no alto; o Enter copia o MD5 (cole e confira com

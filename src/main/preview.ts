@@ -37,7 +37,8 @@ export {
 } from './preview-target'
 export type { PreviewTarget } from './preview-target'
 
-const PARTITION = 'wisp-preview'
+/** A sessão isolada das páginas da bancada (o repetidor HTTP anota as requisições dela, Fase 104). */
+export const PARTITION = 'wisp-preview'
 
 /** O que a pré-visualização pede a quem a hospeda (a bancada). */
 export interface PreviewHost {

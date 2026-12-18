@@ -716,6 +716,8 @@ export interface WispApi {
   decide: import('./decide').DecideApi
   /** O vigia das dependências (Fase 106). */
   deps: import('./ipc-deps').DepsApi
+  /** O repetidor HTTP da bancada (Fase 104). */
+  requests: import('./ipc-requests').RequestsApi
   agents: {
     list(folder: string | null): Promise<AgentInfo[]>
     preview(spec: AgentSpec, folder: string | null): Promise<AgentPreview | { error: string }>

@@ -825,6 +825,15 @@ do Claude Desktop.
   da primeira edição até agora, com o diff de cada um, **Abrir** e **Desfazer** (um ou todos).
 - **Plano** (Fase 76): a quarta aba mostra o plano que o Claude apresentou no modo Planejar e a
   lista de passos dele, com os feitos marcados.
+- **Requisições** (Fase 104): a quinta aba é o repetidor HTTP. Ela lista o que o navegador da
+  bancada pediu (o método, o endereço e o status; **Só XHR e fetch** esconde o resto; as imagens,
+  as fontes e os estilos nem entram), as 200 mais novas, só em memória (com os cookies e os
+  tokens das páginas, que não vão para o disco). Escolha uma: o editor vem com o método, o
+  endereço, os cabeçalhos (um por linha, `Nome: valor`) e o corpo; edite e **Mandar** manda pelo
+  Wisp e mostra a resposta (o status, o tempo, os cabeçalhos e o corpo; um redirecionamento
+  aparece, sem seguir). Mandar só vale para esta máquina (localhost) ou, com um engajamento
+  ativo na tela Pentest, para um host dentro do escopo dele e dentro da validade; o resto é
+  recusado, com o motivo.
 - **Erro no terminal** (Fase 73): quando a saída de um terminal parece um erro, aparece **Parece
   um erro no terminal: mandar ao Claude**, que põe as últimas linhas na caixa da conversa.
 - **Não é o modo terminal:** o botão **Chat | Terminal** de cada aba troca a conversa para o

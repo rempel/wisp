@@ -10,7 +10,8 @@ import { join } from 'path'
 import { getConfig } from './config'
 import { launchConfigs, waitForPort } from './launch'
 import { DATA_DIR } from './paths'
-import { setupPreview } from './preview'
+import { PARTITION, setupPreview } from './preview'
+import { setupRepeater } from './http-repeater'
 import type { PreviewControl } from './preview'
 import { Shells } from './shells'
 import { IPC } from '../shared/ipc'
@@ -151,6 +152,12 @@ export function setupWorkbench(host: WorkbenchHost): {
       apply({ open: false })
       host.window()?.webContents.focus()
     }
+  })
+
+  // O repetidor HTTP (Fase 104): as requisições do navegador da bancada, para editar e reenviar.
+  setupRepeater(PARTITION, host.isSender, () => {
+    const win = host.window()
+    return win && !win.isDestroyed() ? win.webContents : null
   })
 
   ipcMain.handle(IPC.workbenchGet, (event): WorkbenchState | null =>

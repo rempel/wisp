@@ -45,6 +45,7 @@ src/
 │  ├─ conversation-types.ts # o que uma conversa recebe de quem a cria (Fase 46)
 │  ├─ preview.ts     # a pré-visualização: o que abrir e a vista isolada, no navegador da bancada (Fases 47 e 55)
 │  ├─ workbench.ts   # a bancada: o que ela guarda (aberta, a aba, a largura, os últimos) e o IPC (Fase 55)
+│  ├─ http-repeater.ts # o repetidor HTTP: as requisições do navegador da bancada, o escopo e o reenvio (Fase 104)
 │  ├─ shells.ts      # os terminais da bancada: os seus e o do Claude, num pseudo-terminal (Fases 55 e 57)
 │  ├─ mcp-workbench.ts # as ferramentas do Claude para a bancada: preview_* e terminal_* (Fase 57)
 │  ├─ preview-target.ts # o que a pré-visualização abre e para onde navega (puro; Fases 47 e 58)
@@ -1179,6 +1180,18 @@ add-json --scope user` ou `claude mcp remove --scope user` (com o mesmo ambiente
   - **nos cards:** o de uma edição de um arquivo que dá para ver tem Pré-visualizar; o de um
     comando cuja saída tem um `http://localhost:porta` (sem as cores do terminal no meio) tem o
     abrir esse endereço.
+- **O repetidor HTTP (Fase 104):** o `setupRepeater` (chamado pelo `setupWorkbench`) liga o
+  `webRequest` da sessão isolada da bancada (`PARTITION`, do `preview.ts`): o `onBeforeRequest`
+  anota o método, o endereço, o tipo e o corpo (o `uploadData`, em texto até 64 KB), o
+  `onSendHeaders` os cabeçalhos que saíram, e o `onCompleted` e o `onErrorOccurred` o status e os
+  cabeçalhos da resposta (o `webRequest` não dá o corpo da resposta). O `RequestLog` guarda as 200
+  mais novas em memória (sem imagens, fontes, estilos e mídia) e avisa a página (`requests:changed`,
+  a cada 300 ms no máximo). O `requests:send` confere o pedido e chama o `repeat`: o
+  `repeatBlock` aceita o que é desta máquina (`isLocalAddress`) ou o que o `blockReason` do
+  engajamento ativo deixa (no escopo, dentro da validade); o envio é o `fetch` do Node, sem os
+  cabeçalhos que ele monta sozinho (Host, Content-Length, Connection...), sem seguir
+  redirecionamentos e com 30 s; a resposta volta com o corpo em texto até 256 KB. A aba é o
+  `WorkbenchRequests.tsx`, com o texto dos cabeçalhos pelo `shared/ipc-requests.ts`.
 - **A bancada (Fase 55):**
   - **o estado:** `workbench.ts` guarda em `bancada.json` (na pasta de dados) se ela está aberta,
     a aba (`browser` ou `terminal`), a largura e os cinco últimos endereços do navegador; o que

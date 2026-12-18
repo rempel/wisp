@@ -976,13 +976,33 @@ ainda pede o card para os comandos que rodam o pentester (`PENTEST_RUNNERS`).
 
 ## Fases 104 a 107: as ferramentas de segurança e de desenvolvimento (dezembro de 2026)
 
-Fora do pentester, para o dia a dia.
+Fora do pentester, para o dia a dia. Feitas em dezembro de 2026; cada uma com o detalhe abaixo.
 
-- **Fase 104, o repetidor HTTP (M):** editar e reenviar uma requisição capturada na bancada, dentro
-  do escopo do engajamento.
+- **Fase 104, o repetidor HTTP (M):** feita; o detalhe está abaixo.
 - **Fase 105, os utilitários (P):** feita; o detalhe está abaixo.
 - **Fase 106, o vigia das dependências (M):** feita; o detalhe está abaixo.
 - **Fase 107, o CI vermelho e a revisão antes do push (M):** feita; o detalhe está abaixo.
+
+### Fase 104: o repetidor HTTP (M)
+
+O navegador da bancada anota o que pede (pelo `webRequest` da sessão isolada dele): o método, o
+endereço, os cabeçalhos, o corpo e, da resposta, o status e os cabeçalhos. São as 200 mais novas,
+só em memória (sem imagens, fontes, estilos e mídia), porque levam os cookies e os tokens das
+páginas. A aba **Requisições** da bancada (a quinta; também **Bancada: requisições** na paleta)
+lista e, escolhido um pedido, abre o editor: o método, o endereço, os cabeçalhos (um por linha) e o
+corpo. **Mandar** manda pelo main (o `fetch` do Node, sem seguir redirecionamentos, 30 s) e mostra
+a resposta: o status, o tempo, os cabeçalhos e o corpo (em texto, até 256 KB; um binário aparece
+como tal).
+
+O cuidado: mandar só vale para o que é desta máquina (localhost) ou, com um engajamento ativo na
+tela Pentest, para um host dentro do escopo dele e dentro da validade (as mesmas regras do
+pentester). O resto é recusado, com o motivo, e nada sai.
+
+Ficou de fora: o corpo da resposta das requisições anotadas (o `webRequest` não o dá; seria
+preciso o protocolo do DevTools), ignorar um certificado inválido e mandar um pedido ao Claude
+("explique esta resposta").
+
+**Status:** pronta, esperando validação (testes: `test/repetidor.test.ts` e `e2e/repetidor.mjs`).
 
 ### Fase 105: os utilitários (P)
 

@@ -3,6 +3,7 @@ import type { IpcRendererEvent } from 'electron'
 import { IPC, IPC_HOME, IPC_PENTEST } from '../shared/ipc'
 import { IPC_DECIDE } from '../shared/ipc-decide'
 import { IPC_DEPS } from '../shared/ipc-deps'
+import { IPC_REQUESTS } from '../shared/ipc-requests'
 import type { AvatarName } from '../shared/avatars'
 import type { MascotAct } from '../shared/emotions'
 import type {
@@ -278,6 +279,13 @@ const api: WispApi = {
   deps: {
     state: () => ipcRenderer.invoke(IPC_DEPS.state),
     run: () => ipcRenderer.invoke(IPC_DEPS.run)
+  },
+  requests: {
+    list: () => ipcRenderer.invoke(IPC_REQUESTS.list),
+    clear: () => ipcRenderer.invoke(IPC_REQUESTS.clear),
+    send: (spec) => ipcRenderer.invoke(IPC_REQUESTS.send, spec),
+    scope: () => ipcRenderer.invoke(IPC_REQUESTS.scope),
+    onChanged: (listener) => subscribe<[]>(IPC_REQUESTS.changed, listener)
   },
   pentest: {
     state: () => ipcRenderer.invoke(IPC_PENTEST.state),
