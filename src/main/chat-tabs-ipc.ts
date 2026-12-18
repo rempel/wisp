@@ -1,28 +1,24 @@
 // O que a página do painel pede das abas e dos cards (saiu do chat.ts, que estava no limite de
 // linhas): responder um card ou uma pergunta, abrir, fechar, mostrar e focar abas, dividir,
-// arrastar, redimensionar e juntar os painéis, e abrir uma sessão do terminal. Cada pedido
-// confere quem mandou e os tipos.
+// arrastar, redimensionar e juntar os painéis, e abrir uma sessão do terminal. Quem mandou e os
+// tipos: o ipc-handle.ts confere.
 
-import { ipcMain } from 'electron'
-import type { IpcMainEvent, IpcMainInvokeEvent } from 'electron'
+import { z } from 'zod'
 import type { ChatTabs } from './chat-tabs'
 import type { Conversation } from './conversation'
+import { arg, listen } from './ipc-handle'
+import type { From } from './ipc-handle'
 import { IPC } from '../shared/ipc'
-import type { PermissionDecision } from '../shared/ipc'
-import type { DropZone } from '../shared/layout'
 
-const DECISIONS: PermissionDecision[] = [
-  'allow',
-  'allow-always',
-  'deny',
-  'allow-edits',
-  'allow-auto'
-]
-const DIRECTIONS = new Set(['row', 'column'])
-const ZONES = new Set(['left', 'right', 'top', 'bottom', 'center'])
+const DECISION = z.enum(['allow', 'allow-always', 'deny', 'allow-edits', 'allow-auto'])
+const ZONE = z.enum(['left', 'right', 'top', 'bottom', 'center'])
+const PANE = z.number().int()
+/** O caminho até um nó da grade: os índices de cada nível. */
+const LAYOUT_PATH = z.array(z.number().int().nonnegative())
+const SIZES = z.array(z.number())
 
 export interface TabsIpcContext {
-  fromChat(event: IpcMainEvent | IpcMainInvokeEvent): boolean
+  fromChat: From
   tabs: ChatTabs
   conversations(): Conversation[]
   /** Mostra uma aba (no painel em foco, ou onde ela já está). */
@@ -36,58 +32,40 @@ export function registerTabsIpc(ctx: TabsIpcContext): void {
   const { fromChat, tabs } = ctx
   const owner = (id: string): Conversation | undefined =>
     ctx.conversations().find((conversation) => conversation.owns(id))
-  ipcMain.on(IPC.chatPermission, (event, id: unknown, decision: unknown, plan: unknown) => {
-    if (!fromChat(event) || typeof id !== 'string') return
-    if (!DECISIONS.includes(decision as PermissionDecision)) return
-    // O plano editado no card (Fase 125); a conversa confere se é um card de plano.
-    const edited = typeof plan === 'string' ? plan : undefined
-    owner(id)?.answer(id, decision as PermissionDecision, undefined, edited)
-  })
-  ipcMain.on(IPC.chatAnswer, (event, id: unknown, answers: unknown) => {
-    if (!fromChat(event) || typeof id !== 'string') return
+  // O plano editado no card (Fase 125); a conversa confere se é um card de plano.
+  listen(
+    IPC.chatPermission,
+    fromChat,
+    [arg.id, DECISION, z.string().optional().catch(undefined)],
+    (id, decision, plan) => owner(id)?.answer(id, decision, undefined, plan)
+  )
+  listen(IPC.chatAnswer, fromChat, [arg.id, arg.any], (id, answers) =>
     owner(id)?.answerQuestion(id, answers)
+  )
+  listen(IPC.tabsNew, fromChat, [], () => {
+    if (!tabs.full) tabs.addChat()
   })
-  ipcMain.on(IPC.tabsNew, (event) => {
-    if (!fromChat(event) || tabs.full) return
-    tabs.addChat()
-  })
-  ipcMain.on(IPC.tabsNewAnonymous, (event) => {
-    if (!fromChat(event) || tabs.full) return
+  listen(IPC.tabsNewAnonymous, fromChat, [], () => {
+    if (tabs.full) return
     const conversation = tabs.addChat()
     conversation.history.anonymous = true
     tabs.changed()
   })
-  ipcMain.on(IPC.tabsClose, (event, id: unknown) => {
-    if (fromChat(event) && typeof id === 'string') tabs.close(id)
-  })
-  ipcMain.on(IPC.tabsShow, (event, id: unknown) => {
-    if (fromChat(event) && typeof id === 'string') ctx.showTab(id)
-  })
-  ipcMain.on(IPC.tabsFocus, (event, pane: unknown) => {
-    if (fromChat(event) && Number.isInteger(pane)) tabs.focus(pane as number)
-  })
-  ipcMain.on(IPC.tabsSplit, (event, dir: unknown) => {
-    if (fromChat(event))
-      tabs.split(DIRECTIONS.has(dir as string) ? (dir as 'row' | 'column') : 'row')
-  })
-  ipcMain.on(IPC.tabsDrop, (event, tab: unknown, target: unknown, zone: unknown) => {
-    if (!fromChat(event) || typeof tab !== 'string' || typeof target !== 'string') return
-    if (ZONES.has(zone as string)) tabs.drop(tab, target, zone as DropZone)
-  })
-  ipcMain.on(IPC.tabsResize, (event, path: unknown, sizes: unknown) => {
-    if (!fromChat(event) || !tabs.layout) return
-    if (!Array.isArray(path) || !path.every((i) => Number.isInteger(i) && i >= 0)) return
-    if (!Array.isArray(sizes) || !sizes.every((n) => typeof n === 'number' && Number.isFinite(n))) {
-      return
-    }
-    tabs.resize(path as number[], sizes as number[])
+  listen(IPC.tabsClose, fromChat, [arg.id], (id) => tabs.close(id))
+  listen(IPC.tabsShow, fromChat, [arg.id], (id) => ctx.showTab(id))
+  listen(IPC.tabsFocus, fromChat, [PANE], (pane) => tabs.focus(pane))
+  listen(IPC.tabsSplit, fromChat, [z.enum(['row', 'column']).catch('row')], (dir) =>
+    tabs.split(dir)
+  )
+  listen(IPC.tabsDrop, fromChat, [arg.id, arg.id, ZONE], (tab, target, zone) =>
+    tabs.drop(tab, target, zone)
+  )
+  listen(IPC.tabsResize, fromChat, [LAYOUT_PATH, SIZES], (path, sizes) => {
+    if (!tabs.layout) return
+    tabs.resize(path, sizes)
     ctx.sendTabs()
     ctx.scheduleSave()
   })
-  ipcMain.on(IPC.tabsUnsplit, (event, pane: unknown) => {
-    if (fromChat(event) && Number.isInteger(pane)) tabs.unsplit(pane as number)
-  })
-  ipcMain.on(IPC.tabsOpenSession, (event, sessionId: unknown) => {
-    if (fromChat(event) && typeof sessionId === 'string') tabs.openSession(sessionId)
-  })
+  listen(IPC.tabsUnsplit, fromChat, [PANE], (pane) => tabs.unsplit(pane))
+  listen(IPC.tabsOpenSession, fromChat, [arg.id], (sessionId) => tabs.openSession(sessionId))
 }

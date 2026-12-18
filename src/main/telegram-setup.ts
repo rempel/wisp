@@ -5,8 +5,8 @@
 import { spawn } from 'child_process'
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'fs'
 import { join } from 'path'
-import { ipcMain } from 'electron'
 import type { WebContents } from 'electron'
+import { arg, bySender, handle } from './ipc-handle'
 import { ATTACHMENTS_DIR } from './attachments'
 import type { Chat } from './chat'
 import { getConfig, notifyConfigChange, updateConfig } from './config'
@@ -209,8 +209,8 @@ export function setupTelegram(options: TelegramOptions): {
     }
   }
 
-  ipcMain.handle(IPC.telegramStatus, async (event) => {
-    if (!options.isSender(event.sender)) return null
+  const from = bySender(options.isSender)
+  handle(IPC.telegramStatus, from, [], null, async (): Promise<TelegramStatus | null> => {
     if (api && !botName)
       botName = await api
         .getMe()
@@ -218,8 +218,8 @@ export function setupTelegram(options: TelegramOptions): {
         .catch(() => null)
     return status()
   })
-  ipcMain.handle(IPC.telegramToken, async (event, token: unknown) => {
-    if (!options.isSender(event.sender)) return { ok: false, message: t('pedido inválido') }
+  const invalid = { ok: false, message: t('pedido inválido') }
+  handle(IPC.telegramToken, from, [arg.any], invalid, async (token) => {
     const value = typeof token === 'string' ? token.trim() : ''
     if (!/^\d{5,15}:[\w-]{30,60}$/.test(value)) {
       return {
@@ -245,12 +245,8 @@ export function setupTelegram(options: TelegramOptions): {
       }
     }
   })
-  ipcMain.handle(IPC.telegramPair, (event) => {
-    if (!options.isSender(event.sender) || !api) return null
-    return bot.newPairCode()
-  })
-  ipcMain.handle(IPC.telegramForget, async (event) => {
-    if (!options.isSender(event.sender)) return false
+  handle(IPC.telegramPair, from, [], null, () => (api ? bot.newPairCode() : null))
+  handle(IPC.telegramForget, from, [], false, async () => {
     await deleteSecret(TELEGRAM_SECRET).catch(() => undefined)
     api = null
     botName = null

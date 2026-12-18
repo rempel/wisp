@@ -197,7 +197,7 @@ chmod +x Wisp-0.1.0-x86_64.AppImage
 ```
 
 **Flatpak** — on top of Flathub's Electron base app (the sandbox is wide open on purpose, since Wisp
-runs Claude Code, your terminal and your editor on the host; the [guide](docs/GUIA.md#flatpak) lists
+runs Claude Code, your terminal and your editor on the host; the [guide](docs/guia/instalar.md#flatpak) lists
 every permission and why):
 
 ```bash
@@ -235,7 +235,7 @@ npm run dist:win   # the Windows installer (on Windows)
 
 On **Ubuntu 24.04+**, AppArmor blocks Electron's sandbox inside `node_modules`; allow it once with
 `npm run setup:apparmor`. Distro-specific packages (Fedora, Arch), `nvm`, ARM64 builds and the
-end-to-end test dependencies are in the [full guide](docs/GUIA.md#compilar-a-partir-do-código).
+end-to-end test dependencies are in the [full guide](docs/guia/instalar.md#compilar-a-partir-do-código).
 
 ### Optional extras
 
@@ -372,7 +372,7 @@ new version (off by default), a separate browser Claude can control (with permis
 <p align="center"><img src="docs/settings-advanced.png" alt="Advanced settings" width="80%"></p>
 </details>
 
-The [full guide](docs/GUIA.md#configuração) documents every key of `config.json`.
+The [full guide](docs/guia/configuracao.md#configuração) documents every key of `config.json`.
 
 ## 🍳 Recipes
 
@@ -421,7 +421,7 @@ mkdir -p ~/.local/share/wisp/voz && mv models/ggml-small.bin ~/.local/share/wisp
 Then hold <b>Ctrl+Alt+Space</b> and speak (a quick tap listens until you stop). Settings → Voice → <b>Test voice</b>
 checks everything. For spoken replies, install Piper (<code>pipx install piper-tts</code>) and put a voice
 (<code>.onnx</code> + <code>.onnx.json</code>) in the same folder. Windows steps are in the
-<a href="docs/GUIA.md#voz">full guide</a>.
+<a href="docs/guia/voz-e-tarefas.md#voz">full guide</a>.
 </details>
 
 <details>
@@ -491,7 +491,7 @@ to <b>terminal mode</b> and back.
 Settings in <code>~/.config/wisp/config.json</code>; conversations, tabs, reminders and the voice models in
 <code>~/.local/share/wisp/</code>; the log (max 1 MB, without commands, addresses, keys or tokens) in
 <code>~/.local/state/wisp/wisp.log</code>; secrets in the system keyring. On Windows, <code>%APPDATA%\Wisp</code> and
-<code>%LOCALAPPDATA%\Wisp</code>. The complete table is in the <a href="docs/GUIA.md#privacidade-e-segurança">guide</a>.
+<code>%LOCALAPPDATA%\Wisp</code>. The complete table is in the <a href="docs/guia/privacidade.md#privacidade-e-segurança">guide</a>.
 </details>
 
 <details>
@@ -613,6 +613,6 @@ As configurações ficam no ícone de ajustes, no pé da barra lateral, em categ
 Mascote e sons, Voz, Atalhos e sistema, Integrações, Claude Code, Pentest, Fora de casa e Avançado.
 
 O **guia completo, em português**, com cada recurso, cada chave do `config.json`, os atalhos e os problemas comuns, está em
-[docs/GUIA.md](docs/GUIA.md).
+[docs/GUIA.md](docs/GUIA.md), com uma página por assunto em `docs/guia/`.
 
 <p align="center"><sub>O Wisp é um projeto independente, feito pela comunidade; não é um produto da Anthropic.</sub></p>

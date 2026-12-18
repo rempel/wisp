@@ -4,7 +4,6 @@
 // O canal só é lido do chaveiro quando a função está ligada (na abertura do Wisp) ou no
 // pareamento, e fica na memória: com a tela bloqueada, o chaveiro poderia pedir a senha.
 
-import { ipcMain } from 'electron'
 import type { WebContents } from 'electron'
 import { getConfig, notifyConfigChange, onConfigChange, updateConfig } from './config'
 import {
@@ -19,6 +18,7 @@ import {
   webLink
 } from './phone'
 import type { PhoneChannel, PhoneDecision } from './phone'
+import { arg, bySender, handle, listen } from './ipc-handle'
 import { deleteSecret, hasSecret, readSecret, storeSecret } from './secrets'
 import { IPC } from '../shared/ipc'
 import type { ChatEvent, PhonePairResult, PhoneResult, PhoneStatus } from '../shared/ipc'
@@ -101,8 +101,9 @@ export function setupPhone(options: PhoneOptions): Phone {
     server: current.server
   })
 
-  ipcMain.handle(IPC.phonePair, async (event, server: unknown, token: unknown) => {
-    if (!options.isSender(event.sender)) return { ok: false, message: t('pedido inválido') }
+  const from = bySender(options.isSender)
+  const invalid = { ok: false as const, message: t('pedido inválido') }
+  handle(IPC.phonePair, from, [arg.any, arg.any], invalid, async (server, token) => {
     const url = typeof server === 'string' ? normalizeServer(server) : null
     if (!url)
       return {
@@ -129,14 +130,12 @@ export function setupPhone(options: PhoneOptions): Phone {
     return linkOf(next)
   })
 
-  ipcMain.handle(IPC.phoneLink, async (event): Promise<PhonePairResult> => {
-    if (!options.isSender(event.sender)) return { ok: false, message: t('pedido inválido') }
+  handle(IPC.phoneLink, from, [], invalid, async (): Promise<PhonePairResult> => {
     const current = channel ?? (await load())
     return current ? linkOf(current) : { ok: false, message: 'Nenhum celular pareado.' }
   })
 
-  ipcMain.handle(IPC.phoneConfirm, async (event): Promise<PhoneResult> => {
-    if (!options.isSender(event.sender)) return { ok: false, message: t('pedido inválido') }
+  handle(IPC.phoneConfirm, from, [], invalid, async (): Promise<PhoneResult> => {
     const current = channel ?? (await load())
     if (!current) return { ok: false, message: 'Pareie o celular antes.' }
     pairing?.abort()
@@ -160,18 +159,14 @@ export function setupPhone(options: PhoneOptions): Phone {
     }
   })
 
-  ipcMain.on(IPC.phoneCancel, (event) => {
-    if (options.isSender(event.sender)) pairing?.abort()
-  })
+  listen(IPC.phoneCancel, from, [], () => pairing?.abort())
 
-  ipcMain.handle(IPC.phoneDisable, (event): PhoneResult => {
-    if (!options.isSender(event.sender)) return { ok: false, message: t('pedido inválido') }
+  handle(IPC.phoneDisable, from, [], invalid, (): PhoneResult => {
     disable()
     return { ok: true }
   })
 
-  ipcMain.handle(IPC.phoneUnpair, async (event): Promise<PhoneResult> => {
-    if (!options.isSender(event.sender)) return { ok: false, message: t('pedido inválido') }
+  handle(IPC.phoneUnpair, from, [], invalid, async (): Promise<PhoneResult> => {
     pairing?.abort()
     try {
       await deleteSecret(PHONE_SECRET)

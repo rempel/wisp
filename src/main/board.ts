@@ -5,8 +5,9 @@
 // cartão volta para A fazer). Os cartões ficam em quadro.json, nos dados do Wisp. O quadro só
 // confere as conversas (de 2 em 2 segundos) enquanto há um cartão rodando.
 
-import { ipcMain } from 'electron'
-import type { IpcMainEvent, IpcMainInvokeEvent, WebContents } from 'electron'
+import type { WebContents } from 'electron'
+import { arg, handle } from './ipc-handle'
+import type { From } from './ipc-handle'
 import { randomUUID } from 'crypto'
 import { mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'fs'
 import { join } from 'path'
@@ -356,29 +357,20 @@ let current: Board | null = null
 export const activeBoard = (): Board | null => current
 
 /** O IPC do quadro: só o painel pede. */
-export function setupBoard(
-  fromChat: (event: IpcMainEvent | IpcMainInvokeEvent) => boolean,
-  host: BoardHost,
-  page: () => WebContents | null
-): Board {
+export function setupBoard(fromChat: From, host: BoardHost, page: () => WebContents | null): Board {
   const board = new Board(host, (cards) => page()?.send(IPC.boardChanged, cards))
   current = board
-  const id = (value: unknown): string | null => (typeof value === 'string' ? value : null)
   const invalid: BoardResult = { ok: false, message: t('pedido inválido') }
-  ipcMain.handle(IPC.boardList, (event) => (fromChat(event) ? board.list() : []))
-  ipcMain.handle(IPC.boardAdd, (event, title: unknown, prompt: unknown, folder: unknown) =>
-    fromChat(event) &&
-    typeof title === 'string' &&
-    typeof prompt === 'string' &&
-    typeof folder === 'string'
-      ? board.add(title, prompt, folder)
-      : invalid
+  handle(IPC.boardList, fromChat, [], [], () => board.list())
+  handle(IPC.boardAdd, fromChat, [arg.text, arg.text, arg.text], invalid, (title, prompt, folder) =>
+    board.add(title, prompt, folder)
   )
-  ipcMain.handle(
+  handle(
     IPC.boardAction,
-    async (event, action: unknown, card: unknown, column: unknown) => {
-      const cardId = id(card)
-      if (!fromChat(event) || !cardId) return invalid
+    fromChat,
+    [arg.any, arg.id, arg.any],
+    invalid,
+    async (action, cardId, column): Promise<BoardResult> => {
       switch (action) {
         case 'start':
           return board.start(cardId)

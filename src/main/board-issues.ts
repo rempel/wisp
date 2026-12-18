@@ -4,8 +4,8 @@
 // põe em A fazer, com um pedido que manda o Claude ler a issue pelo gh. O texto da issue não entra
 // no pedido: é de quem a abriu, e o Claude o lê como lê uma página.
 
-import { ipcMain } from 'electron'
-import type { IpcMainEvent, IpcMainInvokeEvent } from 'electron'
+import { arg, handle } from './ipc-handle'
+import type { From } from './ipc-handle'
 import { statSync } from 'fs'
 import type { Board } from './board'
 import { rankIssues } from './board-issues-jev'
@@ -168,14 +168,10 @@ export async function listIssues(source: IssueSource, board: Board): Promise<Boa
 }
 
 /** O IPC das issues do quadro: listar e virar cartão (só de uma issue da última lista). */
-export function setupBoardIssues(
-  fromChat: (event: IpcMainEvent | IpcMainInvokeEvent) => boolean,
-  board: Board,
-  source: IssueSource
-): void {
+export function setupBoardIssues(fromChat: From, board: Board, source: IssueSource): void {
   let last: BoardIssue[] = []
-  ipcMain.handle(IPC.boardIssues, async (event): Promise<BoardIssues> => {
-    if (!fromChat(event)) return { ok: false, issues: [], message: t('pedido inválido') }
+  const noIssues: BoardIssues = { ok: false, issues: [], message: t('pedido inválido') }
+  handle(IPC.boardIssues, fromChat, [], noIssues, async (): Promise<BoardIssues> => {
     const result = await listIssues(source, board)
     // Com as decisões rápidas ligadas, o Jev sugere a prioridade de cada uma (Fase 120).
     const { decisions } = getConfig()
@@ -187,22 +183,27 @@ export function setupBoardIssues(
     last = result.issues
     return result
   })
-  ipcMain.handle(IPC.boardFromIssue, (event, url: unknown, folder: unknown): BoardResult => {
-    const issue = last.find((item) => item.url === url)
-    if (!fromChat(event) || !issue || typeof folder !== 'string') {
-      return { ok: false, message: t('pedido inválido') }
+  const invalid: BoardResult = { ok: false, message: t('pedido inválido') }
+  handle(
+    IPC.boardFromIssue,
+    fromChat,
+    [arg.text, arg.text],
+    invalid,
+    (url, folder): BoardResult => {
+      const issue = last.find((item) => item.url === url)
+      if (!issue) return invalid
+      // A pasta vem da página: só uma das pastas de projeto.
+      if (!source.folders().includes(folder)) {
+        return { ok: false, message: t('Essa pasta não está nas suas pastas de projetos.') }
+      }
+      try {
+        if (!statSync(folder).isDirectory()) throw new Error()
+      } catch {
+        return { ok: false, message: t('Escolha uma pasta de projeto.') }
+      }
+      const result = board.add(issueTitle(issue), issuePrompt(issue), folder, { issue: issue.url })
+      if (result.ok) last = last.filter((item) => item.url !== issue.url)
+      return result
     }
-    // A pasta vem da página: só uma das pastas de projeto.
-    if (!source.folders().includes(folder)) {
-      return { ok: false, message: t('Essa pasta não está nas suas pastas de projetos.') }
-    }
-    try {
-      if (!statSync(folder).isDirectory()) throw new Error()
-    } catch {
-      return { ok: false, message: t('Escolha uma pasta de projeto.') }
-    }
-    const result = board.add(issueTitle(issue), issuePrompt(issue), folder, { issue: issue.url })
-    if (result.ok) last = last.filter((item) => item.url !== issue.url)
-    return result
-  })
+  )
 }

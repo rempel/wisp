@@ -3,8 +3,9 @@
 // cópias de antes vêm do hook das edições (turn-snapshot.ts); aqui o Wisp marca o começo de cada
 // turno, monta o card no fim e desfaz quando pedem (só o arquivo como o card mostrou).
 
-import { ipcMain } from 'electron'
-import type { IpcMainInvokeEvent } from 'electron'
+import { z } from 'zod'
+import { arg, handle } from './ipc-handle'
+import type { From } from './ipc-handle'
 import { readdirSync } from 'fs'
 import { join } from 'path'
 import { CACHE_DIR } from './paths'
@@ -260,26 +261,18 @@ export class TurnReviews {
  * não voltam com elas), e o desfazer chega pelo IPC.
  */
 export function setupTurnReviews(
-  fromChat: (event: IpcMainInvokeEvent) => boolean,
+  fromChat: From,
   enabled: () => boolean,
   turnCount: (conversation: string) => number
 ): TurnReviews {
   clearSnapshots(SNAPSHOTS_ROOT)
   const reviews = new TurnReviews(snapshotDirOf, enabled, turnCount)
-  ipcMain.handle(
+  handle(
     IPC.chatReviewUndo,
-    (event, conversation: unknown, turn: unknown, files: unknown): ReviewUndoResult => {
-      const valid =
-        fromChat(event) &&
-        typeof conversation === 'string' &&
-        typeof turn === 'number' &&
-        Array.isArray(files) &&
-        files.every(
-          (file) => file && typeof file.path === 'string' && typeof file.hash === 'string'
-        )
-      if (!valid) return { undone: [], problems: [t('pedido inválido')] }
-      return reviews.undo(conversation, turn, files as { path: string; hash: string }[])
-    }
+    fromChat,
+    [arg.text, z.number(), z.array(z.object({ path: z.string(), hash: z.string() }))],
+    { undone: [], problems: [t('pedido inválido')] },
+    (conversation, turn, files): ReviewUndoResult => reviews.undo(conversation, turn, files)
   )
   return reviews
 }

@@ -2,8 +2,8 @@
 // gravação, com o backup. Pôr um pelo Wisp já o liga nas conversas do Wisp; tirar desliga e
 // esquece as ferramentas dele que estavam liberadas.
 
-import { ipcMain } from 'electron'
 import type { WebContents } from 'electron'
+import { arg, bySender, handle } from './ipc-handle'
 import { getConfig, notifyConfigChange, updateConfig } from './config'
 import { listProjects } from './desktop'
 import { applyMcp, checkChange, mcpSnapshot, previewMcp } from './mcp-servers'
@@ -19,22 +19,21 @@ export interface McpIpcOptions {
 }
 
 export function setupMcpIpc({ isSender, run }: McpIpcOptions): void {
-  ipcMain.handle(IPC.mcpList, (event) => {
-    if (!isSender(event.sender)) return null
+  const from = bySender(isSender)
+  handle(IPC.mcpList, from, [], null, (): ReturnType<typeof mcpSnapshot> | null => {
     const { enabledMcpServers, projectRoots } = getConfig()
     return mcpSnapshot(enabledMcpServers, listProjects(projectRoots))
   })
-  ipcMain.handle(IPC.mcpPreview, (event, value: unknown) => {
-    if (!isSender(event.sender)) return { error: t('pedido inválido') }
+  handle(IPC.mcpPreview, from, [arg.any], { error: t('pedido inválido') }, (value) => {
     const change = checkChange(value)
     return typeof change === 'string' ? { error: change } : previewMcp(change)
   })
-  ipcMain.handle(
+  handle(
     IPC.mcpApply,
-    async (event, value: unknown, fingerprint: unknown): Promise<McpApplyResult> => {
-      if (!isSender(event.sender) || typeof fingerprint !== 'string') {
-        return { ok: false, message: t('pedido inválido') }
-      }
+    from,
+    [arg.any, arg.text],
+    { ok: false, message: t('pedido inválido') },
+    async (value, fingerprint): Promise<McpApplyResult> => {
       const change = checkChange(value)
       if (typeof change === 'string') return { ok: false, message: change }
       const result = await applyMcp(change, fingerprint, run)

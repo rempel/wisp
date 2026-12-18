@@ -1,5 +1,6 @@
-import { ipcMain, shell } from 'electron'
+import { shell } from 'electron'
 import type { WebContents } from 'electron'
+import { arg, bySender, handle, listen } from './ipc-handle'
 import { mkdirSync } from 'fs'
 import { SOUNDS_DIR } from './sounds'
 import { homedir } from 'os'
@@ -84,10 +85,10 @@ export function setupSettings(options: SettingsOptions): { notify(): void } {
   // O arquivo editado à mão, o menu, a pílula da demonstração: a tela acompanha.
   onConfigChange(notify)
 
-  ipcMain.handle(IPC.settingsGet, (event) => (options.isSender(event.sender) ? snapshot() : null))
-  ipcMain.handle(IPC.settingsSet, (event, patch: unknown): SettingsResult => {
-    if (!options.isSender(event.sender))
-      return { ok: false, field: '', message: t('pedido inválido') }
+  const from = bySender(options.isSender)
+  handle(IPC.settingsGet, from, [], null, (): SettingsSnapshot | null => snapshot())
+  const invalid: SettingsResult = { ok: false, field: '', message: t('pedido inválido') }
+  handle(IPC.settingsSet, from, [arg.any], invalid, (patch): SettingsResult => {
     if (!patch || typeof patch !== 'object' || Array.isArray(patch)) {
       return { ok: false, field: '', message: t('mudança inválida') }
     }
@@ -121,19 +122,14 @@ export function setupSettings(options: SettingsOptions): { notify(): void } {
     }
     return { ok: true }
   })
-  ipcMain.on(IPC.settingsRelaunch, (event) => {
-    if (options.isSender(event.sender)) options.relaunch()
-  })
-  ipcMain.handle(IPC.settingsRunTask, async (event, id: unknown): Promise<TaskResult> => {
-    if (!options.isSender(event.sender) || typeof id !== 'string') {
-      return { ok: false, message: t('pedido inválido') }
-    }
+  listen(IPC.settingsRelaunch, from, [], () => options.relaunch())
+  const noTask: TaskResult = { ok: false, message: t('pedido inválido') }
+  handle(IPC.settingsRunTask, from, [arg.text], noTask, async (id): Promise<TaskResult> => {
     const result = await options.runTask(id)
     notify()
     return result
   })
-  ipcMain.on(IPC.settingsOpenFile, (event, which: unknown) => {
-    if (!options.isSender(event.sender)) return
+  listen(IPC.settingsOpenFile, from, [arg.any], (which) => {
     // A pasta dos seus sons (Fase 52): criada na hora, para você soltar os arquivos nela.
     if (which === 'sounds') {
       mkdirSync(SOUNDS_DIR, { recursive: true })

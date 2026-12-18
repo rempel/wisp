@@ -1,8 +1,8 @@
-import { app, BrowserWindow, ipcMain, nativeTheme, shell } from 'electron'
-import type { IpcMainEvent, IpcMainInvokeEvent } from 'electron'
+import { app, BrowserWindow, nativeTheme, shell } from 'electron'
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'fs'
 import { homedir } from 'os'
 import { join } from 'path'
+import { z } from 'zod'
 import appIcon from '../../resources/icon.png?asset'
 import { saveIncoming } from './attachments'
 import { captureArea } from './area-capture'
@@ -32,6 +32,8 @@ import {
 import { Conversation } from './conversation'
 import type { ConversationHost } from './conversation'
 import { History } from './history'
+import { arg, handle, listen } from './ipc-handle'
+import type { From } from './ipc-handle'
 import { loadPage, PRELOAD, reloadOnCrash } from './page'
 import { usableFolder } from './folders'
 import { DATA_DIR } from './paths'
@@ -331,19 +333,12 @@ export function setupChat({
     win?.setBackgroundColor(nativeTheme.shouldUseDarkColors ? BACKGROUND.dark : BACKGROUND.light)
   })
 
-  const fromChat = (event: IpcMainEvent | IpcMainInvokeEvent): boolean =>
-    win !== null && event.sender === win.webContents
-  /** A conversa de um pedido da página, se ele veio da página e a conversa existe. */
-  const target = (
-    event: IpcMainEvent | IpcMainInvokeEvent,
-    id: unknown
-  ): Conversation | undefined =>
-    fromChat(event) && typeof id === 'string' ? conversationById(id) : undefined
+  const fromChat: From = (event) => win !== null && event.sender === win.webContents
   // O card do fim do turno, com o desfazer (Fase 42); voltar, ramificar e a pergunta lateral (46).
   reviews = registerPoints({ fromChat, tabs, toPage, enabled: () => getConfig().turnReview })
 
-  ipcMain.on(IPC.chatReady, (event) => {
-    if (!fromChat(event) || !win) return
+  listen(IPC.chatReady, fromChat, [], () => {
+    if (!win) return
     pageReady = true
     win.webContents.send(IPC.chatMood, mood)
     win.webContents.send(IPC.tabsState, tabs.state())
@@ -370,9 +365,14 @@ export function setupChat({
     if (win.isFocused()) void offerClipboard()
   })
   // O que a página pede de uma conversa (mandar, parar, o modelo, o modo, o terminal): chat-ipc.ts.
-  registerConversationIpc({ fromChat, target, onActivity, scheduleSave })
-  ipcMain.handle(IPC.chatCapture, async (event): Promise<DroppedFiles> => {
-    if (!fromChat(event)) return { files: [], problems: [] }
+  registerConversationIpc({
+    fromChat,
+    conversation: conversationById,
+    onActivity,
+    scheduleSave
+  })
+  const noFiles: DroppedFiles = { files: [], problems: [] }
+  handle(IPC.chatCapture, fromChat, [], noFiles, async (): Promise<DroppedFiles> => {
     try {
       const shots = await captureWithoutPanel()
       const files: DroppedFile[] = []
@@ -389,39 +389,38 @@ export function setupChat({
     }
   })
   // Recortar uma área (Fase 41): o mesmo print sem o painel, e a camada para arrastar.
-  ipcMain.handle(IPC.chatCaptureArea, (event): Promise<DroppedFiles> | DroppedFiles =>
-    fromChat(event) ? captureArea(captureWithoutPanel) : { files: [], problems: [] }
+  handle(IPC.chatCaptureArea, fromChat, [], noFiles, () => captureArea(captureWithoutPanel))
+  handle(
+    IPC.chatClipboardUse,
+    fromChat,
+    [arg.id],
+    { error: t('pedido inválido') },
+    (id): Promise<ClipboardUse> => {
+      clipboardOffered = null
+      return clipboardChip.use(id)
+    }
   )
-  ipcMain.handle(IPC.chatClipboardUse, async (event, id: unknown): Promise<ClipboardUse> => {
-    if (!fromChat(event) || typeof id !== 'string') return { error: t('pedido inválido') }
-    clipboardOffered = null
-    return clipboardChip.use(id)
-  })
-  ipcMain.on(IPC.chatClipboardDismiss, (event, id: unknown) => {
-    if (!fromChat(event) || typeof id !== 'string') return
+  listen(IPC.chatClipboardDismiss, fromChat, [arg.id], (id) => {
     clipboardOffered = null
     clipboardChip.dismiss(id)
   })
-  ipcMain.on(IPC.chatCopied, (event) => {
-    // O texto vai para a área de transferência logo depois do evento de copiar.
-    if (fromChat(event)) setTimeout(() => void clipboardChip.markCopied(), 200)
-  })
-  ipcMain.on(IPC.chatHide, (event) => {
-    if (fromChat(event) && win) hide(win)
+  // O texto vai para a área de transferência logo depois do evento de copiar.
+  listen(IPC.chatCopied, fromChat, [], () => setTimeout(() => void clipboardChip.markCopied(), 200))
+  listen(IPC.chatHide, fromChat, [], () => {
+    if (win) hide(win)
   })
   // Os cards e as abas: responder, abrir, fechar, dividir, arrastar (chat-tabs-ipc.ts).
   registerTabsIpc({ fromChat, tabs, conversations, showTab, sendTabs, scheduleSave })
-  ipcMain.on(IPC.windowMaximize, (event) => {
-    if (!fromChat(event) || !win) return
+  listen(IPC.windowMaximize, fromChat, [], () => {
+    if (!win) return
     if (win.isMaximized()) win.unmaximize()
     else win.maximize()
   })
-  ipcMain.on(IPC.windowDock, (event) => {
-    if (fromChat(event) && win) placement.dock(win, tabs.layout)
+  listen(IPC.windowDock, fromChat, [], () => {
+    if (win) placement.dock(win, tabs.layout)
   })
   // O modo da janela (Fase 87): compacto, ao lado do mascote, ou completo, com a sidebar.
-  ipcMain.on(IPC.windowMode, (event, mode: unknown) => {
-    if (!fromChat(event) || (mode !== 'compact' && mode !== 'full')) return
+  listen(IPC.windowMode, fromChat, [z.enum(['compact', 'full'])], (mode) => {
     updateConfig({ windowMode: mode })
     notifyConfigChange()
   })

@@ -2,8 +2,8 @@
 // sistema. Aqui só se sabe se ela existe (sem destrancar), e o chaveiro só é consultado quando a
 // tela de configurações abre: quem não usa a OpenRouter não tem por que acordá-lo.
 
-import { ipcMain } from 'electron'
 import type { WebContents } from 'electron'
+import { arg, bySender, handle } from './ipc-handle'
 import { checkKey, listModels, looksLikeKey, OPENROUTER_SECRET } from './openrouter'
 import { deleteSecret, hasSecret, storeSecret } from './secrets'
 import { setupDecideIpc } from './decide-ipc'
@@ -34,8 +34,9 @@ export function setupOpenRouterIpc(options: OpenRouterIpcOptions): { hasKey(): b
     }
     options.refresh()
   }
-  ipcMain.handle(IPC.openrouterModels, async (event) => {
-    if (!isSender(event.sender)) return { error: 'pedido inválido' }
+  const from = bySender(isSender)
+  const invalid: OpenRouterKeyResult = { ok: false, message: 'pedido inválido' }
+  handle(IPC.openrouterModels, from, [], { error: 'pedido inválido' }, async () => {
     try {
       return (await listModels()).map(({ id, name, prompt, completion, context }) => ({
         id,
@@ -48,10 +49,12 @@ export function setupOpenRouterIpc(options: OpenRouterIpcOptions): { hasKey(): b
       return { error: `Não consegui buscar os modelos da OpenRouter (${(err as Error).message}).` }
     }
   })
-  ipcMain.handle(
+  handle(
     IPC.openrouterSetKey,
-    async (event, value: unknown): Promise<OpenRouterKeyResult> => {
-      if (!isSender(event.sender)) return { ok: false, message: 'pedido inválido' }
+    from,
+    [arg.any],
+    invalid,
+    async (value): Promise<OpenRouterKeyResult> => {
       const typed = typeof value === 'string' ? value.trim() : ''
       if (!looksLikeKey(typed)) {
         return {
@@ -76,8 +79,7 @@ export function setupOpenRouterIpc(options: OpenRouterIpcOptions): { hasKey(): b
         : { ok: true, label: null, note: 'Guardada, mas não deu para conferir agora (sem rede).' }
     }
   )
-  ipcMain.handle(IPC.openrouterClearKey, async (event): Promise<OpenRouterKeyResult> => {
-    if (!isSender(event.sender)) return { ok: false, message: 'pedido inválido' }
+  handle(IPC.openrouterClearKey, from, [], invalid, async (): Promise<OpenRouterKeyResult> => {
     try {
       await deleteSecret(OPENROUTER_SECRET)
     } catch (err) {

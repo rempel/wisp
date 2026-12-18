@@ -2,8 +2,9 @@
 // desktop, o D-Bus, o atalho, a voz...), responde à tela do painel e mostra os primeiros passos
 // na primeira vez que o Wisp abre.
 
-import { clipboard, ipcMain, shell } from 'electron'
+import { clipboard, shell } from 'electron'
 import type { WebContents } from 'electron'
+import { arg, bySender, handle, listen } from './ipc-handle'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs'
 import { homedir, release, version } from 'os'
 import { join } from 'path'
@@ -170,21 +171,21 @@ export function setupDiagnostics(options: DiagnosticsOptions): {
     }
   }
 
-  ipcMain.handle(IPC.diagnosticsRun, async (event): Promise<DiagnosticsSnapshot | null> => {
-    if (!options.isSender(event.sender)) return null
+  const from = bySender(options.isSender)
+  handle(IPC.diagnosticsRun, from, [], null, async (): Promise<DiagnosticsSnapshot | null> => {
     const facts = await gather()
     const checks = evaluate(facts)
     last = { checks, report: buildReport(facts, checks) }
     return last
   })
-  ipcMain.on(IPC.diagnosticsCopy, (event) => {
-    if (options.isSender(event.sender) && last) clipboard.writeText(last.report)
+  listen(IPC.diagnosticsCopy, from, [], () => {
+    if (last) clipboard.writeText(last.report)
   })
-  ipcMain.on(IPC.diagnosticsIssue, (event) => {
-    if (options.isSender(event.sender) && last) void shell.openExternal(issueUrl(last.report))
+  listen(IPC.diagnosticsIssue, from, [], () => {
+    if (last) void shell.openExternal(issueUrl(last.report))
   })
-  ipcMain.handle(IPC.diagnosticsAction, async (event, action: unknown): Promise<PhoneResult> => {
-    if (!options.isSender(event.sender)) return { ok: false, message: t('pedido inválido') }
+  const invalid: PhoneResult = { ok: false, message: t('pedido inválido') }
+  handle(IPC.diagnosticsAction, from, [arg.any], invalid, async (action): Promise<PhoneResult> => {
     switch (action as DiagnosticAction) {
       case 'terminal': {
         const result = await openTerminal(homedir(), getConfig().terminalCommand)
@@ -241,9 +242,7 @@ export function setupDiagnostics(options: DiagnosticsOptions): {
       console.warn('[wisp] não consegui guardar que os primeiros passos acabaram:', err)
     }
   }
-  ipcMain.on(IPC.welcomeDone, (event) => {
-    if (options.isSender(event.sender)) markDone()
-  })
+  listen(IPC.welcomeDone, from, [], markDone)
 
   return {
     maybeWelcome() {

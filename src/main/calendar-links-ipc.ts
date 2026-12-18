@@ -2,8 +2,8 @@
 // antes: ele precisa trazer uma agenda iCal) e apagar. O endereço vai para o chaveiro; o
 // config.json fica com o id e o nome. A página nunca recebe o endereço de volta.
 
-import { ipcMain } from 'electron'
 import type { WebContents } from 'electron'
+import { arg, bySender, handle } from './ipc-handle'
 import {
   defaultLinkName,
   downloadCalendar,
@@ -26,10 +26,14 @@ export interface CalendarLinksIpcOptions {
 }
 
 export function setupCalendarLinksIpc(options: CalendarLinksIpcOptions): void {
-  ipcMain.handle(
+  const from = bySender(options.isSender)
+  const invalid: CalendarLinkResult = { ok: false, message: t('pedido inválido') }
+  handle(
     IPC.calendarAddLink,
-    async (event, typedUrl: unknown, typedName: unknown): Promise<CalendarLinkResult> => {
-      if (!options.isSender(event.sender)) return { ok: false, message: t('pedido inválido') }
+    from,
+    [arg.any, arg.any],
+    invalid,
+    async (typedUrl, typedName): Promise<CalendarLinkResult> => {
       const url = normalizeCalendarUrl(typeof typedUrl === 'string' ? typedUrl : '')
       if (!url) {
         return {
@@ -71,10 +75,12 @@ export function setupCalendarLinksIpc(options: CalendarLinksIpcOptions): void {
     }
   )
 
-  ipcMain.handle(
+  handle(
     IPC.calendarRemoveLink,
-    async (event, id: unknown): Promise<CalendarLinkResult> => {
-      if (!options.isSender(event.sender)) return { ok: false, message: t('pedido inválido') }
+    from,
+    [arg.any],
+    invalid,
+    async (id): Promise<CalendarLinkResult> => {
       const link = getConfig().calendarLinks.find((item) => item.id === id)
       if (!link) return { ok: false, message: t('Essa agenda não está mais na lista.') }
       try {

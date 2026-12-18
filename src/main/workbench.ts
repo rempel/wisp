@@ -4,11 +4,13 @@
 // janela ao lado do mascote alarga quando a bancada abre à direita, como faz com os painéis da
 // grade; embaixo (Fase 122), a janela fica como está e a bancada divide a altura com as conversas.
 
-import { ipcMain } from 'electron'
-import type { BrowserWindow, IpcMainEvent, IpcMainInvokeEvent, WebContents } from 'electron'
+import type { BrowserWindow, WebContents } from 'electron'
 import { mkdirSync, readFileSync, writeFileSync } from 'fs'
 import { join } from 'path'
+import { z } from 'zod'
 import { getConfig } from './config'
+import { arg, handle, listen } from './ipc-handle'
+import type { From } from './ipc-handle'
 import { launchConfigs, waitForPort } from './launch'
 import { DATA_DIR } from './paths'
 import { PARTITION, setupPreview } from './preview'
@@ -21,6 +23,14 @@ import { WORKBENCH_TABS, workbenchHeight, workbenchWidth } from '../shared/ipc-w
 import { t } from '../shared/i18n'
 
 const FILE = join(DATA_DIR, 'bancada.json')
+/** O que a página muda na bancada; o `apply` ainda põe a largura e a altura nos limites. */
+const CHANGE = z.object({
+  open: z.boolean().optional(),
+  tab: z.string().optional(),
+  width: z.number().optional(),
+  dock: z.enum(['right', 'bottom']).optional(),
+  height: z.number().optional()
+})
 /** Quantos endereços abertos por último a bancada lembra. */
 const MAX_RECENT = 5
 
@@ -146,7 +156,7 @@ export function setupWorkbench(host: WorkbenchHost): {
     changed()
   }
 
-  const from = (event: IpcMainEvent | IpcMainInvokeEvent): boolean => host.isSender(event.sender)
+  const from: From = (event) => host.isSender(event.sender)
 
   const preview = setupPreview({
     isSender: host.isSender,
@@ -170,60 +180,60 @@ export function setupWorkbench(host: WorkbenchHost): {
     return win && !win.isDestroyed() ? win.webContents : null
   })
 
-  ipcMain.handle(IPC.workbenchGet, (event): WorkbenchState | null =>
-    from(event) ? snapshot() : null
+  handle(IPC.workbenchGet, from, [], null, (): WorkbenchState | null => snapshot())
+  listen(IPC.workbenchSet, from, [CHANGE], (change) => {
+    const tab = WORKBENCH_TABS.find((item) => item === change.tab)
+    apply({ ...change, tab })
+  })
+  handle(
+    IPC.shellCreate,
+    from,
+    [arg.folder.catch(null)],
+    { error: t('pedido inválido') },
+    (folder): string | { error: string } => shells.create(folder)
   )
-  ipcMain.on(IPC.workbenchSet, (event, change: unknown) => {
-    if (from(event) && change && typeof change === 'object') apply(change as WorkbenchChange)
-  })
-  ipcMain.handle(IPC.shellCreate, (event, folder: unknown): string | { error: string } => {
-    if (!from(event)) return { error: t('pedido inválido') }
-    return shells.create(typeof folder === 'string' ? folder : null)
-  })
   // Subir o projeto com um clique (Fase 75): o comando confirmado, se ainda for o da pasta.
-  ipcMain.handle(IPC.launchList, (event, folder: unknown): LaunchConfig[] =>
-    from(event) && typeof folder === 'string' ? launchConfigs(folder) : []
+  handle(IPC.launchList, from, [arg.path], [], (folder): LaunchConfig[] => launchConfigs(folder))
+  handle(
+    IPC.launchRun,
+    from,
+    [arg.path, arg.text],
+    t('pedido inválido'),
+    (folder, command): string | null => {
+      const config = launchConfigs(folder).find((item) => item.command === command)
+      if (!config) return t('Esse comando não é mais o da pasta: confira de novo.')
+      const id = shells.launch(folder, config.command)
+      if (typeof id !== 'string') return id.error
+      apply({ open: true, tab: 'terminal' })
+      const port = config.port
+      if (port) {
+        void waitForPort(port).then((up) => {
+          if (up) preview.open(`localhost:${port}`, null)
+        })
+      }
+      return null
+    }
   )
-  ipcMain.handle(IPC.launchRun, (event, folder: unknown, command: unknown): string | null => {
-    if (!from(event) || typeof folder !== 'string' || typeof command !== 'string') {
-      return t('pedido inválido')
-    }
-    const config = launchConfigs(folder).find((item) => item.command === command)
-    if (!config) return t('Esse comando não é mais o da pasta: confira de novo.')
-    const id = shells.launch(folder, config.command)
-    if (typeof id !== 'string') return id.error
-    apply({ open: true, tab: 'terminal' })
-    const port = config.port
-    if (port) {
-      void waitForPort(port).then((up) => {
-        if (up) preview.open(`localhost:${port}`, null)
-      })
-    }
-    return null
-  })
   // Rodar no terminal (Fase 63): o comando de um bloco de código é colado, sem enviar.
-  ipcMain.handle(IPC.shellPaste, (event, text: unknown, folder: unknown): string | null => {
-    if (!from(event) || typeof text !== 'string' || !text.trim()) return null
-    const id = shells.paste(
-      text.slice(0, 20_000),
-      typeof folder === 'string' ? folder : host.folderOf(undefined)
-    )
-    if (typeof id !== 'string') return id.error
-    apply({ open: true, tab: 'terminal' })
-    return null
-  })
-  ipcMain.on(IPC.shellClose, (event, id: unknown) => {
-    if (from(event) && typeof id === 'string') shells.close(id)
-  })
-  ipcMain.handle(IPC.shellAttach, (event, id: unknown): string =>
-    from(event) && typeof id === 'string' ? shells.attach(id) : ''
+  handle(
+    IPC.shellPaste,
+    from,
+    [arg.text, arg.folder.optional().catch(undefined)],
+    null,
+    (text, folder): string | null => {
+      if (!text.trim()) return null
+      const id = shells.paste(text.slice(0, 20_000), folder ?? host.folderOf(undefined))
+      if (typeof id !== 'string') return id.error
+      apply({ open: true, tab: 'terminal' })
+      return null
+    }
   )
-  ipcMain.on(IPC.shellInput, (event, id: unknown, data: unknown) => {
-    if (from(event) && typeof id === 'string' && typeof data === 'string') shells.input(id, data)
-  })
-  ipcMain.on(IPC.shellResize, (event, id: unknown, cols: unknown, rows: unknown) => {
-    if (from(event) && typeof id === 'string') shells.resize(id, Number(cols), Number(rows))
-  })
+  listen(IPC.shellClose, from, [arg.id], (id) => shells.close(id))
+  handle(IPC.shellAttach, from, [arg.id], '', (id) => shells.attach(id))
+  listen(IPC.shellInput, from, [arg.id, arg.text], (id, data) => shells.input(id, data))
+  listen(IPC.shellResize, from, [arg.id, arg.int, arg.int], (id, cols, rows) =>
+    shells.resize(id, cols, rows)
+  )
 
   /** Sem a conversa (um pedido de fora de uma aba), o terminal do Claude é um só. */
   const ownerOf = (conversation: string | undefined): string => conversation ?? 'claude'

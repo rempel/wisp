@@ -5,8 +5,9 @@
 // também o EU.md e o MEMORIA.md da memória pessoal (personal-memory.ts) e as anotações do Wisp,
 // com o desfazer.
 
-import { ipcMain } from 'electron'
 import type { WebContents } from 'electron'
+import { z } from 'zod'
+import { arg, bySender, handle } from './ipc-handle'
 import { createHash } from 'crypto'
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'fs'
 import { dirname, join } from 'path'
@@ -164,42 +165,36 @@ export function saveMemory(
   }
 }
 
-const isId = (value: unknown): value is MemoryId => MEMORY_IDS.includes(value as MemoryId)
+const MEMORY_ID = z.enum(MEMORY_IDS)
 const folderOf = (folder: unknown): string | null =>
   typeof folder === 'string' && folder ? folder : null
 
 /** O IPC da memória: só o painel pede. */
 export function setupMemoryIpc(isSender: (sender: WebContents) => boolean): void {
-  ipcMain.handle(IPC.memoryList, (event, folder: unknown): MemoryFile[] =>
-    isSender(event.sender) ? listMemory(folderOf(folder)) : []
+  const from = bySender(isSender)
+  const folder = z.unknown().transform(folderOf)
+  handle(IPC.memoryList, from, [folder], [], (where): MemoryFile[] => listMemory(where))
+  handle(
+    IPC.memoryPreview,
+    from,
+    [MEMORY_ID, folder, arg.text],
+    { error: t('pedido inválido') },
+    (id, where, text) => previewMemory(id, where, text)
   )
-  ipcMain.handle(IPC.memoryPreview, (event, id: unknown, folder: unknown, text: unknown) => {
-    if (!isSender(event.sender) || !isId(id) || typeof text !== 'string') {
-      return { error: t('pedido inválido') }
-    }
-    return previewMemory(id, folderOf(folder), text)
-  })
-  ipcMain.handle(
+  handle(
     IPC.memorySave,
-    (event, id: unknown, folder: unknown, text: unknown, fingerprint: unknown): AgentResult => {
-      if (
-        !isSender(event.sender) ||
-        !isId(id) ||
-        typeof text !== 'string' ||
-        typeof fingerprint !== 'string'
-      ) {
-        return { ok: false, message: t('pedido inválido') }
-      }
-      return saveMemory(id, folderOf(folder), text, fingerprint)
-    }
+    from,
+    [MEMORY_ID, folder, arg.text, arg.text],
+    { ok: false, message: t('pedido inválido') },
+    (id, where, text, fingerprint): AgentResult => saveMemory(id, where, text, fingerprint)
   )
-  ipcMain.handle(IPC.memoryNotes, (event) =>
-    isSender(event.sender) ? personalMemory().notes() : []
-  )
-  ipcMain.handle(
+  handle(IPC.memoryNotes, from, [], [], () => personalMemory().notes())
+  handle(
     IPC.memoryModel,
-    async (event, action: unknown): Promise<MemoryModelInfo | null> => {
-      if (!isSender(event.sender)) return null
+    from,
+    [arg.any],
+    null,
+    async (action): Promise<MemoryModelInfo | null> => {
       if (action === 'download') {
         await downloadModel()
         // Com o modelo, os trechos ganham vetor aos poucos, sem travar o app.
@@ -223,16 +218,23 @@ export function setupMemoryIpc(isSender: (sender: WebContents) => boolean): void
       }
     }
   )
-  ipcMain.handle(IPC.memoryCleanup, async (event, action: unknown) =>
-    isSender(event.sender) ? cleanupAction(action) : null
+  handle(
+    IPC.memoryCleanup,
+    from,
+    [arg.any],
+    null,
+    async (action): Promise<MemoryCleanupInfo | null> => cleanupAction(action)
   )
-  ipcMain.handle(IPC.memoryUndo, (event, id: unknown): AgentResult => {
-    if (!isSender(event.sender) || typeof id !== 'string') {
-      return { ok: false, message: t('pedido inválido') }
+  handle(
+    IPC.memoryUndo,
+    from,
+    [arg.text],
+    { ok: false, message: t('pedido inválido') },
+    (id): AgentResult => {
+      const result = personalMemory().undo(id)
+      return result.ok ? result : { ok: false, message: result.error }
     }
-    const result = personalMemory().undo(id)
-    return result.ok ? result : { ok: false, message: result.error }
-  })
+  )
 }
 
 /** A destilação e a faxina (Fase 81), pela tela Memória. */

@@ -3,7 +3,8 @@
 // bloqueada; o que foi dito vai para a conversa, para a caixa (para revisar), para a ilha ou para
 // o programa da frente (o ditado).
 
-import { ipcMain } from 'electron'
+import { handle, listen } from './ipc-handle'
+import type { From } from './ipc-handle'
 import type { Chat } from './chat'
 import { getConfig } from './config'
 import { dictate } from './dictation'
@@ -92,14 +93,9 @@ export function setupVoice(options: VoiceSetup): Voice {
     synthesize: (text) =>
       synthesize(text, { binary: getConfig().piperPath, model: getConfig().piperModel })
   })
-  ipcMain.on(IPC.voiceToggle, (event) => {
-    if (chat()?.isSender(event.sender)) voice.togglePanel()
-  })
-  ipcMain.on(IPC.voiceCancel, (event) => {
-    if (chat()?.isSender(event.sender)) voice.cancel()
-  })
-  ipcMain.handle(IPC.voiceTest, async (event): Promise<VoiceTestResult | null> =>
-    chat()?.isSender(event.sender) ? voice.test() : null
-  )
+  const from: From = (event) => chat()?.isSender(event.sender) ?? false
+  listen(IPC.voiceToggle, from, [], () => voice.togglePanel())
+  listen(IPC.voiceCancel, from, [], () => voice.cancel())
+  handle(IPC.voiceTest, from, [], null, (): Promise<VoiceTestResult | null> => voice.test())
   return voice
 }

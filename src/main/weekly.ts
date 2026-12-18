@@ -1,7 +1,6 @@
 // O resumo da semana (Fase 13): o registro do que aconteceu (só contagens e nomes, nada do
 // conteúdo), a ferramenta do Claude, o pedido do painel e o aviso de segunda.
 
-import { BrowserWindow, ipcMain } from 'electron'
 import { readFileSync, writeFileSync } from 'fs'
 import { join } from 'path'
 import {
@@ -16,6 +15,8 @@ import {
 } from './activity'
 import type { Chat } from './chat'
 import { getConfig } from './config'
+import { arg, handle } from './ipc-handle'
+import type { From } from './ipc-handle'
 import type { Notify } from './notify'
 import { DATA_DIR } from './paths'
 import { pickSaveFile, userDir } from './pick'
@@ -100,19 +101,21 @@ export function setupWeekly(notify: Notify, chat: () => Chat | null): Weekly {
   }
   setTimeout(checkWeekly, 10_000)
   setInterval(checkWeekly, 3_600_000).unref()
-  ipcMain.handle(IPC.summaryGet, (event) => {
-    if (!chat()?.isSender(event.sender)) return null
-    return { enabled: getConfig().weeklySummary, ...summaries() }
-  })
+  const fromChat: From = (event) => chat()?.isSender(event.sender) ?? false
+  type Snapshot = ReturnType<typeof summaries> & { enabled: boolean }
+  handle(IPC.summaryGet, fromChat, [], null, (): Snapshot | null => ({
+    enabled: getConfig().weeklySummary,
+    ...summaries()
+  }))
   // O resumo em imagem (Fase 52): o PNG desenhado pelo painel, gravado onde você escolher.
-  ipcMain.handle(IPC.summaryImage, async (event, data: unknown): Promise<ExportResult> => {
-    if (!chat()?.isSender(event.sender) || !(data instanceof ArrayBuffer)) return null
+  handle(IPC.summaryImage, fromChat, [arg.any], null, async (data): Promise<ExportResult> => {
+    if (!(data instanceof ArrayBuffer)) return null
     if (data.byteLength > 10 * 1024 * 1024) return { ok: false, message: t('pedido inválido') }
     const file = await pickSaveFile(
       t('Salvar o resumo da semana'),
       join(userDir('pictures'), `wisp-semana-${new Date().toISOString().slice(0, 10)}.png`),
       [{ name: 'PNG', extensions: ['png'] }],
-      BrowserWindow.fromWebContents(event.sender)
+      chat()?.window() ?? null
     )
     if (!file) return null
     try {

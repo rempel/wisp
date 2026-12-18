@@ -10,13 +10,16 @@
 // O Markdown abre no próprio painel (o renderer o desenha).
 
 import { workbenchCapture } from './pentest'
-import { ipcMain, session, shell, WebContentsView } from 'electron'
-import type { BrowserWindow, IpcMainInvokeEvent, NativeImage, WebContents } from 'electron'
+import { session, shell, WebContentsView } from 'electron'
+import type { BrowserWindow, NativeImage, WebContents } from 'electron'
 import { existsSync, watch } from 'fs'
 import type { FSWatcher } from 'fs'
 import { dirname } from 'path'
 import { fileURLToPath } from 'url'
+import { z } from 'zod'
 import { saveIncoming } from './attachments'
+import { arg, handle, listen } from './ipc-handle'
+import type { From } from './ipc-handle'
 import { PICK_SCRIPT, pickedText, sanePick } from './preview-pick'
 import type { Picked } from './preview-pick'
 import { allowedNavigation, isLocalAddress, previewTarget } from './preview-target'
@@ -709,7 +712,7 @@ export function setupPreview(host: PreviewHost): PreviewControl {
   const tabs = new PreviewTabs(host)
   // O print da bancada para as evidências do pentester (Fase 101).
   workbenchCapture.capture = async () => tabs.page?.capture()
-  const from = (event: IpcMainInvokeEvent): boolean => host.isSender(event.sender)
+  const from: From = (event) => host.isSender(event.sender)
   const open = (input: string, base: string | null, fresh = false): PreviewResult => {
     const target = previewTarget(input.slice(0, 4096), base, undefined, host.web())
     if (typeof target === 'string') return { ok: false, message: target }
@@ -733,16 +736,14 @@ export function setupPreview(host: PreviewHost): PreviewControl {
     const result = open(input, null)
     return result.ok ? null : (result.message ?? t('Não deu para abrir na bancada.'))
   }
-  ipcMain.handle(
+  handle(
     IPC.previewOpen,
-    (event, input: unknown, base: unknown, fresh: unknown): PreviewResult => {
-      if (!from(event) || typeof input !== 'string')
-        return { ok: false, message: t('pedido inválido') }
-      return open(input, typeof base === 'string' ? base : null, fresh === true)
-    }
+    from,
+    [arg.text, arg.text.nullable().catch(null), z.boolean().catch(false)],
+    { ok: false, message: t('pedido inválido') },
+    (input, base, fresh): PreviewResult => open(input, base, fresh)
   )
-  ipcMain.handle(IPC.previewCapture, async (event): Promise<boolean> => {
-    if (!from(event)) return false
+  handle(IPC.previewCapture, from, [], false, async (): Promise<boolean> => {
     const dropped = (await tabs.page?.capture()) ?? {
       files: [],
       problems: [t('A pré-visualização está fechada.')]
@@ -751,8 +752,7 @@ export function setupPreview(host: PreviewHost): PreviewControl {
     return dropped.files.length > 0
   })
   // Apontar um elemento (Fase 60): o recorte vai como anexo e a descrição, para a caixa.
-  ipcMain.handle(IPC.previewPick, async (event): Promise<boolean> => {
-    if (!from(event)) return false
+  handle(IPC.previewPick, from, [], false, async (): Promise<boolean> => {
     const result = await tabs.page?.pick()
     if (!result) return false
     if (result.shot.files.length) host.attach(result.shot)
@@ -760,8 +760,7 @@ export function setupPreview(host: PreviewHost): PreviewControl {
     return true
   })
   // Os erros do console que ainda não foram para a conversa (Fase 62): vão para a caixa.
-  ipcMain.handle(IPC.previewErrors, (event): boolean => {
-    if (!from(event)) return false
+  handle(IPC.previewErrors, from, [], false, (): boolean => {
     const page = tabs.page
     const errors = page?.takeErrors() ?? []
     if (!page || !errors.length) return false
@@ -773,34 +772,21 @@ export function setupPreview(host: PreviewHost): PreviewControl {
     )
     return true
   })
-  ipcMain.on(IPC.previewReload, (event) => {
-    if (host.isSender(event.sender)) tabs.page?.reload()
-  })
-  ipcMain.on(IPC.previewClose, (event) => {
-    if (host.isSender(event.sender)) tabs.close()
-  })
-  ipcMain.on(IPC.previewGo, (event, step: unknown) => {
-    if (host.isSender(event.sender) && (step === -1 || step === 1)) tabs.page?.go(step)
-  })
-  ipcMain.on(IPC.previewExternal, (event) => {
-    if (host.isSender(event.sender)) tabs.page?.external()
-  })
-  ipcMain.on(IPC.previewBounds, (event, bounds: unknown) => {
-    if (host.isSender(event.sender)) tabs.place(saneBounds(bounds))
-  })
-  ipcMain.on(IPC.previewTab, (event, id: unknown, close: unknown) => {
-    if (!host.isSender(event.sender) || typeof id !== 'number') return
+  listen(IPC.previewReload, from, [], () => tabs.page?.reload())
+  listen(IPC.previewClose, from, [], () => tabs.close())
+  listen(IPC.previewGo, from, [z.union([z.literal(-1), z.literal(1)])], (step) =>
+    tabs.page?.go(step)
+  )
+  listen(IPC.previewExternal, from, [], () => tabs.page?.external())
+  listen(IPC.previewBounds, from, [arg.any], (bounds) => tabs.place(saneBounds(bounds)))
+  listen(IPC.previewTab, from, [z.number(), arg.any], (id, close) => {
     if (close === true) tabs.close(id)
     else tabs.select(id)
   })
-  ipcMain.on(IPC.previewWidth, (event, width: unknown) => {
-    if (host.isSender(event.sender)) tabs.resize(previewWidth(width))
-  })
+  listen(IPC.previewWidth, from, [arg.any], (width) => tabs.resize(previewWidth(width)))
   // O navegador numa janela à parte, ou de volta à bancada (Fase 123).
-  ipcMain.on(IPC.previewDetach, (event, on: unknown) => {
-    if (host.isSender(event.sender) && typeof on === 'boolean') tabs.detach(on)
-  })
-  ipcMain.handle(IPC.previewGet, (event): PreviewState => (from(event) ? tabs.state() : CLOSED))
+  listen(IPC.previewDetach, from, [arg.flag], (on) => tabs.detach(on))
+  handle(IPC.previewGet, from, [], CLOSED, (): PreviewState => tabs.state())
   return {
     open,
     state: () => tabs.state(),

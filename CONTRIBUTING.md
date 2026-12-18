@@ -22,7 +22,7 @@ por aí; e a [arquitetura](docs/ARQUITETURA.md), como as partes se encaixam.
 
 ## Montar e rodar
 
-Siga o [Compilar a partir do código](docs/GUIA.md#compilar-a-partir-do-código) do guia (as
+Siga o [Compilar a partir do código](docs/guia/instalar.md#compilar-a-partir-do-código) do guia (as
 dependências do sistema, o Node 22 e o `npm ci`). Depois:
 
 ```sh
@@ -58,19 +58,19 @@ npm run build && e2e/run.sh e2e/<o-que-voce-mexeu>.mjs
 
 ## Onde fica cada parte
 
-| Pasta                  | O que tem                                                                 |
-| ---------------------- | ------------------------------------------------------------------------- |
-| `src/main/`            | O processo principal: o Claude Code, as conversas, o MCP, o D-Bus, a voz… |
-| `src/main/hooks/`      | Os hooks do Claude Code no terminal (a aba Sessões) e o relay deles       |
-| `src/preload/`         | A ponte entre as páginas e o main (a API `window.wisp`)                   |
-| `src/renderer/mascot/` | A página do mascote e da ilha                                             |
-| `src/renderer/chat/`   | A página do painel: abas, conversa, cards, configurações, histórico       |
-| `src/shared/`          | O que o main e as páginas usam: o IPC, o diff, os comandos, os textos     |
-| `resources/`           | Os ícones, as gravações do modo demonstração e a persona do Claude        |
-| `build/`               | Os ícones dos pacotes, o afterPack e o Flatpak (`build/flatpak/`)         |
-| `scripts/`             | Os testes de unidade, os ícones, os pacotes ARM64 e as conferências       |
-| `test/`, `e2e/`        | Os testes                                                                 |
-| `docs/`                | A arquitetura e os roteiros de validação                                  |
+| Pasta                  | O que tem                                                                    |
+| ---------------------- | ---------------------------------------------------------------------------- |
+| `src/main/`            | O processo principal: o Claude Code, as conversas, o MCP, o D-Bus, a voz…    |
+| `src/main/hooks/`      | Os hooks do Claude Code no terminal (a aba Sessões) e o relay deles          |
+| `src/preload/`         | A ponte entre as páginas e o main (a API `window.wisp`)                      |
+| `src/renderer/mascot/` | A página do mascote e da ilha                                                |
+| `src/renderer/chat/`   | A página do painel: abas, conversa, cards, configurações, histórico          |
+| `src/shared/`          | O que o main e as páginas usam: o IPC, o diff, os comandos, os textos        |
+| `resources/`           | Os ícones, as gravações do modo demonstração e a persona do Claude           |
+| `build/`               | Os ícones dos pacotes, o afterPack e o Flatpak (`build/flatpak/`)            |
+| `scripts/`             | Os testes de unidade, os ícones, os pacotes ARM64 e as conferências          |
+| `test/`, `e2e/`        | Os testes                                                                    |
+| `docs/`                | O guia (uma página por assunto em `docs/guia/`), a arquitetura e os roteiros |
 
 A [arquitetura](docs/ARQUITETURA.md) descreve cada arquivo e cada parte.
 

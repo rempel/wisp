@@ -8,8 +8,10 @@
 import { createReadStream, readdirSync, statSync } from 'fs'
 import { basename, join } from 'path'
 import { createInterface } from 'readline'
-import { ipcMain } from 'electron'
-import type { BrowserWindow, IpcMainInvokeEvent } from 'electron'
+import type { BrowserWindow } from 'electron'
+import { z } from 'zod'
+import { handle } from './ipc-handle'
+import type { From } from './ipc-handle'
 import { writeFile } from 'fs/promises'
 import { OPENROUTER_CONFIG_DIR } from './openrouter'
 import { pickSaveFile, userDir } from './pick'
@@ -291,33 +293,37 @@ export function usageCsv(report: UsageReport): string {
 }
 
 /** O IPC do painel de uso: o relatório e a exportação em CSV. */
-export function setupUsageReport(
-  fromChat: (event: IpcMainInvokeEvent) => boolean,
-  window: () => BrowserWindow | null
-): void {
-  const valid = (days: unknown): number =>
-    typeof days === 'number' && Number.isInteger(days) && days >= 1 && days <= 366 ? days : 30
-  ipcMain.handle(IPC.usageReport, async (event, days: unknown): Promise<UsageReport | null> =>
-    fromChat(event) ? usageReport(valid(days)) : null
+export function setupUsageReport(fromChat: From, window: () => BrowserWindow | null): void {
+  /** Os dias do relatório: de 1 a 366, ou 30. */
+  const days = z.number().int().min(1).max(366).catch(30)
+  handle(IPC.usageReport, fromChat, [days], null, (count): Promise<UsageReport | null> =>
+    usageReport(count)
   )
-  ipcMain.handle(IPC.usageExport, async (event, days: unknown): Promise<ExportResult> => {
-    if (!fromChat(event)) return { ok: false, message: t('pedido inválido') }
-    const report = await usageReport(valid(days))
-    const file = await pickSaveFile(
-      t('Exportar o uso'),
-      join(userDir('documents'), `wisp-uso-${report.since}.csv`),
-      [{ name: 'CSV', extensions: ['csv'] }],
-      window()
-    )
-    if (!file) return null
-    try {
-      await writeFile(file, usageCsv(report))
-    } catch (err) {
-      return {
-        ok: false,
-        message: t('Não consegui gravar o arquivo: {message}', { message: (err as Error).message })
+  handle(
+    IPC.usageExport,
+    fromChat,
+    [days],
+    { ok: false, message: t('pedido inválido') },
+    async (count): Promise<ExportResult> => {
+      const report = await usageReport(count)
+      const file = await pickSaveFile(
+        t('Exportar o uso'),
+        join(userDir('documents'), `wisp-uso-${report.since}.csv`),
+        [{ name: 'CSV', extensions: ['csv'] }],
+        window()
+      )
+      if (!file) return null
+      try {
+        await writeFile(file, usageCsv(report))
+      } catch (err) {
+        return {
+          ok: false,
+          message: t('Não consegui gravar o arquivo: {message}', {
+            message: (err as Error).message
+          })
+        }
       }
+      return { ok: true, path: tilde(file) }
     }
-    return { ok: true, path: tilde(file) }
-  })
+  )
 }

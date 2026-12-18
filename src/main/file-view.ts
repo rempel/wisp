@@ -3,8 +3,8 @@
 // depois dos links), de até VIEW_LIMIT, de texto, e nunca um dos arquivos de segredos (os que o
 // Claude só lê com aprovação), nem por um link que aponte para um deles.
 
-import { ipcMain } from 'electron'
 import type { WebContents } from 'electron'
+import { arg, bySender, handle } from './ipc-handle'
 import { readFileSync, realpathSync, statSync } from 'fs'
 import { homedir } from 'os'
 import { isAbsolute } from 'path'
@@ -49,8 +49,11 @@ export function readForView(path: unknown, home = homedir()): FileViewResult {
 }
 
 export function setupFileViewIpc(isSender: (sender: WebContents) => boolean): void {
-  ipcMain.handle(IPC.filesView, (event, path: unknown): FileViewResult => {
-    if (!isSender(event.sender)) return fail(t('Caminho inválido.'))
-    return readForView(path)
-  })
+  handle(
+    IPC.filesView,
+    bySender(isSender),
+    [arg.any],
+    () => fail(t('Caminho inválido.')),
+    (path): FileViewResult => readForView(path)
+  )
 }

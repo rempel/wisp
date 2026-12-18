@@ -2,11 +2,12 @@
 // conversa, o número do turno (contado das mensagens que começam um turno, a partir de 0) e o
 // texto da mensagem dele, que o main confere com o histórico antes de mexer em qualquer coisa.
 
-import { ipcMain } from 'electron'
-import type { IpcMainEvent, IpcMainInvokeEvent } from 'electron'
+import { z } from 'zod'
 import { askAside, MAX_ASIDE } from './aside'
 import type { ChatTabs } from './chat-tabs'
 import { applyRewinds, forkPoint, pointBefore, turnStarts } from './history'
+import { arg, handle } from './ipc-handle'
+import type { From } from './ipc-handle'
 import { setupTurnReviews } from './turn-review'
 import type { TurnReviews } from './turn-review'
 import { IPC } from '../shared/ipc'
@@ -20,20 +21,15 @@ import type {
 import { t } from '../shared/i18n'
 
 export interface PointsContext {
-  fromChat(event: IpcMainEvent | IpcMainInvokeEvent): boolean
+  fromChat: From
   tabs: ChatTabs
   toPage(conversation: string, event: ChatEvent): void
   /** O card do fim do turno ligado (Fase 42). */
   enabled(): boolean
 }
 
-const validTurn = (turn: unknown): turn is number =>
-  typeof turn === 'number' && Number.isInteger(turn) && turn >= 0
-
-const validFiles = (files: unknown): files is { path: string; hash: string }[] =>
-  Array.isArray(files) &&
-  files.length <= 500 &&
-  files.every((file) => file && typeof file.path === 'string' && typeof file.hash === 'string')
+const TURN = z.number().int().nonnegative()
+const FILES = z.array(z.object({ path: z.string(), hash: z.string() })).max(500)
 
 const failed = (message: string): RewindResult => ({
   ok: false,
@@ -55,15 +51,13 @@ export function registerPoints(ctx: PointsContext): TurnReviews {
 
   /** A conversa parada do pedido, e se o turno existe nela. */
   const stopped = (
-    event: IpcMainInvokeEvent,
-    id: unknown,
-    turn: unknown
+    id: string,
+    turn: number
   ):
     | { conversation: NonNullable<ReturnType<ChatTabs['conversationById']>>; turns: number }
     | string => {
-    const conversation =
-      fromChat(event) && typeof id === 'string' ? tabs.conversationById(id) : undefined
-    if (!conversation || !validTurn(turn)) return t('pedido inválido')
+    const conversation = tabs.conversationById(id)
+    if (!conversation) return t('pedido inválido')
     if (conversation.busy) return t('Espere a resposta acabar (ou pare-a) para voltar a conversa.')
     if (conversation.view === 'terminal')
       return t('No modo terminal, use o Esc Esc do Claude Code.')
@@ -73,35 +67,47 @@ export function registerPoints(ctx: PointsContext): TurnReviews {
   }
 
   // A aba Mudanças da bancada (Fase 74): tudo o que a conversa mexeu, do primeiro turno até agora.
-  const conversationOf = (event: IpcMainInvokeEvent, id: unknown): string | null =>
-    fromChat(event) && typeof id === 'string' && tabs.conversationById(id) ? id : null
-  ipcMain.handle(IPC.chatChanges, (event, id: unknown) => {
-    const conversation = conversationOf(event, id)
-    return conversation ? reviews.preview(conversation, 0) : { files: [], partial: false }
-  })
-  ipcMain.handle(IPC.chatChangesUndo, (event, id: unknown, files: unknown): ReviewUndoResult => {
-    const conversation = conversationOf(event, id)
-    if (!conversation || !validFiles(files)) return { undone: [], problems: [t('pedido inválido')] }
-    if (tabs.conversationById(conversation)?.busy) {
+  const noChanges = { files: [], partial: false }
+  handle(IPC.chatChanges, fromChat, [arg.id], noChanges, (id) =>
+    tabs.conversationById(id) ? reviews.preview(id, 0) : noChanges
+  )
+  const notUndone: ReviewUndoResult = { undone: [], problems: [t('pedido inválido')] }
+  handle(IPC.chatChangesUndo, fromChat, [arg.id, FILES], notUndone, (id, files) => {
+    const conversation = tabs.conversationById(id)
+    if (!conversation) return notUndone
+    if (conversation.busy) {
       return { undone: [], problems: [t('Espere a resposta acabar para desfazer.')] }
     }
-    return reviews.restore(conversation, 0, files)
+    return reviews.restore(id, 0, files)
   })
 
-  ipcMain.handle(IPC.chatRewindPreview, (event, id: unknown, turn: unknown): RewindPreview => {
-    const found = stopped(event, id, turn)
-    if (typeof found === 'string') return { ok: false, message: found, files: [], partial: false }
-    return { ok: true, ...reviews.preview(found.conversation.id, turn as number) }
+  const noPreview = (message: string): RewindPreview => ({
+    ok: false,
+    message,
+    files: [],
+    partial: false
   })
+  handle(
+    IPC.chatRewindPreview,
+    fromChat,
+    [arg.id, TURN],
+    () => noPreview(t('pedido inválido')),
+    (id, turn): RewindPreview => {
+      const found = stopped(id, turn)
+      if (typeof found === 'string') return noPreview(found)
+      return { ok: true, ...reviews.preview(found.conversation.id, turn) }
+    }
+  )
 
-  ipcMain.handle(
+  handle(
     IPC.chatRewind,
-    (event, id: unknown, turn: unknown, files: unknown): RewindResult => {
-      const found = stopped(event, id, turn)
+    fromChat,
+    [arg.id, TURN, FILES.nullable()],
+    () => failed(t('pedido inválido')),
+    (id, keep, files): RewindResult => {
+      const found = stopped(id, keep)
       if (typeof found === 'string') return failed(found)
-      if (files !== null && !validFiles(files)) return failed(t('pedido inválido'))
       const { conversation } = found
-      const keep = turn as number
       if (!pointBefore(conversation.history.events(), keep)) {
         return failed(
           t('Não deu para voltar a conversa a este ponto: ele é de antes de o Wisp guardar ') +
@@ -122,13 +128,13 @@ export function registerPoints(ctx: PointsContext): TurnReviews {
     }
   )
 
-  ipcMain.handle(IPC.chatFork, (event, id: unknown, turn: unknown): boolean => {
-    const found = stopped(event, id, turn)
+  handle(IPC.chatFork, fromChat, [arg.id, TURN], false, (id, turn): boolean => {
+    const found = stopped(id, turn)
     if (typeof found === 'string') return false
     const source = found.conversation
     const historyId = source.historyId
     const saved = historyId ? source.history.load(historyId) : null
-    const point = saved ? forkPoint(saved.events, turn as number) : undefined
+    const point = saved ? forkPoint(saved.events, turn) : undefined
     if (!saved || !point) {
       source.notice(
         'warning',
@@ -155,14 +161,15 @@ export function registerPoints(ctx: PointsContext): TurnReviews {
     return true
   })
 
-  ipcMain.handle(
+  const invalidAside: AsideResult = { ok: false, text: t('pedido inválido') }
+  handle(
     IPC.chatAside,
-    async (event, id: unknown, question: unknown): Promise<AsideResult> => {
-      const conversation =
-        fromChat(event) && typeof id === 'string' ? tabs.conversationById(id) : undefined
-      if (!conversation || typeof question !== 'string') {
-        return { ok: false, text: t('pedido inválido') }
-      }
+    fromChat,
+    [arg.id, arg.text],
+    invalidAside,
+    async (id, question): Promise<AsideResult> => {
+      const conversation = tabs.conversationById(id)
+      if (!conversation) return invalidAside
       const launch = conversation.session.asideLaunch()
       if (!launch) {
         return {

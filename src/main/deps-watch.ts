@@ -6,8 +6,8 @@
 // com os nomes e as versões dos pacotes. Nada muda nos projetos: o cartão espera o seu Começar.
 
 import { execFile } from 'child_process'
-import { ipcMain } from 'electron'
 import type { WebContents } from 'electron'
+import { bySender, handle } from './ipc-handle'
 import { readFileSync, writeFileSync } from 'fs'
 import { homedir } from 'os'
 import { join } from 'path'
@@ -268,9 +268,9 @@ export function setupDepsWatch(
   // Na abertura, um pouco depois: se o Wisp estava fechado na hora, roda agora.
   setTimeout(() => watch.tick(), 60_000).unref()
   const empty: DepsState = { tools: [], running: false, report: null }
-  ipcMain.handle(IPC_DEPS.state, (event) => (isSender(event.sender) ? watch.state() : empty))
-  ipcMain.handle(IPC_DEPS.run, async (event) => {
-    if (!isSender(event.sender)) return empty
+  const from = bySender(isSender)
+  handle(IPC_DEPS.state, from, [], empty, () => watch.state())
+  handle(IPC_DEPS.run, from, [], empty, async () => {
     await watch.run()
     return watch.state()
   })

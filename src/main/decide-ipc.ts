@@ -2,8 +2,8 @@
 // chaveiro por aqui; a da OpenRouter é a das conversas), o Testar e as últimas decisões. Só a
 // janela do chat pede.
 
-import { ipcMain } from 'electron'
 import type { WebContents } from 'electron'
+import { arg, bySender, handle } from './ipc-handle'
 import { decider, TYPESAFE_SECRET } from './decide'
 import { OPENROUTER_SECRET } from './openrouter'
 import { deleteSecret, hasSecret, storeSecret } from './secrets'
@@ -53,13 +53,18 @@ const has = async (name: string): Promise<boolean | null> => {
 
 export function setupDecideIpc(isSender: (sender: WebContents) => boolean): void {
   const invalid = { ok: false, message: t('pedido inválido') }
-  ipcMain.handle(IPC_DECIDE.status, async (event) =>
-    isSender(event.sender)
-      ? { typesafeKey: await has(TYPESAFE_SECRET), openrouterKey: await has(OPENROUTER_SECRET) }
-      : { typesafeKey: null, openrouterKey: null }
+  const from = bySender(isSender)
+  handle(
+    IPC_DECIDE.status,
+    from,
+    [],
+    { typesafeKey: null, openrouterKey: null },
+    async (): Promise<{ typesafeKey: boolean | null; openrouterKey: boolean | null }> => ({
+      typesafeKey: await has(TYPESAFE_SECRET),
+      openrouterKey: await has(OPENROUTER_SECRET)
+    })
   )
-  ipcMain.handle(IPC_DECIDE.setKey, async (event, value: unknown) => {
-    if (!isSender(event.sender)) return invalid
+  handle(IPC_DECIDE.setKey, from, [arg.any], invalid, async (value) => {
     const key = typeof value === 'string' ? value.trim() : ''
     if (!looksLikeTypesafeKey(key)) {
       return { ok: false, message: t('Isso não parece uma chave da TypeSafe.') }
@@ -71,8 +76,7 @@ export function setupDecideIpc(isSender: (sender: WebContents) => boolean): void
     }
     return { ok: true, message: t('A chave está no chaveiro. Confira com Testar.') }
   })
-  ipcMain.handle(IPC_DECIDE.clearKey, async (event) => {
-    if (!isSender(event.sender)) return invalid
+  handle(IPC_DECIDE.clearKey, from, [], invalid, async () => {
     try {
       await deleteSecret(TYPESAFE_SECRET)
     } catch (err) {
@@ -80,12 +84,12 @@ export function setupDecideIpc(isSender: (sender: WebContents) => boolean): void
     }
     return { ok: true, message: t('A chave saiu do chaveiro.') }
   })
-  ipcMain.handle(IPC_DECIDE.test, async (event): Promise<DecisionResult> =>
-    isSender(event.sender)
-      ? decider().decide(t('teste das configurações'), testRequest())
-      : { ok: false, message: t('pedido inválido') }
+  handle(
+    IPC_DECIDE.test,
+    from,
+    [],
+    { ok: false, message: t('pedido inválido') },
+    (): Promise<DecisionResult> => decider().decide(t('teste das configurações'), testRequest())
   )
-  ipcMain.handle(IPC_DECIDE.recent, (event) =>
-    isSender(event.sender) ? decider().recent().slice(0, 20) : []
-  )
+  handle(IPC_DECIDE.recent, from, [], [], () => decider().recent().slice(0, 20))
 }

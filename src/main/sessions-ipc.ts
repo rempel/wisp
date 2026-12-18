@@ -1,7 +1,8 @@
-import { ipcMain } from 'electron'
 import type { WebContents } from 'electron'
+import { z } from 'zod'
+import { arg, bySender, handle, listen } from './ipc-handle'
 import { IPC } from '../shared/ipc'
-import type { HooksAction, SessionAnswer, SessionsSnapshot } from '../shared/ipc'
+import type { SessionAnswer, SessionsSnapshot } from '../shared/ipc'
 import { applyHooks, hooksStatus, previewHooks } from './hooks/install'
 import type { ExternalSessions } from './sessions'
 import { focusTerminal } from './terminal'
@@ -20,8 +21,8 @@ export interface SessionsIpcOptions {
   continueInChat(sessionId: string): void
 }
 
-const isAction = (value: unknown): value is HooksAction =>
-  value === 'install' || value === 'uninstall'
+const ACTION = z.enum(['install', 'uninstall'])
+const INVALID = { error: t('pedido inválido') }
 
 /** Confere a resposta que veio da página antes de ela chegar ao rastreador. */
 function parseAnswer(value: unknown): SessionAnswer | null {
@@ -46,11 +47,9 @@ function parseAnswer(value: unknown): SessionAnswer | null {
 /** IPC da aba Sessões: a lista, as respostas aos pedidos, os atalhos e os hooks. */
 export function setupSessionsIpc(options: SessionsIpcOptions): void {
   const { sessions, isChat } = options
-  const id = (value: unknown): string | null =>
-    typeof value === 'string' && value.length < 200 ? value : null
 
-  ipcMain.handle(IPC.sessionsGet, (event): SessionsSnapshot | null => {
-    if (!isChat(event.sender)) return null
+  const from = bySender(isChat)
+  handle(IPC.sessionsGet, from, [], null, (): SessionsSnapshot | null => {
     const listening = options.listening()
     return {
       hooks: hooksStatus(),
@@ -59,40 +58,25 @@ export function setupSessionsIpc(options: SessionsIpcOptions): void {
       sessions: sessions.list()
     }
   })
-  ipcMain.on(
-    IPC.sessionsAnswer,
-    (event, sessionId: unknown, requestId: unknown, value: unknown) => {
-      const answer = parseAnswer(value)
-      if (!isChat(event.sender) || !id(sessionId) || !id(requestId) || !answer) return
-      sessions.answer(sessionId as string, requestId as string, answer)
-    }
-  )
-  ipcMain.handle(IPC.sessionsFocus, async (event, sessionId: unknown): Promise<FocusResult> => {
-    const where =
-      isChat(event.sender) && id(sessionId) ? sessions.locate(sessionId as string) : null
-    if (!where) return { ok: false, message: t('Não achei esta sessão.') }
+  listen(IPC.sessionsAnswer, from, [arg.id, arg.id, arg.any], (sessionId, requestId, value) => {
+    const answer = parseAnswer(value)
+    if (answer) sessions.answer(sessionId, requestId, answer)
+  })
+  const notFound: FocusResult = { ok: false, message: t('Não achei esta sessão.') }
+  handle(IPC.sessionsFocus, from, [arg.id], notFound, async (sessionId): Promise<FocusResult> => {
+    const where = sessions.locate(sessionId)
+    if (!where) return notFound
     if (!where.alive) return { ok: false, message: t('Esta sessão já foi encerrada.') }
     return focusTerminal(where)
   })
-  ipcMain.on(IPC.sessionsFolder, (event, sessionId: unknown) => {
-    const where =
-      isChat(event.sender) && id(sessionId) ? sessions.locate(sessionId as string) : null
+  listen(IPC.sessionsFolder, from, [arg.id], (sessionId) => {
+    const where = sessions.locate(sessionId)
     if (where?.cwd) options.openFolder(where.cwd)
   })
-  ipcMain.on(IPC.sessionsContinue, (event, sessionId: unknown) => {
-    if (isChat(event.sender) && id(sessionId)) options.continueInChat(sessionId as string)
-  })
-  ipcMain.on(IPC.sessionsForget, (event, sessionId: unknown) => {
-    if (isChat(event.sender) && id(sessionId)) sessions.forget(sessionId as string)
-  })
-  ipcMain.handle(IPC.hooksPreview, (event, action: unknown) => {
-    if (!isChat(event.sender) || !isAction(action)) return { error: t('pedido inválido') }
-    return previewHooks(action)
-  })
-  ipcMain.handle(IPC.hooksApply, (event, action: unknown, fingerprint: unknown) => {
-    if (!isChat(event.sender) || !isAction(action) || typeof fingerprint !== 'string') {
-      return { error: t('pedido inválido') }
-    }
+  listen(IPC.sessionsContinue, from, [arg.id], (sessionId) => options.continueInChat(sessionId))
+  listen(IPC.sessionsForget, from, [arg.id], (sessionId) => sessions.forget(sessionId))
+  handle(IPC.hooksPreview, from, [ACTION], INVALID, (action) => previewHooks(action))
+  handle(IPC.hooksApply, from, [ACTION, arg.text], INVALID, (action, fingerprint) => {
     const result = applyHooks(action, fingerprint)
     options.changed()
     return result

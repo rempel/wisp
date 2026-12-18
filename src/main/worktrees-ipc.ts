@@ -3,8 +3,8 @@
 // pasta dela (nunca um caminho mandado pela página). Desde a Fase 111, o pedido pronto de Commit e
 // PR, e o caminho de volta: um pedido (o CI vermelho do PR) para a caixa da conversa da cópia.
 
-import { ipcMain } from 'electron'
-import type { IpcMainEvent, IpcMainInvokeEvent } from 'electron'
+import { arg, handle } from './ipc-handle'
+import type { From } from './ipc-handle'
 import { basename } from 'path'
 import type { ChatTabs } from './chat-tabs'
 import { getConfig } from './config'
@@ -18,7 +18,7 @@ import { projectOf } from '../shared/projects'
 import { t } from '../shared/i18n'
 
 export interface WorktreesIpcOptions {
-  fromChat(event: IpcMainEvent | IpcMainInvokeEvent): boolean
+  fromChat: From
   tabs: ChatTabs
   /** Manda um evento de uma conversa para a página (o rascunho da caixa). */
   toPage(conversation: string, event: ChatEvent): void
@@ -66,25 +66,29 @@ export function setupWorktrees(options: WorktreesIpcOptions): {
     }, 5000)
   }
 
-  const of = (event: IpcMainInvokeEvent, id: unknown): Worktree | null => {
-    if (!worktrees || !fromChat(event) || typeof id !== 'string') return null
-    return worktrees.byDir(tabs.conversationById(id)?.folder ?? null)
-  }
+  const of = (id: string): Worktree | null =>
+    worktrees ? worktrees.byDir(tabs.conversationById(id)?.folder ?? null) : null
+  const notCopy: WorktreeResult = { ok: false, message: t('Essa conversa não está numa cópia.') }
 
-  ipcMain.handle(IPC.worktreeStatus, async (event, id: unknown): Promise<WorktreeStatus | null> => {
-    const worktree = of(event, id)
-    if (!worktree || !worktrees) return null
-    const base = { repo: tilde(worktree.repo), branch: worktree.branch }
-    try {
-      return { ...base, changes: await worktrees.changes(worktree) }
-    } catch (err) {
-      return { ...base, changes: [], error: (err as Error).message }
+  handle(
+    IPC.worktreeStatus,
+    fromChat,
+    [arg.id],
+    null,
+    async (id): Promise<WorktreeStatus | null> => {
+      const worktree = of(id)
+      if (!worktree || !worktrees) return null
+      const base = { repo: tilde(worktree.repo), branch: worktree.branch }
+      try {
+        return { ...base, changes: await worktrees.changes(worktree) }
+      } catch (err) {
+        return { ...base, changes: [], error: (err as Error).message }
+      }
     }
-  })
-  ipcMain.handle(IPC.worktreeJoin, async (event, id: unknown): Promise<WorktreeResult> => {
-    const worktree = of(event, id)
-    if (!worktree || !worktrees)
-      return { ok: false, message: t('Essa conversa não está numa cópia.') }
+  )
+  handle(IPC.worktreeJoin, fromChat, [arg.id], notCopy, async (id): Promise<WorktreeResult> => {
+    const worktree = of(id)
+    if (!worktree || !worktrees) return notCopy
     try {
       const { files } = await worktrees.join(worktree)
       return {
@@ -102,12 +106,10 @@ export function setupWorktrees(options: WorktreesIpcOptions): {
     }
   })
   // Commit e PR (Fase 111): o pedido pronto na caixa, para você revisar e mandar.
-  ipcMain.handle(IPC.worktreePr, (event, id: unknown): WorktreeResult => {
-    const worktree = of(event, id)
-    const conversation = typeof id === 'string' ? tabs.conversationById(id) : undefined
-    if (!worktree || !conversation) {
-      return { ok: false, message: t('Essa conversa não está numa cópia.') }
-    }
+  handle(IPC.worktreePr, fromChat, [arg.id], notCopy, (id): WorktreeResult => {
+    const worktree = of(id)
+    const conversation = tabs.conversationById(id)
+    if (!worktree || !conversation) return notCopy
     conversation.setDraft(prPrompt(worktree))
     toPage(conversation.id, { type: 'draft', text: conversation.draft })
     return { ok: true, message: t('O pedido de Commit e PR está na caixa: revise e mande.') }
@@ -129,13 +131,12 @@ export function setupWorktrees(options: WorktreesIpcOptions): {
     options.show()
     return true
   }
-  ipcMain.handle(IPC.worktreeDiscard, async (event, id: unknown): Promise<WorktreeResult> => {
-    const worktree = of(event, id)
-    if (!worktree || !worktrees)
-      return { ok: false, message: t('Essa conversa não está numa cópia.') }
+  handle(IPC.worktreeDiscard, fromChat, [arg.id], notCopy, async (id): Promise<WorktreeResult> => {
+    const worktree = of(id)
+    if (!worktree || !worktrees) return notCopy
     // A aba fecha antes (a conversa fica no histórico): o Claude Code dela sai da pasta, que no
     // Windows não sai do disco com um processo dentro. Depois, algumas tentativas.
-    tabs.close(id as string)
+    tabs.close(id)
     let problem: Error | null = null
     for (let attempt = 0; attempt < 10; attempt++) {
       try {

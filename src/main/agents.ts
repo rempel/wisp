@@ -4,8 +4,10 @@
 // arquivo velho ganha um backup ao lado (`<nome>.md.backup-wisp-<data>`, que o Claude Code não
 // lê) e gravar só vale se o arquivo ainda estiver como na prévia. Apagar manda para a lixeira.
 
-import { ipcMain, shell } from 'electron'
+import { shell } from 'electron'
 import type { WebContents } from 'electron'
+import { z } from 'zod'
+import { arg, bySender, handle } from './ipc-handle'
 import { createHash } from 'crypto'
 import {
   existsSync,
@@ -220,34 +222,28 @@ const folderOf = (folder: unknown): string | null =>
 
 /** O IPC dos subagentes: só o painel pede. */
 export function setupAgentsIpc(isSender: (sender: WebContents) => boolean): void {
-  ipcMain.handle(IPC.agentsList, (event, folder: unknown): AgentInfo[] =>
-    isSender(event.sender) ? listAgents(folderOf(folder)) : []
+  const from = bySender(isSender)
+  const folder = z.unknown().transform(folderOf)
+  const spec = z.unknown().refine(validSpec)
+  const invalid: AgentResult = { ok: false, message: t('pedido inválido') }
+  handle(IPC.agentsList, from, [folder], [], (where): AgentInfo[] => listAgents(where))
+  handle(IPC.agentsPreview, from, [spec, folder], { error: t('pedido inválido') }, (value, where) =>
+    previewAgent(value, where)
   )
-  ipcMain.handle(IPC.agentsPreview, (event, spec: unknown, folder: unknown) => {
-    if (!isSender(event.sender) || !validSpec(spec)) return { error: t('pedido inválido') }
-    return previewAgent(spec, folderOf(folder))
-  })
-  ipcMain.handle(
+  handle(
     IPC.agentsSave,
-    (event, spec: unknown, folder: unknown, fingerprint: unknown): AgentResult => {
-      if (!isSender(event.sender) || !validSpec(spec) || typeof fingerprint !== 'string') {
-        return { ok: false, message: t('pedido inválido') }
-      }
-      return saveAgent(spec, folderOf(folder), fingerprint)
-    }
+    from,
+    [spec, folder, arg.text],
+    invalid,
+    (value, where, fingerprint): AgentResult => saveAgent(value, where, fingerprint)
   )
-  ipcMain.handle(
+  handle(
     IPC.agentsRemove,
-    async (event, scope: unknown, file: unknown, folder: unknown): Promise<AgentResult> => {
-      if (!isSender(event.sender) || (scope !== 'personal' && scope !== 'project')) {
-        return { ok: false, message: t('pedido inválido') }
-      }
-      if (typeof file !== 'string' || !AGENT_NAME.test(file)) {
-        return { ok: false, message: t('pedido inválido') }
-      }
-      const agent = listAgents(folderOf(folder)).find(
-        (item) => item.scope === scope && item.file === file
-      )
+    from,
+    [z.enum(['personal', 'project']), z.string().regex(AGENT_NAME), folder],
+    invalid,
+    async (scope, file, where): Promise<AgentResult> => {
+      const agent = listAgents(where).find((item) => item.scope === scope && item.file === file)
       if (!agent) return { ok: false, message: t('Esse subagente não existe mais.') }
       try {
         await shell.trashItem(agent.path)

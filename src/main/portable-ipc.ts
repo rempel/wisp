@@ -1,8 +1,8 @@
 // Levar o Wisp junto nas configurações (Fase 31): exportar para um arquivo (escolhido no diálogo
 // do sistema) e importar, com a prévia antes e o backup do config.json.
 
-import { ipcMain } from 'electron'
 import type { WebContents } from 'electron'
+import { arg, bySender, handle } from './ipc-handle'
 import { chmodSync, existsSync, readFileSync, statSync, writeFileSync } from 'fs'
 import { join } from 'path'
 import { backupFile, stamp } from './backup'
@@ -43,11 +43,14 @@ function readPortable(path: string): string | { error: string } {
 export function setupPortableIpc({ isSender, version }: PortableIpcOptions): void {
   /** O arquivo da prévia: só ele é importado, e só se não mudou. */
   let pending: { path: string; fingerprint: string } | null = null
+  const from = bySender(isSender)
 
-  ipcMain.handle(
+  handle(
     IPC.portableExport,
-    async (event, withHistory: unknown): Promise<PortableResult> => {
-      if (!isSender(event.sender)) return null
+    from,
+    [arg.any],
+    null,
+    async (withHistory): Promise<PortableResult> => {
       const today = new Date().toISOString().slice(0, 10)
       const path = await pickSaveFile(
         t('Exportar o Wisp'),
@@ -75,10 +78,12 @@ export function setupPortableIpc({ isSender, version }: PortableIpcOptions): voi
     }
   )
 
-  ipcMain.handle(
+  handle(
     IPC.portablePick,
-    async (event): Promise<PortablePreview | { error: string } | null> => {
-      if (!isSender(event.sender)) return null
+    from,
+    [],
+    null,
+    async (): Promise<PortablePreview | { error: string } | null> => {
       pending = null
       const path = await pickOpenFile(t('Importar para o Wisp'), FILTERS, null)
       if (!path) return null
@@ -96,8 +101,7 @@ export function setupPortableIpc({ isSender, version }: PortableIpcOptions): voi
     }
   )
 
-  ipcMain.handle(IPC.portableImport, async (event): Promise<PortableResult> => {
-    if (!isSender(event.sender)) return null
+  handle(IPC.portableImport, from, [], null, async (): Promise<PortableResult> => {
     if (!pending) return { ok: false, message: t('Escolha o arquivo antes.') }
     const { path, fingerprint } = pending
     pending = null

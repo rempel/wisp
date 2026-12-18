@@ -15,8 +15,9 @@
 //   configuração diz para ligar só numa rede sua;
 // - sem criptografia: é HTTP numa rede sua (o settings diz). Nada sai da rede local.
 
-import { app, ipcMain } from 'electron'
-import type { IpcMainInvokeEvent } from 'electron'
+import { app } from 'electron'
+import { handle } from './ipc-handle'
+import type { From } from './ipc-handle'
 import { createHash, randomBytes, timingSafeEqual } from 'crypto'
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'fs'
 import { createServer } from 'http'
@@ -348,10 +349,7 @@ async function readJson(req: IncomingMessage): Promise<Record<string, unknown> |
 }
 
 /** Liga a página do celular conforme o config (`phoneChat`) e responde à tela de configurações. */
-export function setupRemoteChat(
-  fromChat: (event: IpcMainInvokeEvent) => boolean,
-  context: RemoteContext
-): RemoteChat {
+export function setupRemoteChat(fromChat: From, context: RemoteContext): RemoteChat {
   let error: string | null = null
   // Nos testes de ponta a ponta, sem uma rede local de verdade, o endereço vem do ambiente.
   const testAddress = process.env.WISP_TEST_LAN_ADDRESS
@@ -381,13 +379,11 @@ export function setupRemoteChat(
     devices: remote.devices(),
     error: getConfig().phoneChat ? error : null
   })
-  ipcMain.handle(IPC.remoteChatState, async (event) => {
-    if (!fromChat(event)) return null
+  handle(IPC.remoteChatState, fromChat, [], null, async (): Promise<RemoteChatState | null> => {
     await sync()
     return state()
   })
-  ipcMain.handle(IPC.remoteChatForget, (event) => {
-    if (!fromChat(event)) return null
+  handle(IPC.remoteChatForget, fromChat, [], null, (): RemoteChatState | null => {
     remote.forget()
     return state()
   })

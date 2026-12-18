@@ -1457,14 +1457,18 @@ Propostas, sem ordem fechada. Cada uma vira uma fase, com o aceite dela, quando 
   outra máquina sempre ligada (um contêiner Docker, por exemplo), onde moram a memória, a
   agenda, o batimento e o Telegram, funcionando com o computador desligado. O desktop vira uma
   janela para ele, e o que mexe no seu computador (apps, arquivos, a bancada) vira um pedido ao
-  desktop, quando ele estiver ligado. Pede um desenho à parte: a ligação entre os dois (e de
-  fora de casa), onde rodam o Claude Code e os cards, e a mudança da memória de máquina.
+  desktop, quando ele estiver ligado. O desenho está em
+  [docs/MODO-SERVIDOR.md](docs/MODO-SERVIDOR.md): o que mora onde, o servidor em Node sem janela,
+  o pareamento e o canal, a memória de uma máquina para a outra e as fases S1 a S5, esperando as
+  decisões da §9 dele.
 
 **Para o Windows**
 
 - **O Claude Code dentro do WSL (G).** A conversa inteira rodando na distribuição (hoje, só o
   terminal da bancada, Fase 68): o servidor das ferramentas e os hooks precisam de um caminho
-  entre o WSL e o Windows.
+  entre o WSL e o Windows. O desenho está em [docs/WSL.md](docs/WSL.md): o Claude Code subido
+  dentro, a ponte do MCP por stdio, os hooks pela interoperação, os caminhos de ida e volta e as
+  fases W1 a W4, esperando as decisões da §8 dele.
 
 **Para o código**
 
@@ -1475,13 +1479,18 @@ Propostas, sem ordem fechada. Cada uma vira uma fase, com o aceite dela, quando 
   `ipc-chat.ts`), os atalhos do `Chat.tsx` (`useChatKeys.ts`), o painel vazio e os comandos do
   `Pane.tsx` (`PaneEmpty.tsx`, `announce.ts`, `slash.ts`) e o Mascote e sons do `SettingsView.tsx`
   (`MascotSection.tsx`). Todos ficaram abaixo de 900 linhas.
-- **O IPC conferido num lugar só (M).** Cada canal confere quem mandou e os tipos à mão. O `zod` já
-  está no projeto: um `handle(canal, esquema, função)` tira umas centenas de linhas e um tipo de
-  erro inteiro.
+- ~~**O IPC conferido num lugar só (M).**~~ Feito: os 216 canais dos 35 módulos do main passam
+  pelo `handle(canal, quem, esquemas, barrado, função)` e pelo `listen` do `ipc-handle.ts`, com um
+  esquema zod por argumento; a função recebe os tipos certos, e um argumento fora do esquema barra
+  o pedido inteiro. Só a camada do recorte de área, que liga e desliga os canais a cada recorte,
+  ficou no `ipcMain` direto.
 - **Os testes de ponta a ponta (P).** O CI já roda os 50 roteiros em três partes paralelas; ainda
   há uns 200 `sleep` fixos para trocar por `waitFor`.
-- **A documentação (P).** O README tem 150 KB: o guia de uso por assunto em `docs/guia/`, com o
-  README só com o começo, fica mais fácil de ler e de manter.
+- ~~**A documentação (P).**~~ Feito: o README ficou só com o começo, e o guia de 189 KB virou 14
+  páginas por assunto em `docs/guia/` (instalar, conversas, bancada, Início e pentester, memória,
+  Claude Code, voz e tarefas, celular e integrações, ilha e paleta, atalhos e mascote,
+  configuração, privacidade, problemas e desenvolvimento), com o `docs/GUIA.md` como índice. Um
+  teste confere cada link relativo e cada âncora da documentação.
 - **Versões (P).** O projeto está na 0.1.0, sem nenhuma tag: cortar a 0.2.0 com o que foi validado
   até a Fase 58, e uma versão a cada leva de fases validadas.
 

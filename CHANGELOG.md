@@ -393,6 +393,10 @@ O que mudou em cada versão do Wisp. O detalhe de cada fase (e o que ficou de fo
 - Os sete arquivos que tinham voltado a encostar nas 1.000 linhas (`chat.ts`, `conversation.ts`,
   `ipc.ts`, `Chat.tsx`, `index.ts`, `Pane.tsx` e `SettingsView.tsx`) cederam um pedaço cada a um
   módulo novo, sem mudar o que o app faz.
+- O guia de uso virou uma página por assunto em `docs/guia/`, com o `docs/GUIA.md` como índice; um
+  teste confere os links e as âncoras da documentação.
+- O IPC é conferido num lugar só (`ipc-handle.ts`): cada canal diz quem pode pedir e o esquema zod
+  de cada argumento, e um pedido fora do esquema não chega à função.
 - O CI ganhou o job **Dependências**, que avisa quando o `npm audit`, o Electron ou o Claude Code
   pedem atualização (sem derrubar o CI).
 - Dependências atualizadas pelo `npm audit fix`: o Electron 44.9.3 (era o 44.7.0) e, no servidor

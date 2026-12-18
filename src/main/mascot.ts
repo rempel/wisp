@@ -1,9 +1,12 @@
-import { BrowserWindow, ipcMain, screen } from 'electron'
-import type { IpcMainEvent, Rectangle } from 'electron'
+import { BrowserWindow, screen } from 'electron'
+import type { Rectangle } from 'electron'
 import { statSync } from 'fs'
 import { basename, isAbsolute } from 'path'
+import { z } from 'zod'
 import { isThumbnail } from './attachments'
 import { getConfig, updateConfig } from './config'
+import { arg, listen } from './ipc-handle'
+import type { From } from './ipc-handle'
 import type { Point } from './config'
 import { islandBounds, islandRect } from './island'
 import { IslandController, parseIslandAction } from './island-state'
@@ -90,50 +93,38 @@ export interface MascotHandlers {
 /** Cria a janela do mascote e liga o arraste, os cliques e o resto do que vem da página. */
 export function setupMascot(options: MascotHandlers): void {
   handlers = options
-  ipcMain.on(IPC.mascotDragStart, onDragStart)
-  ipcMain.on(IPC.mascotDragEnd, onDragEnd)
-  ipcMain.on(IPC.mascotClick, (event) => {
-    if (fromMascot(event)) options.click()
-  })
-  ipcMain.on(IPC.mascotReady, (event) => {
-    if (!fromMascot(event)) return
-    event.sender.send(IPC.mascotState, view)
-    event.sender.send(IPC.mascotAccessory, accessory)
-    event.sender.send(IPC.mascotAvatar, avatar)
-    event.sender.send(IPC.mascotAct, { kind: 'style', dance: danceStyle } satisfies MascotAct)
-    event.sender.send(IPC.mascotMotion, reduceMotion)
-    event.sender.send(IPC.mascotIsland, islandView())
+  listen(IPC.mascotDragStart, fromMascot, [z.number(), z.number()], onDragStart)
+  listen(IPC.mascotDragEnd, fromMascot, [arg.any], (withCtrl) => onDragEnd(withCtrl === true))
+  listen(IPC.mascotClick, fromMascot, [], () => options.click())
+  listen(IPC.mascotReady, fromMascot, [], () => {
+    const page = mascotWin?.webContents
+    if (!page) return
+    page.send(IPC.mascotState, view)
+    page.send(IPC.mascotAccessory, accessory)
+    page.send(IPC.mascotAvatar, avatar)
+    page.send(IPC.mascotAct, { kind: 'style', dance: danceStyle } satisfies MascotAct)
+    page.send(IPC.mascotMotion, reduceMotion)
+    page.send(IPC.mascotIsland, islandView())
     options.ready()
     greeting.ready = true
     maybeGreet()
   })
-  ipcMain.on(IPC.mascotHover, (event, inside: unknown) => {
-    if (!fromMascot(event) || typeof inside !== 'boolean') return
+  listen(IPC.mascotHover, fromMascot, [arg.flag], (inside) => {
     island?.hover(inside)
     options.hover(inside)
   })
-  ipcMain.on(IPC.islandAction, (event, sent: unknown) => {
-    if (!fromMascot(event)) return
+  listen(IPC.islandAction, fromMascot, [arg.any], (sent) => {
     const action = parseIslandAction(sent)
     if (action) onIslandAction(action)
   })
-  ipcMain.on(IPC.mascotActivity, (event) => {
-    if (fromMascot(event)) options.activity()
-  })
-  ipcMain.on(IPC.mascotMenu, (event) => {
-    if (fromMascot(event)) options.menu()
-  })
-  ipcMain.on(IPC.soundPlay, (event, name: unknown) => {
-    if (fromMascot(event) && SOUND_NAMES.includes(name as SoundName))
-      options.sound(name as SoundName)
-  })
-  ipcMain.on(IPC.voiceEvent, (event, sent: unknown) => {
-    if (!fromMascot(event)) return
+  listen(IPC.mascotActivity, fromMascot, [], () => options.activity())
+  listen(IPC.mascotMenu, fromMascot, [], () => options.menu())
+  listen(IPC.soundPlay, fromMascot, [z.enum(SOUND_NAMES)], (name) => options.sound(name))
+  listen(IPC.voiceEvent, fromMascot, [arg.any], (sent) => {
     const checked = checkVoiceEvent(sent)
     if (checked) options.voice(checked)
   })
-  ipcMain.on(IPC.mascotDrop, (event, dropped: unknown) => {
-    if (!fromMascot(event)) return
+  listen(IPC.mascotDrop, fromMascot, [arg.any], (dropped) => {
     const checked = checkDropped(dropped)
     if (checked.files.length || checked.problems.length) options.drop(checked)
   })
@@ -511,16 +502,9 @@ function stopDrag(): void {
   drag = null
 }
 
-function fromMascot(event: IpcMainEvent): boolean {
-  return mascotWin !== null && event.sender === mascotWin.webContents
-}
+const fromMascot: From = (event) => mascotWin !== null && event.sender === mascotWin.webContents
 
-function isFiniteNumber(value: unknown): value is number {
-  return typeof value === 'number' && Number.isFinite(value)
-}
-
-function onDragStart(event: IpcMainEvent, offsetX: unknown, offsetY: unknown): void {
-  if (!fromMascot(event) || !isFiniteNumber(offsetX) || !isFiniteNumber(offsetY)) return
+function onDragStart(offsetX: number, offsetY: number): void {
   // A ilha fica no topo: não se arrasta.
   if (island) return
   stopDrag()
@@ -532,14 +516,14 @@ function onDragStart(event: IpcMainEvent, offsetX: unknown, offsetY: unknown): v
   followCursor()
 }
 
-function onDragEnd(event: IpcMainEvent, withCtrl: unknown): void {
-  if (!fromMascot(event) || !drag || !mascotWin) return
+function onDragEnd(withCtrl: boolean): void {
+  if (!drag || !mascotWin) return
   followCursor()
   const from = drag.from
   stopDrag()
   // Solto com o Ctrl (Fase 48): mostra a janela de baixo ao Claude, e o mascote volta para onde
   // estava (ele só foi levar o recado).
-  if (withCtrl === true && handlers?.dropped) {
+  if (withCtrl && handlers?.dropped) {
     handlers.dropped(screen.getCursorScreenPoint())
     mascotWin.setPosition(from[0], from[1])
     handlers.moved()

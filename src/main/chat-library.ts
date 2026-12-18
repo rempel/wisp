@@ -4,8 +4,8 @@
 
 import { pentestChat } from './pentest'
 import { setupWorktrees } from './worktrees-ipc'
-import { clipboard, ipcMain } from 'electron'
-import type { BrowserWindow, IpcMainEvent, IpcMainInvokeEvent } from 'electron'
+import { clipboard } from 'electron'
+import type { BrowserWindow } from 'electron'
 import { writeFileSync } from 'fs'
 import { homedir } from 'os'
 import { join } from 'path'
@@ -17,6 +17,8 @@ import { exportFileName, exportMarkdown } from './export'
 import { setPinned } from './history'
 import type { History, SavedConversation } from './history'
 import { checkTarget, SearchIndex } from './history-search'
+import { arg, handle } from './ipc-handle'
+import type { From } from './ipc-handle'
 import { tilde, usableFolder } from './folders'
 import { setupRemoteChat } from './remote-chat'
 import { setupBoard } from './board'
@@ -42,7 +44,7 @@ import type { PromptValues } from '../shared/prompts'
 
 export interface LibraryContext {
   /** O IPC veio da página do painel? */
-  fromChat(event: IpcMainEvent | IpcMainInvokeEvent): boolean
+  fromChat: From
   /** A janela do painel (para os diálogos do sistema), se existe. */
   window(): BrowserWindow | null
   /** O histórico (só lê, lista e apaga: cada conversa grava a sua). */
@@ -78,6 +80,7 @@ export function promptValues(folder: string | null, copied = '', event = ''): Pr
 /** Devolve o índice da busca, para o app fechar com ele gravado. */
 export function registerLibrary(ctx: LibraryContext): SearchIndex {
   const { fromChat, store, tabs, toPage } = ctx
+  const INVALID: FolderResult = { ok: false, message: t('pedido inválido') }
   const conversations = (): Conversation[] => tabs.conversations()
   const win = (): BrowserWindow | null => ctx.window()
   const index = new SearchIndex(store)
@@ -106,27 +109,21 @@ export function registerLibrary(ctx: LibraryContext): SearchIndex {
     }
     return { ok: true, path: tilde(file) }
   }
-  ipcMain.handle(IPC.chatExport, (event, id: unknown) => {
-    const conversation =
-      typeof id === 'string' && fromChat(event) ? tabs.conversationById(id) : undefined
+  handle(IPC.chatExport, fromChat, [arg.id], null, async (id): Promise<ExportResult> => {
+    const conversation = tabs.conversationById(id)
     if (!conversation) return null
     const historyId = conversation.historyId
     return exportConversation(historyId ? conversation.history.load(historyId) : null)
   })
-  ipcMain.handle(IPC.historyExport, (event, id: unknown) => {
-    if (!fromChat(event) || typeof id !== 'string') return null
+  handle(IPC.historyExport, fromChat, [arg.id], null, (id) => {
     const open = conversations().find((conversation) => conversation.historyId === id)
     return exportConversation(open ? open.history.load(id) : store.load(id))
   })
-  ipcMain.handle(IPC.historyPin, (event, id: unknown, pinned: unknown) => {
-    if (!fromChat(event) || typeof id !== 'string' || typeof pinned !== 'boolean') return false
-    return setPinned(id, pinned)
-  })
-  ipcMain.handle(IPC.historyList, (event) => (fromChat(event) ? store.list(openIds()) : []))
-  ipcMain.handle(IPC.historySearch, (event, query: unknown) => {
-    if (!fromChat(event) || typeof query !== 'string') return []
-    return index.search(query.slice(0, 200), store.list(openIds()))
-  })
+  handle(IPC.historyPin, fromChat, [arg.id, arg.flag], false, (id, pinned) => setPinned(id, pinned))
+  handle(IPC.historyList, fromChat, [], [], () => store.list(openIds()))
+  handle(IPC.historySearch, fromChat, [arg.text], [], (query) =>
+    index.search(query.slice(0, 200), store.list(openIds()))
+  )
   /** Abre uma conversa guardada numa aba (ou mostra a aba dela); null se não deu. */
   const openSaved = (
     id: string,
@@ -150,12 +147,14 @@ export function registerLibrary(ctx: LibraryContext): SearchIndex {
     tabs.show(conversation.id)
     return conversation
   }
-  ipcMain.handle(IPC.historyOpen, (event, id: unknown, at: unknown) => {
-    if (!fromChat(event) || typeof id !== 'string') return false
-    return openSaved(id, checkTarget(at)) !== null
-  })
-  ipcMain.handle(IPC.historyDelete, (event, id: unknown) => {
-    if (!fromChat(event) || typeof id !== 'string') return false
+  handle(
+    IPC.historyOpen,
+    fromChat,
+    [arg.id, arg.any],
+    false,
+    (id, at) => openSaved(id, checkTarget(at)) !== null
+  )
+  handle(IPC.historyDelete, fromChat, [arg.id], false, (id) => {
     const open = conversations().find((conversation) => conversation.historyId === id)
     const removed = open ? open.history.remove(id) : store.remove(id)
     // O que foi dito nela sai também do índice da busca, na hora.
@@ -198,7 +197,7 @@ export function registerLibrary(ctx: LibraryContext): SearchIndex {
     })),
     ...copies.saved()
   ]
-  ipcMain.handle(IPC.tabsProjects, (event): FolderChoice[] => (fromChat(event) ? projects() : []))
+  handle(IPC.tabsProjects, fromChat, [], [], (): FolderChoice[] => projects())
   // Conversar pelo celular na rede local (Fase 54): liga e desliga com o config.
   setupRemoteChat(fromChat, {
     tabs,
@@ -220,10 +219,12 @@ export function registerLibrary(ctx: LibraryContext): SearchIndex {
       return prompt ? expandPrompt(prompt.text, promptValues(folder)) : null
     }
   })
-  ipcMain.handle(
+  handle(
     IPC.tabsOpenFolder,
-    async (event, path: unknown, worktree: unknown): Promise<FolderResult> => {
-      if (!fromChat(event)) return { ok: false, message: t('pedido inválido') }
+    fromChat,
+    [arg.any, arg.any],
+    INVALID,
+    async (path, worktree): Promise<FolderResult> => {
       let chosen: string | null
       if (typeof path === 'string') {
         // Da página, só um projeto da lista; outra pasta, só escolhida no diálogo do sistema.
@@ -256,12 +257,12 @@ export function registerLibrary(ctx: LibraryContext): SearchIndex {
   )
   // Revisar um PR (Fase 78): uma conversa numa cópia do projeto, no commit do PR, com o pedido
   // de revisão pronto na caixa.
-  ipcMain.handle(
+  handle(
     IPC.tabsReviewPr,
-    async (event, id: unknown, reference: unknown): Promise<FolderResult> => {
-      if (!fromChat(event) || typeof id !== 'string' || typeof reference !== 'string') {
-        return { ok: false, message: t('pedido inválido') }
-      }
+    fromChat,
+    [arg.id, arg.text],
+    INVALID,
+    async (id, reference): Promise<FolderResult> => {
       const wanted = prReference(reference)
       if (!wanted) return { ok: false, message: t('Diga o número ou o endereço do PR.') }
       const folder = tabs.conversationById(id)?.folder
@@ -288,11 +289,13 @@ export function registerLibrary(ctx: LibraryContext): SearchIndex {
       }
     }
   )
-  ipcMain.handle(IPC.promptsList, (event) => (fromChat(event) ? getConfig().prompts : []))
-  ipcMain.handle(
+  handle(IPC.promptsList, fromChat, [], [], () => getConfig().prompts)
+  handle(
     IPC.promptsExpand,
-    async (event, id: unknown, name: unknown): Promise<string | null> => {
-      if (!fromChat(event) || typeof name !== 'string') return null
+    fromChat,
+    [arg.any, arg.text],
+    null,
+    async (id, name): Promise<string | null> => {
       const prompt = getConfig().prompts.find((item) => item.name === name)
       if (!prompt) return null
       const conversation = typeof id === 'string' ? tabs.conversationById(id) : undefined

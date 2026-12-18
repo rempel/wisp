@@ -1,7 +1,7 @@
 # Como o Wisp funciona por dentro
 
 O detalhe técnico de cada parte do Wisp: os processos, os protocolos, as decisões de segurança e
-o porquê de cada escolha. A visão geral está no [README](GUIA.md#como-funciona); o que cada
+o porquê de cada escolha. A visão geral está no [README](guia/desenvolvimento.md#como-funciona); o que cada
 fase trouxe, no [histórico das fases](HISTORICO.md); o que vem depois, no [ROADMAP](../ROADMAP.md).
 
 ## Os arquivos
@@ -94,6 +94,7 @@ src/
 │  ├─ integrations.ts # as integrações com o sistema, ligadas e desligadas pelo config (Fases 64 a 72)
 │  ├─ volume-app-win.ts # no Windows: o volume de um programa no mixer (Fase 69)
 │  ├─ chat-ipc.ts    # o que a página pede de uma conversa (saiu do chat.ts): mandar, parar, o modelo, o modo
+│  ├─ ipc-handle.ts  # o IPC conferido num lugar só: quem pode pedir e um esquema zod por argumento
 │  ├─ launch.ts      # subir o projeto: os servidores do launch.json e do package.json, e a espera pela porta (Fase 75)
 │  ├─ pr-review.ts   # revisar um PR: o gh, a cópia do Git no commit do PR e o pedido de revisão (Fase 78)
 │  ├─ window-context.ts # o mascote numa janela: a janela sob o ponto e o print dela (Fase 48)
@@ -275,7 +276,8 @@ resources/
 test/                  # testes de unidade (node --test), com um Claude Code de mentira (que também
                        # tem um modo interativo, para o modo terminal)
 e2e/                   # testes de ponta a ponta: o app num HOME temporário, pelo DevTools
-docs/                  # este arquivo e os roteiros de validação
+docs/                  # este arquivo, o índice do guia (GUIA.md), os roteiros de validação e os desenhos
+docs/guia/             # o guia de uso, uma página por assunto (o GUIA.md é o índice)
 build/                 # ícones dos pacotes, o afterPack do electron-builder e o Flatpak
 electron-builder.yml   # os pacotes .deb e AppImage e o instalador do Windows
 CHANGELOG.md           # as notas de versão
@@ -297,6 +299,15 @@ CONTRIBUTING.md        # o guia de contribuição
   redesenhar o SVG. O corpo é desenhado uma vez só; a luz de cima e os olhos são camadas
   separadas que se movem por cima dele. A chama do fogo-fátuo tremula e a geleca respira com um
   `transform` na camada inteira do corpo (Fase 39), pausado no cochilo.
+- **O IPC conferido num lugar só:** cada canal que a página chama passa pelo `handle` (um
+  pedido com resposta) ou pelo `listen` (um aviso sem resposta) do `ipc-handle.ts`, com três
+  coisas: quem pode pedir (um `From`: a página do painel, a do mascote; o `bySender` faz um a
+  partir do `isSender` dos módulos), um esquema zod por argumento, na ordem (os de sempre ficam no
+  `arg`: o id, o texto, o caminho, a pasta, o sim-ou-não, o número inteiro) e, no `handle`, a
+  resposta para um pedido barrado (um valor ou uma função que a dá na hora). O pedido de outra
+  página, ou com um argumento fora do esquema, não chega à função, que recebe os tipos certos sem
+  os `typeof` à mão. A camada do recorte de área (`area-capture.ts`) é a exceção: ela liga e
+  desliga os dois canais dela a cada recorte, e confere a janela dela direto no `ipcMain`.
 - **Claude Code:** cada conversa é um processo `claude -p` de longa duração, com
   `--input-format stream-json --output-format stream-json --verbose --include-partial-messages`.
   As mensagens entram pelo stdin, uma linha JSON cada, e a resposta chega em eventos pelo

@@ -1,6 +1,6 @@
 // O idioma antes de tudo: os textos guardados em constantes já saem nele (Fase 25).
 import './locale-init'
-import { app, ipcMain, nativeTheme, powerMonitor, screen } from 'electron'
+import { app, nativeTheme, powerMonitor, screen } from 'electron'
 import type { Point } from 'electron'
 import { basename, join } from 'path'
 import appIcon from '../../resources/icon.png?asset'
@@ -8,6 +8,8 @@ import { accessoryFor, msUntilMidnight } from './accessory'
 import { setupAgenda } from './agenda-alerts'
 import { isAutostartEnabled, refreshAutostart, setAutostart } from './autostart'
 import { cleanOldAttachments } from './attachments'
+import { arg, handle, listen } from './ipc-handle'
+import type { From } from './ipc-handle'
 import { runClaudeCli } from './claude-cli'
 import { findBrowser, playwrightServer } from './browser'
 import { setupChat } from './chat'
@@ -362,10 +364,9 @@ async function start(ready: (run: (command: WispCommand) => void) => void): Prom
       menu?.refresh()
     }
   })
-  ipcMain.handle(IPC.soundGet, (event) => (chat?.isSender(event.sender) ? sounds.check() : null))
-  ipcMain.on(IPC.soundSet, (event, enabled: unknown) => {
-    if (chat?.isSender(event.sender) && typeof enabled === 'boolean') sounds.setEnabled(enabled)
-  })
+  const fromChat: From = (event) => chat?.isSender(event.sender) ?? false
+  handle(IPC.soundGet, fromChat, [], null, (): ReturnType<Sounds['check']> | null => sounds.check())
+  listen(IPC.soundSet, fromChat, [arg.flag], (enabled) => sounds.setEnabled(enabled))
 
   chat = setupChat({
     anchor: getMascotBounds,
@@ -432,8 +433,7 @@ async function start(ready: (run: (command: WispCommand) => void) => void): Prom
     locked: () => screenLock.locked
   })
   // A galeria das configurações (Fase 27): mostra uma emoção ou uma dança no mascote.
-  ipcMain.on(IPC.mascotPreview, (event, preview: unknown) => {
-    if (!chat?.isSender(event.sender)) return
+  listen(IPC.mascotPreview, fromChat, [arg.any], (preview) => {
     const value = (preview ?? {}) as { emotion?: unknown; dance?: unknown }
     presence.activity()
     if (isEmotion(value.emotion)) {

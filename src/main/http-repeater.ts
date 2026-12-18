@@ -5,8 +5,10 @@
 // engajamento ativo (e dentro da validade): o resto é recusado, com o motivo. As anotações têm os
 // cookies e os tokens das páginas: não vão para o disco nem saem da janela do painel.
 
-import { ipcMain, session } from 'electron'
+import { session } from 'electron'
 import type { WebContents } from 'electron'
+import { z } from 'zod'
+import { bySender, handle } from './ipc-handle'
 import { engagements } from './pentest'
 import { blockReason } from './pentest-store'
 import type { Engagement } from '../shared/ipc-pentest'
@@ -188,6 +190,14 @@ export async function repeat(
 }
 
 /** Liga a anotação no navegador da bancada e os pedidos da aba. */
+/** A requisição editada: o método, o endereço, os cabeçalhos e o corpo (o repeat confere o resto). */
+const SPEC = z.object({
+  method: z.string(),
+  url: z.string(),
+  headers: z.array(z.tuple([z.string(), z.string()])),
+  body: z.string()
+})
+
 export function setupRepeater(
   partition: string,
   isSender: (sender: WebContents) => boolean,
@@ -235,29 +245,16 @@ export function setupRepeater(
     const engagement = engagements().active()
     return { engagement: engagement?.name ?? null, scope: engagement?.scope ?? [] }
   }
-  ipcMain.handle(IPC_REQUESTS.list, (event) => (isSender(event.sender) ? log.list() : []))
-  ipcMain.handle(IPC_REQUESTS.clear, (event) => {
-    if (isSender(event.sender)) log.clear()
-  })
-  ipcMain.handle(IPC_REQUESTS.scope, (event) =>
-    isSender(event.sender) ? scope() : { engagement: null, scope: [] }
+  const from = bySender(isSender)
+  handle(IPC_REQUESTS.list, from, [], [], () => log.list())
+  handle(IPC_REQUESTS.clear, from, [], undefined, () => log.clear())
+  handle(IPC_REQUESTS.scope, from, [], { engagement: null, scope: [] }, scope)
+  handle(
+    IPC_REQUESTS.send,
+    from,
+    [SPEC],
+    { ok: false, message: t('pedido inválido') },
+    (spec): Promise<RepeatResult> => repeat(spec, engagements().active())
   )
-  ipcMain.handle(IPC_REQUESTS.send, async (event, raw: unknown): Promise<RepeatResult> => {
-    const spec = raw as Partial<RepeatSpec> | null
-    if (
-      !isSender(event.sender) ||
-      !spec ||
-      typeof spec.method !== 'string' ||
-      typeof spec.url !== 'string' ||
-      typeof spec.body !== 'string' ||
-      !Array.isArray(spec.headers) ||
-      !spec.headers.every(
-        (pair) => Array.isArray(pair) && typeof pair[0] === 'string' && typeof pair[1] === 'string'
-      )
-    ) {
-      return { ok: false, message: t('pedido inválido') }
-    }
-    return repeat(spec as RepeatSpec, engagements().active())
-  })
   return log
 }

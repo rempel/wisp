@@ -4,15 +4,18 @@
 // O painel de controle (Fases 94 a 97) pede o resto bloco a bloco: a agenda de um período, a
 // atividade por dia, o que o Wisp fez hoje, as suas tarefas e hábitos, o foco, a música e o clima.
 
-import { app, ipcMain } from 'electron'
-import type { IpcMainInvokeEvent, WebContents } from 'electron'
+import { app } from 'electron'
+import type { WebContents } from 'electron'
 import { readFileSync } from 'fs'
+import { z } from 'zod'
 import type { ActivityLog } from './activity'
 import type { Agenda } from './agenda'
 import { getConfig, notifyConfigChange, updateConfig } from './config'
 import type { FocusMode } from './focus'
 import { heartbeatTasks } from './heartbeat'
 import { Habits, Todos } from './home-store'
+import { arg, handle } from './ipc-handle'
+import type { From } from './ipc-handle'
 import { setupPentest } from './pentest'
 import type { MediaPlayers } from './media'
 import { MEMORY_DIR, personalMemory } from './personal-memory'
@@ -178,10 +181,18 @@ export async function homeSnapshot(deps: HomeDeps): Promise<HomeSnapshot> {
   }
 }
 
+const INVALID = { error: 'pedido inválido' }
+/** Uma mudança na lista (de tarefas, de hábitos, na música): a loja confere o resto. */
+const CHANGE = z.object({}).loose()
+const FOCUS = z
+  .object({ kind: z.unknown(), minutes: z.number().optional().catch(undefined) })
+  .nullable()
+  .catch(null)
+
 export function setupHomeIpc(deps: HomeDeps): void {
   // A página do painel que pediu por último: é ela que fica sabendo das mudanças.
   let page: WebContents | null = null
-  const ok = (event: IpcMainInvokeEvent): boolean => {
+  const ok: From = (event) => {
     const yes = deps.isSender(event.sender)
     if (yes) page = event.sender
     return yes
@@ -201,12 +212,15 @@ export function setupHomeIpc(deps: HomeDeps): void {
   todos().onChange((list) => send(IPC_HOME.todosChanged, list))
   deps.focus?.subscribe(() => send(IPC_HOME.focusChanged, focusState(deps.focus)))
 
-  ipcMain.handle(IPC.homeSnapshot, (event) => (ok(event) ? homeSnapshot(deps) : null))
-  ipcMain.handle(
+  handle(IPC.homeSnapshot, ok, [], null, (): Promise<HomeSnapshot | null> => homeSnapshot(deps))
+  handle(
     IPC_HOME.agenda,
-    async (event, from: unknown, to: unknown): Promise<HomeEvent[] | null> => {
+    ok,
+    [arg.any, arg.any],
+    null,
+    async (from, to): Promise<HomeEvent[] | null> => {
       const agenda = deps.agenda()
-      if (!ok(event) || !agenda?.enabled) return null
+      if (!agenda?.enabled) return null
       if (typeof from !== 'number' || typeof to !== 'number' || to <= from) return []
       const items = await agenda.between(from, Math.min(to, from + MAX_RANGE_MS)).catch(() => [])
       return items.map((item) => ({
@@ -218,63 +232,72 @@ export function setupHomeIpc(deps: HomeDeps): void {
       }))
     }
   )
-  ipcMain.handle(IPC_HOME.activity, (event, days: unknown) =>
-    ok(event) && typeof days === 'number'
-      ? activityDays(deps.live?.().activity ?? null, days, now())
-      : []
+  handle(IPC_HOME.activity, ok, [z.number()], [], (days) =>
+    activityDays(deps.live?.().activity ?? null, days, now())
   )
-  ipcMain.handle(IPC_HOME.feed, (event) => {
-    if (!ok(event)) return []
+  handle(IPC_HOME.feed, ok, [], [], () => {
     try {
       return feedLines(readFileSync(personalMemory().path('diario'), 'utf8'))
     } catch {
       return []
     }
   })
-  ipcMain.handle(IPC_HOME.note, (event, text: unknown) => {
-    if (!ok(event) || typeof text !== 'string') return { error: 'pedido inválido' }
+  handle(IPC_HOME.note, ok, [arg.text], INVALID, (text) => {
     const result = personalMemory().save('memoria', text, { title: t('Início') })
     return result.ok ? { ok: true } : { error: result.error }
   })
-  ipcMain.handle(IPC_HOME.todos, (event) => (ok(event) ? todos().list() : []))
-  ipcMain.handle(IPC_HOME.todoChange, (event, change: unknown) => {
-    if (ok(event) && change && typeof change === 'object') todos().change(change as TodoChange)
-    return todos().list()
-  })
-  ipcMain.handle(IPC_HOME.habits, (event) => (ok(event) ? habits.list() : []))
-  ipcMain.handle(IPC_HOME.habitChange, (event, change: unknown) =>
-    ok(event) && change && typeof change === 'object'
-      ? habits.change(change as HabitChange)
-      : habits.list()
-  )
-  ipcMain.handle(IPC_HOME.focus, (event) => focusState(ok(event) ? deps.focus : undefined))
-  ipcMain.handle(IPC_HOME.focusAction, (event, action: unknown) => {
-    const wanted = action as { kind?: unknown; minutes?: unknown } | null
-    if (ok(event) && deps.focus && wanted?.kind === 'stop') deps.focus.stop()
-    if (ok(event) && deps.focus && wanted?.kind === 'start' && typeof wanted.minutes === 'number') {
-      deps.focus.start(Math.max(1, Math.min(180, Math.round(wanted.minutes))))
+  handle(IPC_HOME.todos, ok, [], [], () => todos().list())
+  handle(
+    IPC_HOME.todoChange,
+    ok,
+    [CHANGE],
+    () => todos().list(),
+    (change) => {
+      todos().change(change as TodoChange)
+      return todos().list()
     }
-    return focusState(deps.focus)
-  })
-  ipcMain.handle(IPC_HOME.music, async (event) =>
-    ok(event)
-      ? ((await deps
-          .live?.()
-          .media?.nowPlaying()
-          .catch(() => null)) ?? null)
-      : null
   )
-  ipcMain.handle(IPC_HOME.musicAction, async (event, action: unknown) => {
-    const media = deps.live?.().media
-    if (ok(event) && media && action && typeof action === 'object') {
-      await media.musicAction(action as IslandMusicAction).catch(() => undefined)
+  handle(IPC_HOME.habits, ok, [], [], () => habits.list())
+  handle(
+    IPC_HOME.habitChange,
+    ok,
+    [CHANGE],
+    () => habits.list(),
+    (change) => habits.change(change as HabitChange)
+  )
+  handle(IPC_HOME.focus, ok, [], focusState(undefined), () => focusState(deps.focus))
+  handle(
+    IPC_HOME.focusAction,
+    ok,
+    [FOCUS],
+    () => focusState(deps.focus),
+    (action) => {
+      if (deps.focus && action?.kind === 'stop') deps.focus.stop()
+      if (deps.focus && action?.kind === 'start' && action.minutes !== undefined) {
+        deps.focus.start(Math.max(1, Math.min(180, Math.round(action.minutes))))
+      }
+      return focusState(deps.focus)
     }
-  })
-  ipcMain.handle(IPC_HOME.weather, (event) =>
-    ok(event) ? weather.get() : { state: 'error', message: '' }
   )
-  ipcMain.handle(IPC_HOME.weatherPlace, async (event, name: unknown) => {
-    if (!ok(event) || typeof name !== 'string') return { error: 'pedido inválido' }
+  handle(
+    IPC_HOME.music,
+    ok,
+    [],
+    null,
+    async () =>
+      (await deps
+        .live?.()
+        .media?.nowPlaying()
+        .catch(() => null)) ?? null
+  )
+  handle(IPC_HOME.musicAction, ok, [CHANGE], undefined, async (action) => {
+    await deps
+      .live?.()
+      .media?.musicAction(action as IslandMusicAction)
+      .catch(() => undefined)
+  })
+  handle(IPC_HOME.weather, ok, [], { state: 'error', message: '' }, () => weather.get())
+  handle(IPC_HOME.weatherPlace, ok, [arg.text], INVALID, async (name) => {
     if (!name.trim()) {
       updateConfig({ weather: null })
       notifyConfigChange()
