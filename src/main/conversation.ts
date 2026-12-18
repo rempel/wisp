@@ -83,7 +83,7 @@ export class Conversation {
         mcpConfig: options.mcpConfig,
         modeFile: options.modeFile,
         permissionMode: options.permissionMode,
-        model: options.modelFor(options.provider),
+        model: options.modelFor(options.provider, options.folder ?? null),
         provider: options.provider,
         folderGate: () => this.checkFolder(),
         onSessionId: (sessionId) => this.history.setSession(sessionId)
@@ -133,6 +133,8 @@ export class Conversation {
     this.session.setFolder(folder)
     this.history.cwd = folder
     this.project = folder ? (folder.split('/').pop() ?? null) : null
+    // Noutra pasta, o modelo pode ser outro: o do projeto dela (Fase 124).
+    this.session.setModel(this.options.modelFor(this.session.currentProvider, folder))
     this.options.host.emit(this, { type: 'folder', folder: folder ? tilde(folder) : null }, false)
   }
 
@@ -182,13 +184,13 @@ export class Conversation {
     if (provider === this.provider) return
     this.session.setProvider(provider)
     this.history.provider = provider
-    this.session.setModel(this.options.modelFor(provider))
+    this.session.setModel(this.options.modelFor(provider, this.folderPath))
     this.tui.restart()
   }
 
-  /** O modelo volta a ser o do config.json (ele pode ter sido editado à mão). */
+  /** O modelo volta a ser o do config.json (ele pode ter sido editado à mão), ou o do projeto. */
   syncModel(): void {
-    this.session.setModel(this.options.modelFor(this.provider))
+    this.session.setModel(this.options.modelFor(this.provider, this.folderPath))
   }
 
   get busy(): boolean {

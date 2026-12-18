@@ -1,10 +1,11 @@
 // Os projetos nas configurações (Fase 77): escolher uma das suas pastas de projetos e dar a ela
 // um nome, uma cor e o modo de permissão de costume. As abas das conversas nela ganham a cor. Desde
-// a Fase 109, também o que uma cópia do Git dele leva (os arquivos fora do Git) e o preparo.
+// a Fase 109, também o que uma cópia do Git dele leva (os arquivos fora do Git) e o preparo; desde
+// a Fase 124, o modelo das conversas nele.
 import { useEffect, useState } from 'react'
 import type { JSX } from 'react'
 import { MODE_TEXT } from './modes'
-import { PERMISSION_MODES } from '../../shared/ipc'
+import { MODEL_CHOICES, PERMISSION_MODES } from '../../shared/ipc'
 import type { FolderChoice, PermissionMode } from '../../shared/ipc'
 import {
   copyPatternsOf,
@@ -48,7 +49,7 @@ export function ProjectsSection({
     <div className="projects-section">
       <p className="settings-hint">
         {t(
-          'Uma pasta com nome, cor e o modo de costume. As abas das conversas nela ganham a cor, e uma conversa nova aberta pelo menu das pastas já começa nesse modo.'
+          'Uma pasta com nome, cor, o modo e o modelo de costume. As abas das conversas nela ganham a cor (e ficam juntas), uma conversa nova aberta pelo menu das pastas já começa nesse modo, e as conversas nela usam esse modelo.'
         )}
       </p>
       {projects.length > 0 && (
@@ -103,6 +104,21 @@ export function ProjectsSection({
               {PERMISSION_MODES.map((mode) => (
                 <option key={mode} value={mode}>
                   {MODE_TEXT[mode].label}
+                </option>
+              ))}
+            </select>
+            <select
+              value={project.model ?? ''}
+              aria-label={t('Modelo das conversas em {name}', { name: project.name })}
+              title={t(
+                'O modelo do Claude nas conversas deste projeto (pela OpenRouter, vale o modelo dela)'
+              )}
+              onChange={(event) => change(project.folder, { model: event.target.value || null })}
+            >
+              <option value="">{t('O modelo das configurações')}</option>
+              {MODEL_CHOICES.map((model) => (
+                <option key={model} value={model}>
+                  {MODEL_LABELS[model]}
                 </option>
               ))}
             </select>
@@ -190,6 +206,14 @@ export function ProjectsSection({
       )}
     </div>
   )
+}
+
+/** Os modelos, como a pílula os chama. */
+const MODEL_LABELS: Record<(typeof MODEL_CHOICES)[number], string> = {
+  haiku: 'Haiku',
+  sonnet: 'Sonnet',
+  opus: 'Opus',
+  fable: 'Fable'
 }
 
 const COLOR_NAMES: Record<Project['color'], () => string> = {

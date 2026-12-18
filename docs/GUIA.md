@@ -1085,7 +1085,11 @@ do Claude Desktop.
   Desde a Fase 109, cada projeto também diz os **arquivos para a cópia** (`copyFiles`: caminhos
   relativos, como `.env` ou `.env.*`, até 20) e o **preparo** (`setup`: uma linha, como `npm ci`).
   Uma cópia do Git do projeto nasce com esses arquivos (que o Git não leva), e a conversa nela
-  sabe o comando, para o Claude rodar pelo card antes do que precisar dele.
+  sabe o comando, para o Claude rodar pelo card antes do que precisar dele. Desde a Fase 124, o
+  **modelo** (`model`: `haiku`, `sonnet`, `opus` ou `fable`; vazio, o das configurações) vale nas
+  conversas dele, pelo Claude (pela OpenRouter, vale o modelo dela); a pílula do modelo numa
+  conversa do projeto muda o dele. E uma aba nova do projeto abre ao lado das outras dele, com o
+  nome do projeto em cima delas.
 - **A cópia até o PR** (Fases 110 a 114): na aba Mudanças, um clique no número de uma linha deixa
   uma nota para o Claude; **Mandar para a conversa** leva todas. Na barra de uma conversa numa
   cópia, **Commit e PR** põe na caixa o pedido de fazer o commit, mandar o ramo e abrir o PR (pelo

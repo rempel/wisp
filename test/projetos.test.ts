@@ -1,10 +1,18 @@
 // Os projetos (Fase 77): de que projeto é uma pasta, o nome e a cor de costume, e o que o
-// config.json aceita.
+// config.json aceita. E (Fase 124) o modelo de cada um, onde entra uma aba nova e os grupos.
 import './helpers/home'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { checkSettings } from '../src/main/config'
-import { defaultProjectName, nextProjectColor, projectOf } from '../src/shared/projects'
+import {
+  defaultProjectName,
+  groupedIndex,
+  modelChange,
+  modelForFolder,
+  nextProjectColor,
+  projectOf,
+  tabGroups
+} from '../src/shared/projects'
 import type { Project } from '../src/shared/projects'
 
 const project = (folder: string, extra: Partial<Project> = {}): Project => ({
@@ -43,4 +51,51 @@ test('o config aceita projetos bem formados, sem pasta repetida', () => {
   assert.ok(!ok([{ ...project('/a'), mode: 'bypassPermissions' }]))
   assert.ok(!ok([{ ...project('/a'), name: '' }]))
   assert.ok(!ok('texto'))
+})
+
+test('o modelo de uma conversa: o do projeto dela, ou o das configurações', () => {
+  const projects = [project('/p/loja', { model: 'opus' }), project('/p/blog')]
+  assert.equal(modelForFolder('/p/loja/src', projects, 'sonnet'), 'opus')
+  assert.equal(modelForFolder('/p/blog', projects, 'sonnet'), 'sonnet')
+  assert.equal(modelForFolder('/p/blog', projects, null), null)
+  assert.equal(modelForFolder(null, projects, 'haiku'), 'haiku')
+})
+
+test('a pílula num projeto com modelo próprio muda o do projeto; fora, o das configurações', () => {
+  const projects = [project('/p/loja', { model: 'opus' }), project('/p/blog')]
+  const inProject = modelChange('/p/loja', projects, 'haiku')
+  assert.ok('projects' in inProject)
+  assert.equal(inProject.projects[0].model, 'haiku')
+  assert.equal(inProject.projects[1], projects[1])
+  assert.deepEqual(modelChange('/p/blog', projects, 'haiku'), { model: 'haiku' })
+  assert.deepEqual(modelChange(null, projects, null), { model: null })
+})
+
+test('uma aba nova de um projeto entra logo depois das outras dele; sem projeto, no fim', () => {
+  const owners = [null, '/p/loja', '/p/loja', null, '/p/blog']
+  assert.equal(groupedIndex(owners, '/p/loja'), 3)
+  assert.equal(groupedIndex(owners, '/p/blog'), 5)
+  assert.equal(groupedIndex(owners, '/p/novo'), 5)
+  assert.equal(groupedIndex(owners, null), 5)
+  assert.equal(groupedIndex([], '/p/loja'), 0)
+})
+
+test('o nome do projeto vai em cima de duas ou mais abas seguidas dele', () => {
+  const groups = tabGroups([null, 'loja', 'loja', 'blog', null, 'loja', 'blog', 'blog', 'blog'])
+  assert.deepEqual(
+    [...groups],
+    [
+      [1, 'loja'],
+      [6, 'blog']
+    ]
+  )
+  assert.equal(tabGroups([]).size, 0)
+  assert.equal(tabGroups([null, null]).size, 0)
+})
+
+test('o config.json aceita o modelo do projeto, só dos apelidos', () => {
+  const ok = checkSettings({ projects: [project('/p/loja', { model: 'opus' })] })
+  assert.equal(ok.ok, true, JSON.stringify(ok))
+  const bad = checkSettings({ projects: [project('/p/loja', { model: 'gpt-9' })] })
+  assert.equal(bad.ok, false)
 })

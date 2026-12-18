@@ -22,7 +22,7 @@ import type { DropZone, Layout } from '../shared/layout'
 import type { Conversation } from './conversation'
 import { getConfig } from './config'
 import { tilde } from './folders'
-import { projectOf } from '../shared/projects'
+import { groupedIndex, projectOf } from '../shared/projects'
 import { t } from '../shared/i18n'
 
 /** Quantas abas abertas, no máximo: cada conversa é um processo do Claude Code. */
@@ -170,9 +170,19 @@ export class ChatTabs {
     this.list.push({ id: conversation.id, kind: 'chat', conversation })
   }
 
-  /** Abre uma conversa numa aba nova, à vista no painel em foco. */
+  /**
+   * Abre uma conversa numa aba nova, à vista no painel em foco. Numa pasta de projeto, a aba entra
+   * logo depois das outras do mesmo projeto (Fase 124); sem projeto, no fim.
+   */
   addChat(conversation = this.host.makeConversation()): Conversation {
-    this.push(conversation)
+    const projects = getConfig().projects
+    const ownerOf = (folder: string | null): string | null =>
+      projectOf(folder, projects)?.folder ?? null
+    const owners = this.list.map((tab) =>
+      tab.kind === 'chat' ? ownerOf(tab.conversation.folder) : null
+    )
+    const index = groupedIndex(owners, ownerOf(conversation.folder))
+    this.list.splice(index, 0, { id: conversation.id, kind: 'chat', conversation })
     this.showInFocused(conversation.id)
     this.changed()
     return conversation

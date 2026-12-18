@@ -277,7 +277,8 @@ pede outro).
 **Aceite:** com um projeto no modo Planejar, abrir a pasta dele dá uma aba com a cor dele e a
 pílula em **Planejar**.
 
-Nota: o modelo por projeto e o agrupamento das abas e do histórico por projeto ficaram de fora.
+Nota: o modelo por projeto e o agrupamento das abas vieram na Fase 124; o do histórico por
+projeto continua de fora.
 
 #### Fase 78: revisar um PR
 
@@ -1358,7 +1359,7 @@ Os acabamentos que faltavam na bancada e nas abas, cada um pequeno. Feitos em de
 - **Fase 121, a busca e os links no terminal (P):** feita; o detalhe está abaixo.
 - **Fase 122, a bancada embaixo (P):** feita; o detalhe está abaixo.
 - **Fase 123, o navegador numa janela (P):** feita; o detalhe está abaixo.
-- **Fase 124, o modelo por projeto e as abas agrupadas (P):** planejada.
+- **Fase 124, o modelo por projeto e as abas agrupadas (P):** feita; o detalhe está abaixo.
 - **Fase 125, editar o plano antes de aceitar (P):** planejada.
 
 ### Fase 121: a busca e os links no terminal (P)
@@ -1410,6 +1411,24 @@ Ficou de fora: a janela lembrar o lugar e o tamanho, uma barra de endereço pró
 destacar só uma das abas.
 
 **Status:** pronta, esperando validação (teste: `e2e/navegador-janela.mjs`).
+
+### Fase 124: o modelo por projeto e as abas agrupadas (P)
+
+O que a Fase 77 deixou de fora. Em Configurações → Projetos, cada projeto ganha o **modelo** (Haiku,
+Sonnet, Opus ou Fable; vazio, o das configurações): as conversas na pasta dele (e nas de dentro,
+como uma cópia do Git) usam esse modelo pelo Claude, desde a criação; pela OpenRouter, vale o
+modelo dela. A pílula do modelo numa conversa de um projeto com modelo próprio muda o do projeto,
+e não o das configurações (num projeto sem, muda o das configurações, como antes).
+
+As abas: uma conversa nova num projeto abre logo depois da última aba dele, e não no fim, e duas
+ou mais abas seguidas de um projeto ganham o nome dele em cima, na cor dele. As abas que voltam ao
+abrir o Wisp ficam na ordem em que estavam.
+
+Ficou de fora: agrupar o histórico por projeto, recolher um grupo de abas e arrastar uma aba para
+outra posição.
+
+**Status:** pronta, esperando validação (testes: `test/projetos.test.ts` e
+`e2e/projetos-abas.mjs`).
 
 ## O que vem depois
 

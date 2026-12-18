@@ -12,6 +12,7 @@ import { ATTACHMENTS_DIR, isThumbnail } from './attachments'
 import { SAFE_TOOLS } from './claude'
 import type { DemoPlayer } from './claude'
 import { getConfig } from './config'
+import { modelForFolder } from '../shared/projects'
 import type { WispConfig } from './config'
 import { Conversation } from './conversation'
 import { decider } from './decide'
@@ -212,8 +213,11 @@ export function conversationFactory(
       permissionMode: mode,
       provider,
       folder,
-      modelFor: (which) =>
-        which === 'openrouter' ? getConfig().openrouterModel : getConfig().model,
+      // Pelo Claude, o modelo do projeto da pasta, se ele tem um (Fase 124).
+      modelFor: (which, where) =>
+        which === 'openrouter'
+          ? getConfig().openrouterModel
+          : modelForFolder(where, getConfig().projects, getConfig().model),
       projectRoots: () => getConfig().projectRoots,
       trustedDirs: [WORKSPACE_DIR, ATTACHMENTS_DIR]
     })

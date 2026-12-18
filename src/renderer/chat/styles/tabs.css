@@ -379,3 +379,20 @@
 .tab.in-project {
   box-shadow: inset 3px 0 0 var(--project);
 }
+
+/* O nome do projeto em cima das abas seguidas dele (Fase 124). */
+.tab-group {
+  flex: none;
+  align-self: center;
+  max-width: 120px;
+  margin: 0 2px 0 6px;
+  padding: 1px 7px;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--project) 55%, transparent);
+  border-radius: 999px;
+  color: var(--project);
+  font-size: 10.5px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

@@ -1,7 +1,9 @@
 // Os projetos (Fase 77): uma pasta com nome, cor e o modo de permissão de costume. As abas das
 // conversas numa pasta de projeto ganham a cor e o nome dele, e uma conversa nova no projeto já
 // começa no modo dele. Desde a Fase 109, também o que uma cópia do Git dele precisa para rodar:
-// os arquivos que o Git ignora (o .env) e o comando de preparo. Ficam no config.json (`projects`).
+// os arquivos que o Git ignora (o .env) e o comando de preparo. Desde a Fase 124, o modelo das
+// conversas nele, e as abas novas dele entram ao lado das outras do mesmo projeto. Ficam no
+// config.json (`projects`).
 
 /** As cores de um projeto (nomes, e não valores: o tema decide o tom). */
 export const PROJECT_COLORS = ['cyan', 'green', 'amber', 'red', 'violet', 'pink'] as const
@@ -36,6 +38,11 @@ export interface Project {
   copyFiles?: string[]
   /** O comando que prepara uma cópia (`npm ci`), para o Claude rodar uma vez, pelo card. */
   setup?: string
+  /**
+   * O modelo do Claude nas conversas dele (Fase 124): um apelido (haiku, sonnet, opus, fable);
+   * null ou ausente, o das configurações. Não vale pela OpenRouter, que tem o modelo dela.
+   */
+  model?: string | null
 }
 
 /**
@@ -93,4 +100,59 @@ export function defaultProjectName(folder: string): string {
 export function nextProjectColor(projects: Project[]): ProjectColor {
   const used = new Set(projects.map((project) => project.color))
   return PROJECT_COLORS.find((color) => !used.has(color)) ?? PROJECT_COLORS[projects.length % 6]
+}
+
+/**
+ * O modelo de uma conversa nesta pasta (Fase 124): o do projeto dela, se ele tem um; senão, o
+ * das configurações (`fallback`).
+ */
+export function modelForFolder(
+  folder: string | null | undefined,
+  projects: Project[],
+  fallback: string | null
+): string | null {
+  return projectOf(folder, projects)?.model ?? fallback
+}
+
+/**
+ * A troca de modelo pela pílula numa conversa desta pasta: num projeto com modelo próprio, muda o
+ * dele (`projects`); fora de um (ou num que segue as configurações), o das configurações (`model`).
+ */
+export function modelChange(
+  folder: string | null | undefined,
+  projects: Project[],
+  model: string | null
+): { projects: Project[] } | { model: string | null } {
+  const owner = projectOf(folder, projects)
+  if (!owner?.model) return { model }
+  return {
+    projects: projects.map((project) => (project === owner ? { ...project, model } : project))
+  }
+}
+
+/**
+ * Onde entra uma aba nova (Fase 124): logo depois da última aba do mesmo projeto, para as dele
+ * ficarem juntas; sem projeto (ou o primeiro dele), no fim. `owners`: o projeto (a pasta) de cada
+ * aba aberta, em ordem (null: sem projeto).
+ */
+export function groupedIndex(owners: (string | null)[], owner: string | null): number {
+  if (!owner) return owners.length
+  const last = owners.lastIndexOf(owner)
+  return last < 0 ? owners.length : last + 1
+}
+
+/**
+ * As abas seguidas de um mesmo projeto que ganham o nome dele em cima (Fase 124): o índice da
+ * primeira de cada grupo de duas ou mais, com o projeto.
+ */
+export function tabGroups<T>(owners: (T | null)[]): Map<number, T> {
+  const groups = new Map<number, T>()
+  let start = 0
+  for (let i = 1; i <= owners.length; i++) {
+    if (i < owners.length && owners[i] !== null && owners[i] === owners[start]) continue
+    const owner = owners[start]
+    if (owner !== null && owner !== undefined && i - start >= 2) groups.set(start, owner)
+    start = i
+  }
+  return groups
 }

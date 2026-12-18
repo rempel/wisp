@@ -52,7 +52,8 @@ export interface ConversationOptions {
   modeFile?: string
   permissionMode: PermissionMode
   /** O modelo de cada provedor (o do config.json: model ou openrouterModel). */
-  modelFor: (provider: Provider) => string | null
+  /** O modelo de um provedor, para a pasta da conversa (o de um projeto, Fase 124). */
+  modelFor: (provider: Provider, folder: string | null) => string | null
   /** Por onde a conversa começa. */
   provider: Provider
   /** A pasta onde a conversa roda (um projeto aberto numa aba); sem ela, o workspace do Wisp. */

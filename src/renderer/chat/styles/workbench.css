@@ -769,6 +769,7 @@
 /* Os projetos nas configurações (Fase 77). */
 .project-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
   margin-bottom: 6px;
@@ -795,7 +796,7 @@
 }
 
 .project-row input {
-  flex: 1;
+  flex: 1 1 140px;
 }
 
 /* A segunda linha de um projeto (Fase 109): o que a cópia do Git leva e o preparo. */

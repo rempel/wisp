@@ -450,6 +450,14 @@ CONTRIBUTING.md        # o guia de contribuição
   abrem uma aba nova. As abas (com o histórico de cada conversa e
   o modo) ficam em `~/.local/share/wisp/abas.json`; ao abrir, elas voltam sem subir nenhum
   processo. Os arquivos de config e de modo de um Wisp que caiu são apagados no próximo início.
+- **Os projetos nas abas (Fases 77 e 124):** o `projectOf` (`shared/projects.ts`) diz de que
+  projeto é uma pasta (o mais específico ganha). O `ChatTabs.addChat` põe a aba nova logo depois
+  da última do mesmo projeto (`groupedIndex`); as abas que voltam do `abas.json` ficam na ordem
+  guardada. A `TabBar` escreve o nome do projeto antes de cada sequência de duas ou mais abas
+  dele (`tabGroups`). O modelo: o `modelFor(provedor, pasta)` da conversa dá, pelo Claude, o do
+  projeto da pasta (`modelForFolder`) ou o das configurações, na criação, ao mudar de pasta, ao
+  trocar de provedor e no `syncModel`; pela OpenRouter, sempre o dela. A pílula, numa conversa de
+  um projeto com modelo próprio, muda o `model` do projeto (`modelChange`), e não o global.
 - **Anexos:** o preload descobre o caminho de cada arquivo escolhido ou arrastado
   (`webUtils.getPathForFile`), e o renderer gera as miniaturas num canvas, como data URLs
   pequenos (o CSP do chat só aceita imagens `data:`). Ao enviar, o main copia os arquivos para

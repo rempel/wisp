@@ -6,7 +6,8 @@ import { ipcMain } from 'electron'
 import type { IpcMainEvent, IpcMainInvokeEvent } from 'electron'
 import { savePasted } from './attachments'
 import { bytesOf, outgoing, previewOf } from './chat-conversation'
-import { MODEL_NAME, updateConfig } from './config'
+import { getConfig, MODEL_NAME, updateConfig } from './config'
+import { modelChange } from '../shared/projects'
 import type { Conversation } from './conversation'
 import { IPC, MODEL_CHOICES, PERMISSION_MODES } from '../shared/ipc'
 import type { PastedImage, PermissionMode } from '../shared/ipc'
@@ -64,7 +65,8 @@ export function registerConversationIpc(ctx: ConversationIpcContext): void {
     }
     if (choice !== null && !MODEL_CHOICES.includes(choice as (typeof MODEL_CHOICES)[number])) return
     const model = choice as string | null
-    updateConfig({ model })
+    // Numa conversa de um projeto com modelo próprio, muda o do projeto (Fase 124).
+    updateConfig(modelChange(conversation.folder, getConfig().projects, model))
     conversation.setModel(model)
   })
   ipcMain.on(IPC.chatView, (event, id: unknown, view: unknown) => {

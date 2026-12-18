@@ -13,7 +13,7 @@ import { CONFIG_DIR, DATA_DIR } from './paths'
 import { IS_WINDOWS } from './platform'
 import { MAX_LINKS } from './calendar-links'
 import type { CalendarLink } from './calendar-links'
-import { PERMISSION_MODES } from '../shared/ipc'
+import { MODEL_CHOICES, PERMISSION_MODES } from '../shared/ipc'
 import type { HomeBlockLayout, PermissionMode, WeatherPlace } from '../shared/ipc'
 import { AVATARS, DEFAULT_AVATAR } from '../shared/avatars'
 import { DANCES } from '../shared/emotions'
@@ -621,7 +621,8 @@ const FIELDS: { [K in keyof WispConfig]: z.ZodType<WispConfig[K]> } = {
         color: z.enum(PROJECT_COLORS),
         mode: z.enum(['default', 'acceptEdits', 'plan', 'auto']).nullable(),
         copyFiles: z.array(z.string().refine(validCopyPattern)).max(MAX_COPY_PATTERNS).optional(),
-        setup: z.string().trim().refine(validSetup).optional()
+        setup: z.string().trim().refine(validSetup).optional(),
+        model: z.enum(MODEL_CHOICES).nullable().optional()
       })
     )
     .max(MAX_PROJECTS)

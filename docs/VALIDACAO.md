@@ -1547,6 +1547,17 @@ fazendo?`: a caixinha responde, e a resposta longa continua sem parar.
       a página volta ao lugar dela, no mesmo endereço.
 - [ ] Com duas abas, destaque e troque de aba pela bancada: a janela mostra a escolhida.
 
+## O modelo por projeto e as abas agrupadas (Fase 124)
+
+- [ ] Configurações → Projetos: dê o Opus a um projeto. Abra a pasta dele pelo menu das pastas:
+      a pílula mostra Opus, e a resposta vem do Opus; uma conversa fora do projeto continua no
+      modelo das configurações.
+- [ ] Na conversa do projeto, troque o modelo pela pílula para Sonnet: o projeto passa a Sonnet
+      nas configurações, e o modelo global não muda.
+- [ ] Abra outra pasta qualquer e, depois, a do projeto de novo: a aba nova fica ao lado da
+      primeira do projeto, com o nome dele em cima das duas.
+- [ ] Feche e abra o Wisp: as abas voltam na mesma ordem.
+
 ## O clima para o Claude (Fase 108)
 
 - [ ] "Como vai estar o tempo amanhã?" responde com a previsão da sua cidade (pela `weather`, sem

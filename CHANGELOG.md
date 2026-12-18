@@ -334,6 +334,9 @@ O que mudou em cada versão do Wisp. O detalhe de cada fase (e o que ficou de fo
 - **O navegador numa janela à parte** (Fase 123): um botão na barra do navegador da bancada
   leva as páginas para uma janela só delas (para outro monitor, ou maior), com a barra da bancada
   ainda valendo; fechar a janela as devolve, como estavam.
+- **O modelo por projeto e as abas agrupadas** (Fase 124): cada projeto pode ter o seu modelo
+  (as conversas nele usam esse, e a pílula nelas muda o do projeto); uma aba nova de um projeto
+  abre ao lado das outras dele, com o nome do projeto em cima delas.
 - **O clima para o Claude** (Fase 108): a ferramenta `weather` dá o agora e até sete dias, com a
   chance de chuva, para a sua cidade ou outra pelo nome (a Open-Meteo, sem conta). Uma tarefa
   agendada que responde só "NADA" não entrega nada, e assim "me avisa se for chover" só avisa quando

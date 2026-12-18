@@ -2879,8 +2879,6 @@ export const EN: Record<string, string> = {
     'Write the review as bullet points, most severe first, with the file and line for each point. Do not edit files or publish anything: at the end, ask whether I want to send the review with `gh pr review`.',
   'o gh saiu com o código {code}': 'gh exited with code {code}',
   'O gh não devolveu os dados desse PR.': "gh did not return that PR's data.",
-  'Uma pasta com nome, cor e o modo de costume. As abas das conversas nela ganham a cor, e uma conversa nova aberta pelo menu das pastas já começa nesse modo.':
-    'A folder with a name, a colour and its usual mode. Tabs of conversations in it take the colour, and a new conversation opened from the folders menu starts in that mode.',
   'Nome do projeto {folder}': 'Name of the project {folder}',
   Cor: 'Colour',
   'Modo de permissão': 'Permission mode',
@@ -4062,5 +4060,12 @@ export const EN: Record<string, string> = {
   'A página está numa janela à parte': 'The page is in its own window',
   'A barra daqui continua valendo para ela: o endereço, voltar, recarregar, as abas, mostrar ao Claude. Fechar a janela traz a página de volta.':
     'The bar here still works on it: the address, back, reload, the tabs, show to Claude. Closing the window brings the page back.',
-  'Mostrar a janela': 'Show the window'
+  'Mostrar a janela': 'Show the window',
+  'Uma pasta com nome, cor, o modo e o modelo de costume. As abas das conversas nela ganham a cor (e ficam juntas), uma conversa nova aberta pelo menu das pastas já começa nesse modo, e as conversas nela usam esse modelo.':
+    'A folder with a name, a colour, and its usual mode and model. Conversation tabs in it take the colour (and stay together), a new conversation opened from the folder menu starts in that mode, and conversations in it use that model.',
+  'Modelo das conversas em {name}': 'Model for conversations in {name}',
+  'O modelo do Claude nas conversas deste projeto (pela OpenRouter, vale o modelo dela)':
+    "The Claude model for this project's conversations (through OpenRouter, its own model applies)",
+  'O modelo das configurações': 'The model from settings',
+  'As abas do projeto {name}': 'The tabs of project {name}'
 }
