@@ -4067,5 +4067,19 @@ export const EN: Record<string, string> = {
   'O modelo do Claude nas conversas deste projeto (pela OpenRouter, vale o modelo dela)':
     "The Claude model for this project's conversations (through OpenRouter, its own model applies)",
   'O modelo das configurações': 'The model from settings',
-  'As abas do projeto {name}': 'The tabs of project {name}'
+  'As abas do projeto {name}': 'The tabs of project {name}',
+  '(com as suas mudanças no plano)': '(with your changes to the plan)',
+  'O plano, para editar antes de responder': 'The plan, to edit before answering',
+  'Aprovar manda o plano como está aqui; Continuar planejando o manda para o Claude seguir a partir dele.':
+    'Approving sends the plan as it is here; Keep planning sends it to Claude to continue from it.',
+  'Mude o que quiser no plano (em Markdown) e depois responda.':
+    'Change whatever you want in the plan (in Markdown), then answer.',
+  'Não aprova ainda: o Claude continua planejando a partir do plano editado':
+    'Not approved yet: Claude keeps planning from the edited plan',
+  'Mudar o texto do plano antes de aprovar': "Change the plan's text before approving",
+  'Volta ao plano como o Claude apresentou': 'Back to the plan as Claude presented it',
+  'Editar o plano': 'Edit the plan',
+  'Desfazer as mudanças': 'Undo the changes',
+  'O usuário editou o plano e quer continuar planejando a partir desta versão (as mudanças dele valem; pergunte se algo não estiver claro):':
+    'The user edited the plan and wants to keep planning from this version (their changes stand; ask if anything is unclear):'
 }

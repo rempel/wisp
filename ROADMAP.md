@@ -263,8 +263,7 @@ da pasta.
 **Aceite:** no modo Planejar, o plano aparece na aba, "esperando você aceitar"; durante o
 trabalho, os passos vão sendo marcados.
 
-Nota: editar o plano antes de aceitar ficou de fora (o card continua sendo onde se aceita ou se
-pede outro).
+Nota: editar o plano antes de aceitar veio na Fase 125, no próprio card.
 
 #### Fase 77: projetos
 
@@ -1354,13 +1353,14 @@ README", com "urgente"; sem o Jev, a lista vem como antes.
 
 ## Fases 121 a 125: os pequenos da bancada (dezembro de 2026)
 
-Os acabamentos que faltavam na bancada e nas abas, cada um pequeno. Feitos em dezembro de 2026.
+Os acabamentos que faltavam na bancada, nas abas e no plano, cada um pequeno. Feitos em dezembro de
+2026; cada um com o detalhe abaixo.
 
 - **Fase 121, a busca e os links no terminal (P):** feita; o detalhe está abaixo.
 - **Fase 122, a bancada embaixo (P):** feita; o detalhe está abaixo.
 - **Fase 123, o navegador numa janela (P):** feita; o detalhe está abaixo.
 - **Fase 124, o modelo por projeto e as abas agrupadas (P):** feita; o detalhe está abaixo.
-- **Fase 125, editar o plano antes de aceitar (P):** planejada.
+- **Fase 125, editar o plano antes de aceitar (P):** feita; o detalhe está abaixo.
 
 ### Fase 121: a busca e os links no terminal (P)
 
@@ -1429,6 +1429,23 @@ outra posição.
 
 **Status:** pronta, esperando validação (testes: `test/projetos.test.ts` e
 `e2e/projetos-abas.mjs`).
+
+### Fase 125: editar o plano antes de aceitar (P)
+
+O que a Fase 76 deixou de fora. No card do plano, **Editar o plano** troca o texto por uma caixa
+(em Markdown). Com o texto mudado, os três botões de aprovar mandam ao Claude Code o plano
+editado no lugar do apresentado (o `updatedInput` da ferramenta, junto com o modo escolhido), no
+chat e no modo terminal; **Continuar planejando** manda a versão editada no motivo, para o Claude
+seguir planejando a partir dela. **Desfazer as mudanças** volta ao do Claude. Depois, o card (com
+"com as suas mudanças no plano") e a aba Plano da bancada mostram a versão editada.
+
+Ficou de fora: editar o plano pelo celular, pela ilha e pela notificação (lá ele continua só
+aprovado ou recusado) e mostrar a diferença entre as duas versões.
+
+**Status:** pronta, esperando validação (testes: `test/plano.test.ts`,
+`test/conversations.test.ts`, `test/hooks.test.ts` e `e2e/plano-editar.mjs`). **Só o uso
+confirma:** que o Claude Code de verdade trabalha a partir do plano editado (o texto que ele
+mostra como aprovado).
 
 ## O que vem depois
 

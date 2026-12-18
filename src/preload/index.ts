@@ -116,7 +116,8 @@ const api: WispApi = {
     setProvider: (conversation, provider) =>
       ipcRenderer.send(IPC.chatProvider, conversation, provider),
     setMode: (conversation, mode) => ipcRenderer.send(IPC.chatMode, conversation, mode),
-    answerPermission: (id, decision) => ipcRenderer.send(IPC.chatPermission, id, decision),
+    answerPermission: (id, decision, plan) =>
+      ipcRenderer.send(IPC.chatPermission, id, decision, plan),
     answerQuestion: (id, answers) => ipcRenderer.send(IPC.chatAnswer, id, answers),
     onEvent: (listener) => subscribe<[string, ChatEvent]>(IPC.chatEvent, listener),
     onMood: (listener) => subscribe<[MascotState]>(IPC.chatMood, listener),

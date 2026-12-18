@@ -367,9 +367,13 @@ export class TerminalMode {
               ? { decision: 'answer', answers: answers as Record<string, string> }
               : { decision: null }
         } else {
+          const plan = approval.updatedInput?.plan
           reply = {
             decision: 'allow',
-            ...(approval.updatedPermissions ? { permissions: approval.updatedPermissions } : {})
+            ...(approval.updatedPermissions ? { permissions: approval.updatedPermissions } : {}),
+            ...(typeof plan === 'string' && plan !== (toolInput as { plan?: unknown }).plan
+              ? { plan }
+              : {})
           }
         }
         pending.reply(reply)

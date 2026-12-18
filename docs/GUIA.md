@@ -1116,6 +1116,12 @@ A pílula ao lado da do modelo escolhe, para aquela conversa, o quanto o Claude 
 | **Planejar**        | O Claude só lê e pesquisa, e mostra o plano num card: **Aprovar**, **Aprovar e aceitar edições**, **Aprovar no automático** ou **Continuar planejando**           |
 | **Automático**      | O classificador do Claude Code decide: o pedido roda, o que parece arriscado ele barra ou pergunta. Apps, print e as outras ferramentas do Wisp continuam pedindo |
 
+No card do plano, **Editar o plano** (Fase 125) troca o texto por uma caixa, em Markdown: mude o
+que quiser e responda. Aprovar (qualquer um dos três) manda ao Claude o plano como ficou, e ele
+trabalha a partir dessa versão; **Continuar planejando** a manda para ele seguir planejando a
+partir dela. **Desfazer as mudanças** volta ao plano do Claude. O card e a aba Plano da bancada
+passam a mostrar a versão editada.
+
 Nos cards, **Permitir sempre nesta conversa** vale até a conversa recomeçar. Num comando, vale para o
 programa (`ls`) ou para o subcomando (`git status` não libera `git push`); comandos compostos,
 perigosos (`rm`, `sudo`, `curl`…) ou que mexem em arquivos de segredos valem só exatos. Ler um arquivo

@@ -1,5 +1,7 @@
+import { useState } from 'react'
 import type { JSX } from 'react'
 import type { PermissionDecision } from '../../shared/ipc'
+import { editedPlan } from '../../shared/plan'
 import { describe, PLAN, TRUST } from './describe-request'
 import type { PermissionItem } from './describe-request'
 import { toolLabel } from './state'
@@ -29,7 +31,11 @@ const TRUST_RESULT: Partial<Record<Exclude<PermissionStatus, 'pending'>, string>
   deny: t('Não confiei na pasta')
 }
 
-/** Card de "posso fazer isso?" com Permitir, Negar e Permitir sempre nesta conversa. */
+/**
+ * Card de "posso fazer isso?" com Permitir, Negar e Permitir sempre nesta conversa. No card do
+ * plano, dá para editar o texto antes de responder (Fase 125): aprovar manda o plano como ficou, e
+ * "Continuar planejando" o manda para o Claude seguir a partir dele.
+ */
 export function PermissionCard({
   request,
   onAnswer,
@@ -37,15 +43,20 @@ export function PermissionCard({
   baseDir
 }: {
   request: PermissionItem
-  onAnswer: (decision: PermissionDecision) => void
+  /** `plan`: o plano editado no card (só no do plano, e só se mudou). */
+  onAnswer: (decision: PermissionDecision, plan?: string) => void
   /** Até onde vale o "Permitir sempre": a conversa do chat ou uma sessão do terminal. */
   scope?: 'conversa' | 'sessão'
   /** Pasta da sessão: os caminhos dentro dela aparecem relativos. */
   baseDir?: string
 }): JSX.Element {
   const armed = useArmed()
+  /** O plano sendo editado (null: o card mostra o do Claude). */
+  const [draft, setDraft] = useState<string | null>(null)
+  const original = String((request.input as { plan?: unknown } | null)?.plan ?? '')
+  const changed = draft !== null ? editedPlan(original, draft) : null
   const answer = (decision: PermissionDecision) => () => {
-    if (armed()) onAnswer(decision)
+    if (armed()) onAnswer(decision, changed ?? undefined)
   }
   const { title, body } = describe(request.toolName, request.input, baseDir, request.site)
   const until =
@@ -90,7 +101,9 @@ export function PermissionCard({
               ? PLAN_RESULT[request.status]
               : trust
                 ? TRUST_RESULT[request.status]
-                : undefined) ?? RESULT[request.status])
+                : undefined) ?? RESULT[request.status]) +
+            (request.edited ? ` ${t('(com as suas mudanças no plano)')}` : '')
+  const editing = plan && request.status === 'pending' && draft !== null
 
   return (
     <div
@@ -104,7 +117,27 @@ export function PermissionCard({
           {request.warning}
         </div>
       )}
-      <div className="permission-body">{body}</div>
+      {editing ? (
+        <div className="permission-body plan-edit">
+          <textarea
+            className="plan-editor"
+            value={draft}
+            rows={Math.min(24, Math.max(6, draft.split('\n').length + 1))}
+            spellCheck={false}
+            aria-label={t('O plano, para editar antes de responder')}
+            onChange={(event) => setDraft(event.target.value)}
+          />
+          <small className="settings-hint">
+            {changed
+              ? t(
+                  'Aprovar manda o plano como está aqui; Continuar planejando o manda para o Claude seguir a partir dele.'
+                )
+              : t('Mude o que quiser no plano (em Markdown) e depois responda.')}
+          </small>
+        </div>
+      ) : (
+        <div className="permission-body">{body}</div>
+      )}
       {request.status === 'pending' && plan ? (
         <div className="permission-actions plan-actions">
           <button
@@ -137,9 +170,25 @@ export function PermissionCard({
             type="button"
             className="deny"
             onClick={answer('deny')}
-            title={t('Não aprova: o Claude pergunta o que mudar')}
+            title={
+              changed
+                ? t('Não aprova ainda: o Claude continua planejando a partir do plano editado')
+                : t('Não aprova: o Claude pergunta o que mudar')
+            }
           >
             {t('Continuar planejando')}
+          </button>
+          <button
+            type="button"
+            className="link plan-edit-toggle"
+            onClick={() => setDraft(draft === null ? original : null)}
+            title={
+              draft === null
+                ? t('Mudar o texto do plano antes de aprovar')
+                : t('Volta ao plano como o Claude apresentou')
+            }
+          >
+            {draft === null ? t('Editar o plano') : t('Desfazer as mudanças')}
           </button>
         </div>
       ) : request.status === 'pending' ? (

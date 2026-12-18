@@ -286,6 +286,30 @@ test('modo terminal: aprovar o plano e mudar o modo vai junto na decisão', asyn
   })
 })
 
+test('modo terminal: o plano editado no card volta no lugar do apresentado (Fase 125)', async () => {
+  let pending: PendingReply | null = null
+  server?.close()
+  const started = await startHookServer((_event, reply) => {
+    if (reply) pending = reply
+  })
+  assert.ok(started.ok)
+  server = started.server
+  const asking = tabRelay(['--tab', TOKEN, 'PermissionRequest'], {
+    hook_event_name: 'PermissionRequest',
+    tool_name: 'ExitPlanMode',
+    tool_input: { plan: '# Plano', planFilePath: '/tmp/p.md' }
+  })
+  const deadline = Date.now() + 5000
+  while (!pending && Date.now() < deadline) await new Promise((resolve) => setTimeout(resolve, 20))
+  assert.ok(pending)
+  pending!.reply({ decision: 'allow', plan: '# Plano\n2. Testar' })
+  const answer = await asking
+  assert.deepEqual(JSON.parse(answer.stdout).hookSpecificOutput.decision, {
+    behavior: 'allow',
+    updatedInput: { plan: '# Plano\n2. Testar', planFilePath: '/tmp/p.md' }
+  })
+})
+
 test('modo terminal: respondido no terminal, o relay órfão sai sozinho', async () => {
   let closed = false
   server?.close()

@@ -92,7 +92,8 @@ export interface RelayEvent {
  */
 export type RelayReply =
   /** `permissions`: o que muda junto (aprovar o plano e passar para outro modo, por exemplo). */
-  | { decision: 'allow'; permissions?: Record<string, unknown>[] }
+  /** `plan`: o plano editado no card (Fase 125), no lugar do que o Claude apresentou. */
+  | { decision: 'allow'; permissions?: Record<string, unknown>[]; plan?: string }
   | { decision: 'deny'; message: string }
   /** Respostas a uma pergunta (AskUserQuestion): texto da pergunta → resposta. */
   | { decision: 'answer'; answers: Record<string, string> }

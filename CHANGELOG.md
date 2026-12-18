@@ -337,6 +337,9 @@ O que mudou em cada versão do Wisp. O detalhe de cada fase (e o que ficou de fo
 - **O modelo por projeto e as abas agrupadas** (Fase 124): cada projeto pode ter o seu modelo
   (as conversas nele usam esse, e a pílula nelas muda o do projeto); uma aba nova de um projeto
   abre ao lado das outras dele, com o nome do projeto em cima delas.
+- **Editar o plano antes de aceitar** (Fase 125): no card do plano, **Editar o plano** abre o
+  texto numa caixa; aprovar manda ao Claude a versão editada, e Continuar planejando o faz seguir
+  a partir dela.
 - **O clima para o Claude** (Fase 108): a ferramenta `weather` dá o agora e até sete dias, com a
   chance de chuva, para a sua cidade ou outra pelo nome (a Open-Meteo, sem conta). Uma tarefa
   agendada que responde só "NADA" não entrega nada, e assim "me avisa se for chover" só avisa quando

@@ -1558,6 +1558,16 @@ fazendo?`: a caixinha responde, e a resposta longa continua sem parar.
       primeira do projeto, com o nome dele em cima das duas.
 - [ ] Feche e abra o Wisp: as abas voltam na mesma ordem.
 
+## Editar o plano antes de aceitar (Fase 125)
+
+- [ ] No modo Planejar, peça um plano. No card, **Editar o plano**, acrescente um passo e
+      **Aprovar e aceitar edições**: o Claude segue o plano com o passo novo (pergunte a ele qual
+      plano foi aprovado), e o card diz "com as suas mudanças no plano".
+- [ ] O mesmo no modo terminal da aba: o card por cima do terminal, editado e aprovado, e o
+      Claude Code mostra o plano editado.
+- [ ] Edite e **Continuar planejando**: o Claude continua a partir da sua versão.
+- [ ] Edite e **Desfazer as mudanças**: volta o plano do Claude.
+
 ## O clima para o Claude (Fase 108)
 
 - [ ] "Como vai estar o tempo amanhã?" responde com a previsão da sua cidade (pela `weather`, sem

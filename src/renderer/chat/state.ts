@@ -83,6 +83,8 @@ export type Item =
       answers?: Record<string, string>
       /** O aviso em destaque (o pentester fora do engajamento, Fase 99). */
       warning?: string
+      /** O plano foi editado no card antes da resposta (Fase 125). */
+      edited?: boolean
     }
 
 /** Uma ferramenta que um subagente chamou. */
@@ -425,7 +427,11 @@ function applyEvent(state: ChatState, event: ChatEvent): ChatState {
       let next = replaceItem(state, request, {
         ...request,
         status: event.decision,
-        answers: event.answers
+        answers: event.answers,
+        // O plano editado no card (Fase 125) fica no lugar do apresentado: o card e a aba Plano.
+        ...(event.plan !== undefined
+          ? { input: { ...(request.input as object), plan: event.plan }, edited: true }
+          : {})
       })
       // Liberada, a ferramenta volta a rodar; negada, o resultado de erro chega em seguida.
       const tool = request.toolUseId ? findItem(next, 'tool', request.toolUseId) : undefined

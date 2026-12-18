@@ -36,10 +36,12 @@ export function registerTabsIpc(ctx: TabsIpcContext): void {
   const { fromChat, tabs } = ctx
   const owner = (id: string): Conversation | undefined =>
     ctx.conversations().find((conversation) => conversation.owns(id))
-  ipcMain.on(IPC.chatPermission, (event, id: unknown, decision: unknown) => {
+  ipcMain.on(IPC.chatPermission, (event, id: unknown, decision: unknown, plan: unknown) => {
     if (!fromChat(event) || typeof id !== 'string') return
     if (!DECISIONS.includes(decision as PermissionDecision)) return
-    owner(id)?.answer(id, decision as PermissionDecision)
+    // O plano editado no card (Fase 125); a conversa confere se é um card de plano.
+    const edited = typeof plan === 'string' ? plan : undefined
+    owner(id)?.answer(id, decision as PermissionDecision, undefined, edited)
   })
   ipcMain.on(IPC.chatAnswer, (event, id: unknown, answers: unknown) => {
     if (!fromChat(event) || typeof id !== 'string') return

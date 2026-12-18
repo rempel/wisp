@@ -340,6 +340,43 @@ test('conversation: plan card has its own buttons', async () => {
   assert.ok(conv.owns(card.id))
   conv.dispose()
 })
+test('conversation: o plano editado no card vai no lugar do apresentado (Fase 125)', async () => {
+  const { conv, events } = conversation('plan')
+  const input = { plan: '# Plano\n1. Fazer', planFilePath: '/tmp/p.md' }
+  let p = conv.requestApproval(request('ExitPlanMode', input))
+  let card = lastOf(events, 'permission-request')
+  assert.strictEqual(
+    conv.answer(card.id, 'allow-edits', undefined, '# Plano\n1. Fazer\n2. Testar'),
+    true
+  )
+  assert.deepStrictEqual(await p, {
+    allow: true,
+    updatedInput: { plan: '# Plano\n1. Fazer\n2. Testar', planFilePath: '/tmp/p.md' },
+    updatedPermissions: [{ type: 'setMode', mode: 'acceptEdits', destination: 'session' }]
+  })
+  assert.deepStrictEqual(lastOf(events, 'permission-resolved'), {
+    type: 'permission-resolved',
+    id: card.id,
+    decision: 'allow-edits',
+    plan: '# Plano\n1. Fazer\n2. Testar'
+  })
+  // Igual ao do Claude (só com espaços a mais): nada muda.
+  p = conv.requestApproval(request('ExitPlanMode', input))
+  card = lastOf(events, 'permission-request')
+  conv.answer(card.id, 'allow', undefined, '  # Plano\n1. Fazer \n')
+  assert.deepStrictEqual(await p, { allow: true })
+  // Continuar planejando com o plano editado: ele vai no motivo, para o Claude seguir dele.
+  p = conv.requestApproval(request('ExitPlanMode', input))
+  conv.answer(lastOf(events, 'permission-request').id, 'deny', undefined, '# Outro plano')
+  const denied = await p
+  assert.strictEqual(denied.allow, false)
+  assert.match(denied.message, /editou o plano[\s\S]*# Outro plano/)
+  // Fora do card do plano, um "plano" junto não muda nada.
+  p = conv.requestApproval(request('Bash', { command: 'ls' }))
+  conv.answer(lastOf(events, 'permission-request').id, 'allow', undefined, 'rm -rf /')
+  assert.deepStrictEqual(await p, { allow: true })
+  conv.dispose()
+})
 test('conversation: turn-end cancels open cards; aborted signal removes the card', async () => {
   const { conv, events } = conversation()
   const p = conv.requestApproval(request('Bash', { command: 'ls' }))

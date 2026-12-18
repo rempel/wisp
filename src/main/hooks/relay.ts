@@ -125,11 +125,22 @@ function hookOutput(reply: RelayReply, input: Record<string, unknown>): string |
   const decide = (decision: Record<string, unknown>): string =>
     JSON.stringify({ hookSpecificOutput: { hookEventName: 'PermissionRequest', decision } })
   switch (reply.decision) {
-    case 'allow':
+    case 'allow': {
+      // O plano editado no card (Fase 125) volta no lugar do que o Claude apresentou.
+      const toolInput = input.tool_input
+      const plan =
+        typeof reply.plan === 'string' &&
+        input.tool_name === 'ExitPlanMode' &&
+        toolInput &&
+        typeof toolInput === 'object'
+          ? { updatedInput: { ...toolInput, plan: reply.plan } }
+          : {}
       return decide({
         behavior: 'allow',
+        ...plan,
         ...(reply.permissions?.length ? { updatedPermissions: reply.permissions } : {})
       })
+    }
     case 'deny':
       return decide({ behavior: 'deny', message: String(reply.message).slice(0, 500) })
     case 'answer': {

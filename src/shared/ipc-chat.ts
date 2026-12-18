@@ -504,6 +504,8 @@ export type ChatEvent =
       id: string
       decision: PermissionDecision | 'answered' | 'cancelled'
       answers?: Record<string, string>
+      /** O plano como você o deixou no card, se você o editou antes de responder (Fase 125). */
+      plan?: string
     }
   /**
    * A conversa recomeçou. Vem pelo mesmo canal dos outros eventos, então nada da conversa
@@ -784,7 +786,8 @@ export interface ChatApi {
   setView(conversation: string, view: ConversationView): void
   /** Troca o modo de permissão da conversa. */
   setMode(conversation: string, mode: PermissionMode): void
-  answerPermission(id: string, decision: PermissionDecision): void
+  /** `plan`: o plano editado no card, antes de aceitar (Fase 125). */
+  answerPermission(id: string, decision: PermissionDecision, plan?: string): void
   /** Responde uma pergunta do Claude (texto da pergunta → resposta); null pula. */
   answerQuestion(id: string, answers: Record<string, string> | null): void
   /** Registra quem recebe os eventos das conversas; devolve a função que cancela. */

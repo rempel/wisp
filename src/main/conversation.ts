@@ -26,6 +26,7 @@ import type {
   Provider
 } from '../shared/ipc'
 import { t } from '../shared/i18n'
+import { editedPlan, planDenial } from '../shared/plan'
 import { haltTree } from './proc-tree'
 
 type PermissionRequestEvent = Extract<ChatEvent, { type: 'permission-request' }>
@@ -632,22 +633,26 @@ export class Conversation {
 
   /**
    * A resposta a um card de permissão (`denial` troca o motivo da negação, para o Claude).
-   * Devolve false se o card não é desta conversa.
+   * `plan`: o plano editado no card (Fase 125), que vai no lugar do apresentado (ou, em
+   * "Continuar planejando", no motivo). Devolve false se o card não é desta conversa.
    */
-  answer(id: string, decision: PermissionDecision, denial?: string): boolean {
+  answer(id: string, decision: PermissionDecision, denial?: string, plan?: string): boolean {
     const approval = this.approvals.get(id)
     // Perguntas se respondem pelo answerQuestion: liberadas sem respostas, o Claude entenderia que
     // o usuário não respondeu.
     if (!approval || approval.event.toolName === QUESTION_TOOL) return false
-    const plan = approval.event.toolName === PLAN_TOOL
+    const isPlan = approval.event.toolName === PLAN_TOOL
     // Os botões do plano só valem no card do plano, e o "sempre" só fora dele.
-    if (plan && decision === 'allow-always') return false
-    if (!plan && (decision === 'allow-edits' || decision === 'allow-auto')) return false
+    if (isPlan && decision === 'allow-always') return false
+    if (!isPlan && (decision === 'allow-edits' || decision === 'allow-auto')) return false
     // A confiança numa pasta é só sim ou não.
     if (approval.event.toolName === TRUST_TOOL && decision !== 'allow' && decision !== 'deny') {
       return false
     }
     this.approvals.delete(id)
+    const input = approval.event.input as Record<string, unknown> | null
+    const edited = isPlan && plan ? editedPlan(input?.plan, plan) : null
+    const withPlan = edited && input ? { updatedInput: { ...input, plan: edited } } : {}
     if (decision === 'allow-always') {
       // No navegador, o "sempre" vale para o site; código na página e arquivos não têm "sempre".
       const { always, site } = approval.event
@@ -659,21 +664,24 @@ export class Conversation {
         allow: false,
         message:
           denial ??
-          (plan
-            ? t('O usuário quer continuar planejando. Pergunte o que ajustar no plano.')
-            : t('Usuário negou'))
+          (edited
+            ? planDenial(edited)
+            : isPlan
+              ? t('O usuário quer continuar planejando. Pergunte o que ajustar no plano.')
+              : t('Usuário negou'))
       })
     } else if (decision === 'allow-edits' || decision === 'allow-auto') {
       // Aprovado o plano, o Claude Code passa para o modo escolhido (sem isso, volta ao Pedir).
       const mode: PermissionMode = decision === 'allow-edits' ? 'acceptEdits' : 'auto'
       approval.resolve({
         allow: true,
+        ...withPlan,
         updatedPermissions: [{ type: 'setMode', mode, destination: 'session' }]
       })
     } else {
-      approval.resolve({ allow: true })
+      approval.resolve({ allow: true, ...withPlan })
     }
-    this.deliver({ type: 'permission-resolved', id, decision })
+    this.deliver({ type: 'permission-resolved', id, decision, ...(edited ? { plan: edited } : {}) })
     return true
   }
 

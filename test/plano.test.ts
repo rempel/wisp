@@ -2,7 +2,14 @@
 // (o ExitPlanMode), tirados dos itens da conversa.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { latestPlan, latestTodos, planProgress } from '../src/shared/plan'
+import {
+  editedPlan,
+  latestPlan,
+  latestTodos,
+  MAX_PLAN,
+  planDenial,
+  planProgress
+} from '../src/shared/plan'
 
 const todo = (todos: unknown): { kind: string; name: string; input: unknown } => ({
   kind: 'tool',
@@ -54,4 +61,17 @@ test('o plano: o último apresentado, e o que você respondeu', () => {
   // Um pedido de outra ferramenta, ou um plano vazio, não é um plano.
   assert.equal(latestPlan([{ kind: 'permission', toolName: 'Bash', input: { plan: 'x' } }]), null)
   assert.equal(latestPlan([plan('  ', 'pending')] as never), null)
+})
+
+test('o plano editado no card: só vale se mudou de fato (Fase 125)', () => {
+  assert.equal(editedPlan('# Plano\n1. A', '# Plano\n1. A\n2. B'), '# Plano\n1. A\n2. B')
+  // Só espaços nas pontas: é o mesmo plano.
+  assert.equal(editedPlan('# Plano\n1. A', '  # Plano\n1. A\n\n'), null)
+  // Vazio, grande demais ou de outro tipo não vale.
+  assert.equal(editedPlan('# Plano', '   '), null)
+  assert.equal(editedPlan('# Plano', 'x'.repeat(MAX_PLAN + 1)), null)
+  assert.equal(editedPlan('# Plano', 42), null)
+  // Sem o plano original (o Claude não mandou o texto), o editado vale.
+  assert.equal(editedPlan(undefined, '# Meu plano'), '# Meu plano')
+  assert.match(planDenial('# Meu plano'), /continuar planejando[\s\S]*# Meu plano$/)
 })

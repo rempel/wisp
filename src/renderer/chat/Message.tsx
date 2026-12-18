@@ -134,7 +134,7 @@ export function Message({
       ) : (
         <PermissionCard
           request={item}
-          onAnswer={(decision) => window.wisp.chat.answerPermission(item.id, decision)}
+          onAnswer={(decision, plan) => window.wisp.chat.answerPermission(item.id, decision, plan)}
         />
       )
   }

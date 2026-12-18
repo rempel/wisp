@@ -437,7 +437,11 @@ CONTRIBUTING.md        # o guia de contribuição
   `ExitPlanMode`. **Aprovar** volta para o Pedir (o Claude Code faz isso sozinho); **Aprovar e
   aceitar edições** e **Aprovar no automático** respondem com
   `updatedPermissions: [{"type":"setMode","mode":…,"destination":"session"}]`; **Continuar
-  planejando** nega, e o Claude pergunta o que mudar. No Aceitar edições, o Claude Code só
+  planejando** nega, e o Claude pergunta o que mudar. Editado no card (Fase 125), o plano volta
+  no `updatedInput` (`{ ...input, plan }`, junto com o `updatedPermissions`; no modo terminal, pelo
+  `plan` do `RelayReply` até o hook) ou, em Continuar planejando, no motivo (`planDenial`); o
+  `editedPlan` só aceita um texto que mudou de fato, e o `permission-resolved` leva o plano novo
+  para o card e a aba Plano. No Aceitar edições, o Claude Code só
   libera sozinho as edições na pasta de trabalho dele (o workspace); as da pasta pessoal chegam
   ao `approve`, e o Wisp libera as que não são ocultas.
 - **Abas e painéis:** cada aba é uma `Conversation` (`conversation.ts`) com o seu processo do

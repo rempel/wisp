@@ -375,6 +375,33 @@
   color: var(--text);
 }
 
+/* Editar o plano antes de responder (Fase 125): o texto em Markdown, numa caixa. */
+.plan-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.plan-editor {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 120px;
+  max-height: 60vh;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  background: var(--raised);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 12.5px;
+  line-height: 1.45;
+  resize: vertical;
+}
+
+.plan-actions .plan-edit-toggle {
+  margin-left: auto;
+}
+
 /* A aba de uma conversa num projeto (Fase 77): um traço na cor dele. */
 .tab.in-project {
   box-shadow: inset 3px 0 0 var(--project);
