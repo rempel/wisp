@@ -15,6 +15,7 @@
 // - no canal, só o resumo do pedido (cortado), nunca a conversa;
 // - a escuta das respostas só fica aberta com um pedido no celular (parado, nada roda).
 
+import { classifyLine, readClassify } from '../shared/classify'
 import { randomBytes } from 'crypto'
 import { basename } from 'path'
 import { BROWSER_PREFIX } from './browser-policy'
@@ -192,6 +193,14 @@ export function summarize(toolName: string, input: unknown): PhoneSummary | null
       ...base,
       title: t('O Claude quer usar o navegador'),
       text: cut(site ? `${action}: ${site}` : action)
+    }
+  }
+  const classify = toolName === 'mcp__desktop__classify' ? readClassify(input) : null
+  if (classify) {
+    return {
+      ...base,
+      title: t('O Claude quer classificar itens pelo Jev'),
+      text: cut(classifyLine(classify))
     }
   }
   const tool = toolName.startsWith('mcp__')

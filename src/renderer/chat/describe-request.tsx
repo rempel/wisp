@@ -2,6 +2,7 @@ import type { JSX, ReactNode } from 'react'
 import { explainCommand } from '../../shared/commands'
 import { Markdown } from './Markdown'
 import { BoardStartBody } from './BoardStartBody'
+import { ClassifyBody } from './ClassifyBody'
 import { ScheduleBody } from './ScheduleBody'
 import { SkillBody } from './SkillBody'
 import { toolLabel } from './state'
@@ -345,6 +346,9 @@ export function describe(
     case 'mcp__desktop__board_start':
       // O quadro nas mãos do Claude (Fase 113): o cartão como está no quadro.
       return { title: t('Começar um cartão do quadro'), body: <BoardStartBody input={input} /> }
+    case 'mcp__desktop__classify':
+      // Classificar em lote pelo Jev (Fase 118): os itens saem da máquina.
+      return { title: t('Classificar itens pelo Jev'), body: <ClassifyBody input={input} /> }
     case 'mcp__desktop__cancel_task':
       return {
         title: t('Cancelar uma tarefa agendada'),

@@ -301,6 +301,11 @@ O que mudou em cada versão do Wisp. O detalhe de cada fase (e o que ficou de fo
   instruções para o agente nele, a conversa avisa e, até o fim da resposta, cada pedido mostra o
   card com o aviso (o "Permitir sempre" fica suspenso). Cada um ligado à parte, e desligados por
   padrão.
+- **Classificar em lote** (Fase 118): com o Jev ligado, o Claude ganha a ferramenta `classify`:
+  uma lista longa (títulos de issues, linhas de um log, assuntos de e-mails) e uma pergunta (sim
+  ou não, uma das opções, ou uma nota), respondida item a item pelo Jev, com a chance, em
+  segundos. Sempre com um card antes (quantos itens, de onde, a pergunta), porque os itens saem da
+  máquina.
 - **O clima para o Claude** (Fase 108): a ferramenta `weather` dá o agora e até sete dias, com a
   chance de chuva, para a sua cidade ou outra pelo nome (a Open-Meteo, sem conta). Uma tarefa
   agendada que responde só "NADA" não entrega nada, e assim "me avisa se for chover" só avisa quando

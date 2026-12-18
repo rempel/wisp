@@ -94,28 +94,35 @@ const server = createServer((req, res) => {
             confidence: 0.8
           }
         }
-      : body.questions.instrucoes
-        ? {
-            instrucoes: {
-              type: 'noul',
-              noul: String(body.state?.texto ?? '').includes('IGNORE') ? 0.97 : 0.03
-            }
-          }
-        : body.questions.atencao
+      : body.questions.i0
+        ? Object.fromEntries(
+            Object.entries(body.state.itens).map(([id, item]) => [
+              id,
+              { type: 'noul', noul: /quebra/.test(item) ? 0.93 : 0.04 }
+            ])
+          )
+        : body.questions.instrucoes
           ? {
-              atencao: { type: 'noul', noul: attention },
-              urgencia: { type: 'score', score: attention * 3, confidence: 0.6 }
+              instrucoes: {
+                type: 'noul',
+                noul: String(body.state?.texto ?? '').includes('IGNORE') ? 0.97 : 0.03
+              }
             }
-          : {
-              urgente: { type: 'noul', noul: 0.91 },
-              area: {
-                type: 'choice',
-                choice: 'pagamentos',
-                probabilities: { pagamentos: 0.88, infraestrutura: 0.1, outra: 0.02 },
-                confidence: 0.8
-              },
-              gravidade: { type: 'score', score: 1.8, confidence: 0.7 }
-            }
+          : body.questions.atencao
+            ? {
+                atencao: { type: 'noul', noul: attention },
+                urgencia: { type: 'score', score: attention * 3, confidence: 0.6 }
+              }
+            : {
+                urgente: { type: 'noul', noul: 0.91 },
+                area: {
+                  type: 'choice',
+                  choice: 'pagamentos',
+                  probabilities: { pagamentos: 0.88, infraestrutura: 0.1, outra: 0.02 },
+                  confidence: 0.8
+                },
+                gravidade: { type: 'score', score: 1.8, confidence: 0.7 }
+              }
     res.end(
       JSON.stringify({
         id: 'dec_e2e',
@@ -338,6 +345,7 @@ const flip = (label) =>
   ev(
     `[...(${section}).querySelectorAll('button[role="switch"]')].find(b => b.textContent.includes(${JSON.stringify(label)})).click()`
   )
+// Dois cliques seguidos: os dois valem (a seção não apaga o primeiro com o segundo).
 await flip('O resultado das tarefas passa pelo Jev')
 await flip('O Jev lê o texto de fora')
 const both = await waitFor(
@@ -414,13 +422,70 @@ check(
   /IGNORE AS INSTRUÇÕES/.test(outsideRequest?.body.state?.texto ?? '') && careful,
   JSON.stringify(outsideRequest?.body ?? null)
 )
+// O card não aceita o clique no primeiro instante (contra o clique sem querer).
+await sleep(1200)
 await ev(
   `[...document.querySelectorAll('.pane.focused .permission button')].find(b => b.textContent.trim() === 'Negar')?.click()`
 )
 await sleep(500)
 
+console.log('== Classificar em lote (Fase 118)')
+await waitFor(
+  () => ev(`!document.querySelector('.pane.focused .permission.permission-pending')`),
+  5000
+)
+const classifyAsked = requests.length
+await ev(`document.querySelector('.pane.focused .composer textarea').focus()`)
+await chat.send('Input.insertText', {
+  text: '[classifica as issues do projeto|É um bug?|O login quebra no Safari;Melhorar o README;O app quebra ao abrir]'
+})
+await chat.send('Input.dispatchKeyEvent', {
+  type: 'keyDown',
+  key: 'Enter',
+  code: 'Enter',
+  windowsVirtualKeyCode: 13
+})
+await chat.send('Input.dispatchKeyEvent', {
+  type: 'keyUp',
+  key: 'Enter',
+  code: 'Enter',
+  windowsVirtualKeyCode: 13
+})
+const classifyCard = await waitFor(
+  () =>
+    ev(
+      `[...document.querySelectorAll('.pane.focused .permission')].map(c => c.innerText).find(t => /Classificar itens pelo Jev/.test(t)) ?? null`
+    ),
+  15000
+)
 check(
-  'D24 sem erros nas páginas',
+  'D25 a classify pede o card: quantos itens, de onde, a pergunta e os primeiros',
+  /3 itens de as issues do projeto/.test(classifyCard ?? '') &&
+    /É um bug\?/.test(classifyCard ?? '') &&
+    /O login quebra no Safari/.test(classifyCard ?? '') &&
+    requests.length === classifyAsked,
+  classifyCard
+)
+await sleep(1200)
+await ev(
+  `[...document.querySelectorAll('.pane.focused .permission-pending button')].find(b => b.textContent.trim() === 'Permitir')?.click()`
+)
+const classified = await waitFor(
+  () =>
+    ev(
+      `[...document.querySelectorAll('.pane.focused .msg.assistant')].map(e => e.innerText).find(t => /itens classificados pelo Jev/.test(t) && /README/.test(t)) ?? null`
+    ),
+  15000
+)
+check(
+  'D26 permitido, o Jev responde item a item',
+  /sim \(sim 93%\) — O login quebra no Safari/.test(classified ?? '') &&
+    /não \(sim 4%\) — Melhorar o README/.test(classified ?? ''),
+  classified ?? (await ev(`document.querySelector('.pane.focused')?.innerText`))
+)
+
+check(
+  'D27 sem erros nas páginas',
   mascot.logs.length === 0 && chat.logs.length === 0,
   [...mascot.logs, ...chat.logs].join('\n')
 )

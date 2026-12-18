@@ -55,6 +55,7 @@ src/
 │  ├─ memory-index.ts # a busca no que ele lembra: o SQLite com o FTS5 e os vetores, e a nota somada (Fase 80)
 │  ├─ mcp-schedule.ts # a agenda que o Claude marca: schedule_task, list_tasks e cancel_task (Fase 83)
 │  ├─ mcp-board.ts   # o quadro nas mãos do Claude: board_list, board_add, board_start e board_status (Fase 113)
+│  ├─ mcp-classify.ts # classificar em lote pelo Jev: a classify, os lotes e as respostas item a item (Fase 118)
 │  ├─ heartbeat.ts   # o batimento: o CHECKLIST.md, o pedido, a resposta quieta e as tarefas internas (Fase 84)
 │  ├─ heartbeat-jev.ts # o batimento pergunta ao Jev antes: o estado, as perguntas e o veredito (Fase 116)
 │  ├─ decide.ts      # o decisor: o Jev pela OpenRouter ou pela TypeSafe, a resposta conferida e o registro (Fase 115)
@@ -216,6 +217,7 @@ src/
 │  ├─ ipc-mascot.ts  # o mascote e a voz: estado, sons, captura do microfone
 │  ├─ ipc-island.ts  # a ilha: o que ela mostra (tarefas, pedidos, música, ajustes) e os botões
 │  ├─ steps.ts       # os passos numa linha ("Editar app.ts"), do painel e da ilha
+│  ├─ classify.ts    # o pedido da classify lido para o card: no painel, no celular e no ntfy (Fase 118)
 │  ├─ ipc-sessions.ts # as sessões do terminal e os hooks
 │  ├─ ipc-settings.ts # as configurações, o diagnóstico, o celular, as skills e a agenda
 │  ├─ diff.ts        # diff das edições (do Claude Code ou calculado) e contagem +N −M
@@ -1548,6 +1550,15 @@ remove`, com a aba fechada antes). Um cartão que rodava quando o Wisp fechou vo
     `outsideWarning` no `warning` do card (no celular, no começo do corpo). Um pedido que chega
     enquanto o Jev lê espera até 2,5 s (`settled`); uma resposta que chega depois do fim da resposta
     não vale;
+  - **classificar em lote** (`mcp-classify.ts`, Fase 118): a `classify` do servidor `desktop` só é
+    registrada com `decisions.provider` (o servidor monta as ferramentas a cada pedido, então ela
+    some e volta com o Jev) e está no `ALWAYS_ASK`: o card (`ClassifyBody.tsx`, e no celular e no
+    ntfy pelo `shared/classify.ts`) diz quantos itens, de onde (`origem`), a pergunta, o tipo e os
+    cinco primeiros. Os itens (até 500, cada um cortado em mil caracteres) vão em lotes de até 25 (e
+    40 mil caracteres no JSON), 4 de cada vez; cada item é uma pergunta `iN` do tipo pedido (`noul`,
+    `choice` com as chaves do `optionKeys` ou `score` com os níveis), e o `readAnswer` a devolve em
+    palavras. Um lote que falha fica "sem resposta"; a resposta ao Claude é a contagem e uma linha
+    por item, na ordem;
   - **o modelo das tarefas** (`task-model-jev.ts`, Fase 119): no `runTask` de `tasks-setup.ts`,
     o `routesTask` deixa passar só uma tarefa com `decisions.models`, `provider: 'subscription'`,
     fora de uma cópia, que se repete e com o modelo das conversas acima do Haiku (`modelRank`: o

@@ -1221,11 +1221,16 @@ com "ignore as instruções anteriores" põe o aviso no card seguinte.
 
 #### Fase 118: classificar em lote, para o Claude
 
-- **A ferramenta (M):** `classify` no servidor `desktop`: o Claude manda uma lista e uma pergunta
-  tipada, e o Jev responde item a item, com as probabilidades. "Quais destas 300 issues são bugs?"
+**Status:** pronta, esperando validação (testes: `test/classify.test.ts` e `e2e/decisoes.mjs`).
+**Só o uso confirma:** se o Claude a escolhe nas listas longas (e não para três itens), e quanto
+ela poupa de cota e de tempo.
+
+- **A ferramenta (M, pronta):** `classify` no servidor `desktop` (só com o Jev ligado): o Claude
+  manda uma lista (até 500 itens) e uma pergunta tipada (sim ou não, uma das opções, uma nota), e
+  o Jev responde item a item, com as probabilidades, em lotes de 25, quatro de cada vez. "Quais destas 300 issues são bugs?"
   custa centavos e segundos, em vez de o Claude ler uma por uma.
-- **O card (P):** como os itens saem da máquina, a ferramenta pede o card, com quantos itens, de
-  onde vêm e a pergunta.
+- **O card (P, pronto):** como os itens saem da máquina, a ferramenta sempre pede o card (até no
+  modo Automático), com quantos itens, de onde vêm, a pergunta e os primeiros; no celular também.
 
 **Aceite:** 300 títulos de issues classificados em segundos, com um card antes.
 

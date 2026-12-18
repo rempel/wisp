@@ -78,7 +78,8 @@ export const SAFE_TOOLS = [
 /**
  * As ferramentas que sempre pedem o card, em qualquer modo (a regra "ask" vale até no
  * Automático): agendar e cancelar uma tarefa (Fase 83), que agem no futuro sem ninguém olhando,
- * propor uma skill (Fase 86) e começar um cartão do quadro (Fase 113).
+ * propor uma skill (Fase 86), começar um cartão do quadro (Fase 113) e classificar em lote pelo
+ * Jev (Fase 118).
  */
 export const ALWAYS_ASK = [
   'mcp__desktop__schedule_task',
@@ -86,7 +87,9 @@ export const ALWAYS_ASK = [
   // Fase 86: criar ou mudar uma skill mexe na sua configuração do Claude Code.
   'mcp__desktop__propose_skill',
   // Fase 113: é outro Claude rodando sozinho, com a sua cota.
-  'mcp__desktop__board_start'
+  'mcp__desktop__board_start',
+  // Fase 118: os itens saem da máquina, para o provedor do Jev.
+  'mcp__desktop__classify'
 ]
 
 /** As regras "ask" das configurações do Claude Code: os arquivos de segredos e o ALWAYS_ASK. */

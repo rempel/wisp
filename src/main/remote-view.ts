@@ -6,6 +6,7 @@
 // celular), os avisos e o fim de uma resposta que parou ou deu erro. E a linha da atividade de
 // agora ("Rodar npm test").
 
+import { classifyLine, describeKind, readClassify } from '../shared/classify'
 import { createHash } from 'crypto'
 import { applyRewinds } from './history'
 import { QUESTION_TOOL } from './questions'
@@ -130,6 +131,19 @@ function requestBody(name: string, input: unknown): string {
       return field(input, 'file_path') || field(input, 'notebook_path')
     case 'WebFetch':
       return field(input, 'url')
+    case 'mcp__desktop__classify': {
+      // Classificar em lote pelo Jev (Fase 118): quantos itens, de onde, a pergunta e os primeiros.
+      const request = readClassify(input)
+      if (!request) return ''
+      return clip(
+        [
+          classifyLine(request),
+          `${t('Resposta:')} ${describeKind(request)}`,
+          ...request.items.slice(0, 10).map((item) => `- ${item}`)
+        ].join('\n'),
+        3000
+      )
+    }
     case TRUST_TOOL: {
       const items = (input as { items?: unknown } | null)?.items
       return [

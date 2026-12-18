@@ -21,6 +21,8 @@ import { registerWorkbenchTools } from './mcp-workbench'
 import { registerMemoryTools } from './mcp-memory'
 import { registerScheduleTools } from './mcp-schedule'
 import { registerBoardTools } from './mcp-board'
+import { registerClassifyTools } from './mcp-classify'
+import type { ClassifyToolsOptions } from './mcp-classify'
 import type { BoardToolsOptions } from './mcp-board'
 import { registerTodoTools } from './mcp-todos'
 import { registerWeatherTools } from './mcp-weather'
@@ -106,6 +108,8 @@ export interface DesktopServerOptions {
   weather?: WeatherToolsOptions
   /** O quadro de tarefas (Fase 113): board_list, board_add, board_start e board_status. */
   board?: BoardToolsOptions
+  /** Classificar em lote pelo Jev (Fase 118): classify, só com as decisões rápidas ligadas. */
+  classify?: ClassifyToolsOptions
 }
 
 export interface DesktopServer {
@@ -330,6 +334,7 @@ function buildMcpServer(options: DesktopServerOptions, conversation?: string): M
   if (options.todos) registerTodoTools(server, options.todos)
   if (options.weather) registerWeatherTools(server, options.weather)
   if (options.board) registerBoardTools(server, options.board)
+  if (options.classify) registerClassifyTools(server, options.classify)
   if (options.skills) registerSkillTools(server, options.skills.configDir)
 
   const screenshot = options.screenshot

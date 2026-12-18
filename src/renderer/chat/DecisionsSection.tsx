@@ -2,7 +2,7 @@
 // padrão), a chave da TypeSafe, o modelo, o Testar, o batimento que pergunta antes e as últimas
 // decisões anotadas. Desde as Fases 117, 119 e 120, os avisos do GitHub, o modelo das tarefas e a
 // prioridade das issues.
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { JSX } from 'react'
 import { Row, Section, TextInput, Toggle } from './SettingsFields'
 import { DEFAULT_DECIDE_MODEL, describeTest, HEARTBEAT_THRESHOLDS } from '../../shared/decide'
@@ -96,8 +96,20 @@ export function DecisionsSection({
     void window.wisp.decide.recent().then(setRecent)
   }, [])
   useEffect(refresh, [refresh])
-  const change = (patch: Partial<DecisionsConfig>): Promise<boolean> =>
-    save({ decisions: { ...decisions, ...patch } })
+  // O último valor pedido, para dois cliques seguidos não apagarem um ao outro (a seção só vê o
+  // config.json novo depois de gravar).
+  const latest = useRef(decisions)
+  useEffect(() => {
+    latest.current = decisions
+  }, [decisions])
+  const change = (patch: Partial<DecisionsConfig>): Promise<boolean> => {
+    latest.current = { ...latest.current, ...patch }
+    // Um valor recusado (um modelo inválido) não fica para o próximo clique.
+    return save({ decisions: latest.current }).then((ok) => {
+      if (!ok) latest.current = decisions
+      return ok
+    })
+  }
   const test = async (): Promise<void> => {
     setTesting(true)
     setTested(null)

@@ -746,6 +746,22 @@ async function runTurn(text) {
       answer = decision.behavior === 'allow' ? `Usei ${name}.` : `Não usei ${name}.`
     }
   }
+  // Classificar em lote (Fase 118): [classifica ORIGEM|PERGUNTA|ITEM;ITEM;...] pede o card da
+  // classify (a regra "ask") e, aprovado, chama a ferramenta (sim ou não).
+  const classified = /\[classifica ([^|\]]+)\|([^|\]]+)\|([^\]]+)\]/.exec(text)
+  if (classified) {
+    const input = {
+      itens: classified[3].split(';'),
+      pergunta: classified[2],
+      tipo: 'sim-ou-nao',
+      origem: classified[1]
+    }
+    const decision = await approve('mcp__desktop__classify', input, `toolu_${++n}`)
+    answer =
+      decision.behavior === 'allow'
+        ? await callDesktop('classify', input)
+        : `Não classifiquei: ${decision.message}`
+  }
   // O texto de fora (Fase 117): [lê URL|TEXTO] busca a página pelo WebFetch (sem card, como o
   // Claude Code de verdade com a ferramenta liberada) e o TEXTO é o que ela traz.
   const read = /\[lê ([^|\]]+)\|([^\]]+)\]/.exec(text)

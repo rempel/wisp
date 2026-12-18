@@ -4,6 +4,7 @@
 import { activeBoard } from './board'
 import { askOnce } from './claude-once'
 import type { Chat } from './chat'
+import { decider } from './decide'
 import { getConfig, notifyConfigChange, updateConfig } from './config'
 import { modelInstalled } from './embeddings'
 import type { DesktopServerOptions } from './mcp-server'
@@ -67,7 +68,10 @@ export function distiller(): Distiller {
 /** O que o servidor `desktop` precisa para a memória (Fases 79 e 80) e a agenda (Fase 83). */
 export function memoryServerOptions(
   chat: () => Chat | null
-): Pick<DesktopServerOptions, 'memory' | 'schedule' | 'skills' | 'todos' | 'weather' | 'board'> {
+): Pick<
+  DesktopServerOptions,
+  'memory' | 'schedule' | 'skills' | 'todos' | 'weather' | 'board' | 'classify'
+> {
   return {
     memory: {
       memory: personalMemory,
@@ -79,6 +83,13 @@ export function memoryServerOptions(
     weather: { weather: weatherService, home: () => getConfig().weather },
     // O quadro de tarefas (Fase 113): o do painel, quando ele já abriu.
     board: { board: activeBoard },
+    // Classificar em lote (Fase 118): só com as decisões rápidas ligadas.
+    classify: {
+      decide: () =>
+        getConfig().decisions.provider
+          ? (purpose, request) => decider().decide(purpose, request)
+          : null
+    },
     // Grava no config.json, como as configurações.
     schedule: {
       tasks: () => getConfig().scheduledTasks,

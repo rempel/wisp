@@ -1000,6 +1000,12 @@ do Claude Desktop.
     mostra um aviso e, até o fim daquela resposta, cada pedido do Claude mostra o card, com o aviso
     em destaque: o "Permitir sempre", o Aceitar edições e os sites liberados ficam suspensos. O
     texto vai para o provedor do Jev, e o Jev é uma rede a mais: os cards continuam sendo a defesa.
+  - **Classificar em lote** (Fase 118): com o Jev ligado, o Claude ganha a ferramenta `classify`
+    (nas conversas abertas depois de ligar). Para uma lista longa ("quais destas 300 issues são
+    bugs?", "estes 200 e-mails: quais pedem resposta?"), ele manda os itens e uma pergunta (sim ou
+    não, uma das opções, ou uma nota numa escala), e o Jev responde item a item, com a chance, em
+    segundos. Como os itens saem da máquina, sempre vem um card antes, em qualquer modo, dizendo
+    quantos itens, de onde e a pergunta, com os primeiros.
   - **As tarefas agendadas rodam no menor modelo que dá conta:** antes de abrir a aba de uma tarefa
     que se repete, o Jev lê o pedido e diz se o Haiku ou o Sonnet fazem bem; o aviso da tarefa diz
     quando ele desceu ("O Jev achou que o Haiku dá conta"). Ele nunca sobe acima do modelo das

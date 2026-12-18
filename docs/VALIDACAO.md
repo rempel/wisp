@@ -1429,7 +1429,7 @@ fazendo?`: a caixinha responde, e a resposta longa continua sem parar.
 - [ ] Ao longo de uma semana: quantos batimentos o Jev poupou, e se algum que devia avisar ficou
       quieto (troque o limite para cauteloso se sim).
 
-## O Jev além do batimento (Fases 117, 119 e 120)
+## O Jev além do batimento (Fases 117 a 120)
 
 - [ ] Com o Jev ligado e os usos desligados (um `config.json` de antes), nada muda: os
       avisos do GitHub notificam, as tarefas rodam no modelo de sempre e as issues vêm sem
@@ -1458,6 +1458,11 @@ fazendo?`: a caixinha responde, e a resposta longa continua sem parar.
 - [ ] **As issues com a prioridade**: em **Das issues**, cada issue tem a etiqueta, as urgentes
       primeiro; passar o mouse mostra a nota e a chance de caber numa conversa. "Virar cartão"
       funciona como antes.
+- [ ] **Classificar em lote** (Fase 118): com o Jev ligado, numa conversa nova num projeto com
+      muitas issues, "liste as 300 issues abertas e me diga quais são bugs, pela classify": vem o
+      card "Classificar itens pelo Jev" (com quantos itens, de onde e a pergunta, mesmo no modo
+      Automático) e, permitido, a resposta chega em segundos, uma linha por issue. Com o Jev
+      desligado, o Claude nem tem a ferramenta.
 - [ ] Desligar o Jev (o provedor em Desligado): os usos somem das configurações, e tudo volta
       ao de antes.
 

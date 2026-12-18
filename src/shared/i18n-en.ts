@@ -3896,5 +3896,18 @@ export const EN: Record<string, string> = {
     "Below this chance, the heartbeat doesn't open Claude, and GitHub alerts and task results don't interrupt.",
   'O Jev lê o texto de fora que o Claude lê': 'Jev reads the outside text Claude reads',
   'Uma página, uma issue, um PR pelo gh, o resultado de um servidor MCP: se o Jev vir nele instruções para o agente, até o fim da resposta cada pedido mostra o card, com o aviso (o "Permitir sempre" fica suspenso). O texto vai para o provedor do Jev.':
-    'A page, an issue, a PR through gh, the result of an MCP server: if Jev sees instructions for the agent in it, until the end of the reply every request shows the card, with the warning ("Always allow" is suspended). The text goes to Jev\'s provider.'
+    'A page, an issue, a PR through gh, the result of an MCP server: if Jev sees instructions for the agent in it, until the end of the reply every request shows the card, with the warning ("Always allow" is suspended). The text goes to Jev\'s provider.',
+  'O Claude quer classificar itens pelo Jev': 'Claude wants to classify items with Jev',
+  'Resposta:': 'Answer:',
+  'O pedido veio fora do formato.': 'The request came in the wrong format.',
+  '{count} itens de {origin}': '{count} items from {origin}',
+  'origem não dita': 'source not stated',
+  'e mais {count}': 'and {count} more',
+  'Os itens vão para o provedor do Jev (a OpenRouter ou a TypeSafe), que responde item a item. Nada na máquina muda.':
+    "The items go to Jev's provider (OpenRouter or TypeSafe), which answers item by item. Nothing on the machine changes.",
+  'Classificar itens pelo Jev': 'Classify items with Jev',
+  'sim ou não': 'yes or no',
+  'uma de: {options}': 'one of: {options}',
+  'uma nota, de {low} a {high}': 'a score, from {low} to {high}',
+  '{count} itens de {origin}: {question}': '{count} items from {origin}: {question}'
 }
