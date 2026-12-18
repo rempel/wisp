@@ -137,7 +137,13 @@ check(
 await key('B', 'KeyB', 2 | 8)
 const again = await waitFor(() => ev(`!!document.querySelector('.workbench.dock-bottom')`), 5000)
 check('E10 e volta embaixo', !!again)
-await waitFor(() => saved().dock === 'bottom' && saved().open === true, 3000)
+await waitFor(() => {
+  try {
+    return saved().dock === 'bottom' && saved().open === true
+  } catch {
+    return false
+  }
+}, 3000)
 await stopApp()
 const mascot = await startApp(home)
 wisp(home, '--show')

@@ -201,7 +201,13 @@ check('B18 o terminal continuou lá, com o que tinha mostrado', !!kept, await sc
 console.log('== Fechar e abrir o Wisp')
 // A bancada vai para o disco logo depois da última mudança.
 const saved = await until(
-  () => JSON.parse(readFileSync(join(dataDir(home.home), 'bancada.json'), 'utf8')),
+  () => {
+    try {
+      return JSON.parse(readFileSync(join(dataDir(home.home), 'bancada.json'), 'utf8'))
+    } catch {
+      return {}
+    }
+  },
   (x) => x.open === true && x.tab === 'terminal' && x.recent?.[0] === page
 )
 check(
