@@ -176,8 +176,8 @@ export class Board {
     }
     const conversation = this.host.open(
       folder,
-      // O que veio de uma automação (uma tarefa, o vigia das dependências) pede cada passo.
-      card.by === 'task' || card.by === 'deps' ? 'default' : undefined,
+      // O que veio de uma automação (uma tarefa, o vigia, o CI vermelho) pede cada passo.
+      card.by === 'task' || card.by === 'deps' || card.by === 'ci' ? 'default' : undefined,
       options.background
     )
     card.conversation = conversation.id

@@ -613,6 +613,22 @@ export function SettingsView({
             onChange={(github) => void save({ github })}
           />
           <Toggle
+            label={t('Corrigir o CI vermelho numa cópia')}
+            hint={t(
+              'O clique no aviso de um CI quebrado num PR de um dos seus projetos põe um cartão no quadro e começa a correção numa cópia do Git, no modo Pedir, sem push.'
+            )}
+            checked={values.ciFixInCopy}
+            onChange={(ciFixInCopy) => void save({ ciFixInCopy })}
+          />
+          <Toggle
+            label={t('Revisar a segurança antes do push')}
+            hint={t(
+              'Antes do card de um git push do Claude, os commits que vão subir passam pelos padrões de segredo e por uma leitura do Claude (Haiku); o que for achado aparece no card.'
+            )}
+            checked={values.pushReview}
+            onChange={(pushReview) => void save({ pushReview })}
+          />
+          <Toggle
             label={t('Avisos do GitLab')}
             hint={t(
               'O pipeline dos seus merge requests abertos (falhou, ou passou depois de rodar), a cada 3 minutos. Usa o glab (GitLab CLI) já logado: rode glab auth login antes.'

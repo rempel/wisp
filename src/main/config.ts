@@ -247,6 +247,10 @@ export interface WispConfig {
   depsWatch: boolean
   /** A hora da rodada do dia (HH:MM). */
   depsWatchTime: string
+  /** A revisão de segurança dos commits antes do card de um `git push` (Fase 107). */
+  pushReview: boolean
+  /** O CI vermelho de um PR de um dos seus projetos vira um cartão, corrigido numa cópia (Fase 107). */
+  ciFixInCopy: boolean
   /** Avisa ao passar de 80% e de 95% das janelas do plano (Fase 41). */
   usageAlerts: boolean
   /** No fim de cada resposta que editou arquivos, o card com o que mudou e o desfazer (Fase 42). */
@@ -384,6 +388,8 @@ function defaults(): WispConfig {
     weeklySummary: true,
     depsWatch: false,
     depsWatchTime: '09:00',
+    pushReview: false,
+    ciFixInCopy: false,
     usageAlerts: true,
     turnReview: true,
     previewWeb: true,
@@ -584,6 +590,8 @@ const FIELDS: { [K in keyof WispConfig]: z.ZodType<WispConfig[K]> } = {
   weeklySummary: z.boolean(),
   depsWatch: z.boolean(),
   depsWatchTime: z.string().regex(TIME),
+  pushReview: z.boolean(),
+  ciFixInCopy: z.boolean(),
   usageAlerts: z.boolean(),
   turnReview: z.boolean(),
   previewWeb: z.boolean(),

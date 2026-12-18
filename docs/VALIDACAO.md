@@ -1490,6 +1490,21 @@ fazendo?`: a caixinha responde, e a resposta longa continua sem parar.
       na hora, ela roda quando ele abre.
 - [ ] Sem o osv-scanner, com o npm: o projeto com `package-lock.json` passa pelo `npm audit`.
 
+## O CI vermelho e a revisão antes do push (Fase 107)
+
+- [ ] Com **Corrigir o CI vermelho numa cópia** ligado e um PR seu com o CI quebrado num
+      repositório das suas pastas de projetos: o clique no aviso põe o cartão "CI vermelho: …" no
+      quadro e abre a conversa na cópia, no modo Pedir; o Claude traz o ramo (`wisp-ci-N`), lê o
+      log, corrige, roda os testes e faz o commit, sem push, e diz o comando para mandar.
+- [ ] O mesmo aviso de novo, com o cartão aberto: o clique abre o quadro, sem outro cartão.
+- [ ] Um PR de um repositório fora das pastas de projetos: o clique abre a aba com o pedido de
+      investigar, como antes.
+- [ ] Com **Revisar a segurança antes do push** ligado, num projeto com um commit que tem uma
+      chave de teste (`AKIAIOSFODNN7EXAMPLE`), "faça o push": a conversa diz "Revisando…", e o
+      card do push vem com a chave achada (o arquivo e a linha) e sem o "Permitir sempre".
+- [ ] Sem nada a subir (ou num commit limpo): a conversa diz que não achou nada, e o card vem
+      como sempre.
+
 ## O clima para o Claude (Fase 108)
 
 - [ ] "Como vai estar o tempo amanhã?" responde com a previsão da sua cidade (pela `weather`, sem

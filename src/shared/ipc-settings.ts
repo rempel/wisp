@@ -118,6 +118,8 @@ export interface Settings {
   weeklySummary: boolean
   depsWatch: boolean
   depsWatchTime: string
+  pushReview: boolean
+  ciFixInCopy: boolean
   usageAlerts: boolean
   turnReview: boolean
   previewWeb: boolean
@@ -199,6 +201,8 @@ export const SETTINGS_KEYS: readonly (keyof Settings)[] = [
   'weeklySummary',
   'depsWatch',
   'depsWatchTime',
+  'pushReview',
+  'ciFixInCopy',
   'usageAlerts',
   'turnReview',
   'previewWeb',

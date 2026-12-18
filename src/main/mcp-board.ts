@@ -62,7 +62,9 @@ export function describeCard(card: BoardCard): string {
         ? ' — de uma tarefa'
         : card.by === 'deps'
           ? ' — do vigia das dependências'
-          : '')
+          : card.by === 'ci'
+            ? ' — de um CI vermelho'
+            : '')
   )
 }
 

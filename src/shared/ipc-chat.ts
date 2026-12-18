@@ -325,11 +325,11 @@ export interface BoardCard {
   copy?: string
   /** Um aviso (rodou sem cópia, por exemplo). */
   note?: string
-  /** A issue de onde ele veio (Fase 112): o endereço. */
+  /** A issue de onde ele veio (Fase 112), ou o PR do CI vermelho (Fase 107): o endereço. */
   issue?: string
-  /** Quem o pôs, fora você: o Claude (Fase 113), uma tarefa agendada (Fase 114) ou o vigia das
-   *  dependências (Fase 106). */
-  by?: 'claude' | 'task' | 'deps'
+  /** Quem o pôs, fora você: o Claude (Fase 113), uma tarefa agendada (Fase 114), o vigia das
+   *  dependências (Fase 106) ou um CI vermelho (Fase 107). */
+  by?: 'claude' | 'task' | 'deps' | 'ci'
   /** O id da tarefa agendada que o pôs (Fase 114). */
   task?: string
   createdAt: number

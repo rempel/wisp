@@ -15,6 +15,7 @@ import type { RelayEvent } from './hooks/protocol'
 import { checkAnswers, parseQuestions, QUESTION_TOOL } from './questions'
 import { TerminalMode } from './conversation-terminal'
 import { OutsideWatch, outsideNotice } from './outside-jev'
+import { commandOf, isGitPush, pushCwd } from './push-review'
 import type {
   AttachmentPreview,
   ChatEvent,
@@ -523,11 +524,39 @@ export class Conversation {
    * Com o Jev ainda lendo um texto de fora desta resposta (Fase 117), espera a resposta dele.
    */
   requestApproval(request: ApprovalRequest): Promise<Approval> {
-    if (!this.outside.busy) return this.approve(request)
-    return this.outside.settled().then(() => this.approve(request))
+    const review = this.reviewPush(request)
+    if (!this.outside.busy && !review) return this.approve(request)
+    const outside = this.outside.busy ? this.outside.settled() : null
+    return Promise.all([outside, review]).then(([, warning]) => this.approve(request, warning))
   }
 
-  private approve(request: ApprovalRequest): Promise<Approval> {
+  /**
+   * Um `git push` com a revisão ligada (Fase 107): antes do card, a revisão do que vai subir. O
+   * aviso volta para o card (null: nada achado, ou a revisão não se aplica).
+   */
+  private reviewPush(request: ApprovalRequest): Promise<string | null> | null {
+    const review = this.options.reviewPush?.()
+    if (!review || !isGitPush(request.toolName, request.input)) return null
+    const cwd = pushCwd(commandOf(request.input), this.folder)
+    if (!cwd) return null
+    this.notice('info', t('Revisando o que vai no push antes do card…'))
+    return review(cwd).then(
+      ({ warning, commits }) => {
+        if (!warning) {
+          this.notice(
+            'info',
+            commits
+              ? t('Revisão antes do push: nada achado em {n} commits.', { n: commits })
+              : t('Revisão antes do push: nenhum commit novo para subir.')
+          )
+        }
+        return warning
+      },
+      () => t('A revisão antes do push falhou: confira o diff antes de permitir.')
+    )
+  }
+
+  private approve(request: ApprovalRequest, review: string | null = null): Promise<Approval> {
     if (request.signal?.aborted) {
       return Promise.resolve({ allow: false, message: t('O pedido foi cancelado.') })
     }
@@ -536,9 +565,11 @@ export class Conversation {
     // O Jev viu instruções para o agente num texto de fora (Fase 117): até o fim da resposta, nada
     // passa direto, e o card leva o aviso.
     const outside = request.toolName === QUESTION_TOOL ? null : this.outside.warning
+    // A revisão achou algo no push (Fase 107): o card aparece, com o aviso, sem o "sempre".
+    const held = !!outside || !!review
     // O pentester (Fase 99): o começo e as fases de ataque pedem o card; o resto passa direto.
     const pentest = pentestApproval(request.toolName, request.input)
-    if (pentest === 'allow' && !outside) return Promise.resolve({ allow: true })
+    if (pentest === 'allow' && !held) return Promise.resolve({ allow: true })
     if (pentest) {
       extra = {
         always: 'none',
@@ -547,7 +578,7 @@ export class Conversation {
     } else if (request.toolName.startsWith(BROWSER_PREFIX)) {
       const verdict = this.browser.check(request.toolName, request.input)
       if (verdict.allow) {
-        if (!outside) return Promise.resolve({ allow: true })
+        if (!held) return Promise.resolve({ allow: true })
         extra = { always: 'none' }
       } else {
         extra = {
@@ -558,18 +589,17 @@ export class Conversation {
     } else if (request.toolName === PLAN_TOOL || request.toolName === TRUST_TOOL) {
       // O plano tem os seus botões (aprovar e em que modo seguir); não há "sempre".
       extra = { always: 'none' }
-    } else if (
-      !outside &&
-      request.toolName !== QUESTION_TOOL &&
-      this.alwaysAllowed.has(scope.key)
-    ) {
+    } else if (!held && request.toolName !== QUESTION_TOOL && this.alwaysAllowed.has(scope.key)) {
       return Promise.resolve({ allow: true })
-    } else if (!outside && this.acceptsEdit(request)) {
+    } else if (!held && this.acceptsEdit(request)) {
       return Promise.resolve({ allow: true })
+    } else if (review) {
+      extra = { always: 'none' }
     } else if (scope.label) {
       extra = { scope: scope.label, ...(scope.exact ? { exact: true } : {}) }
     }
-    if (outside) extra.warning = [extra.warning, outside].filter(Boolean).join(' ')
+    const warnings = [extra.warning, outside, review].filter(Boolean)
+    if (warnings.length) extra.warning = warnings.join(' ')
     const id = randomUUID()
     return new Promise<Approval>((resolve) => {
       const event: PermissionRequestEvent = {

@@ -64,6 +64,8 @@ src/
 │  ├─ triage-jev.ts  # a triagem em três (notificar, o diário ou nada): a pergunta e o limite (Fase 117)
 │  ├─ task-result-jev.ts # o resultado de uma tarefa pelo Jev antes de interromper (Fase 117)
 │  ├─ outside-jev.ts # o texto de fora que o Claude lê, pelo Jev: de onde veio, a pergunta e o aviso dos cards (Fase 117)
+│  ├─ push-review.ts # a revisão antes do push: o git push, os segredos, a leitura do Claude e o aviso do card (Fase 107)
+│  ├─ ci-fix.ts      # o CI vermelho corrigido numa cópia: o projeto pelo origin, o cartão e o pedido (Fase 107)
 │  ├─ task-model-jev.ts # o menor modelo de uma tarefa agendada: quem pergunta, a escolha que só desce (Fase 119)
 │  ├─ board-issues-jev.ts # a prioridade das issues do quadro: os lotes, as perguntas e a ordem (Fase 120)
 │  ├─ chat-runs.ts   # o que o painel acompanha: as tarefas que rodam, o fim dos turnos e o dia da Wisp (Fases 82 a 85)
@@ -1569,6 +1571,22 @@ remove`, com a aba fechada antes). Um cartão que rodava quando o Wisp fechou vo
     `outsideWarning` no `warning` do card (no celular, no começo do corpo). Um pedido que chega
     enquanto o Jev lê espera até 2,5 s (`settled`); uma resposta que chega depois do fim da resposta
     não vale;
+  - **a revisão antes do push** (`push-review.ts`, Fase 107): o `requestApproval` pergunta ao
+    `reviewPush` das opções (o `chat-conversation.ts` o dá com `pushReview`, se acha o git) num
+    Bash que é um `git push` (`isGitPush`, também com `cd x &&` e `-C pasta`; a pasta pelo
+    `pushCwd`). A revisão lê `git log -p HEAD --not --remotes` (só o que nenhum remoto tem), procura
+    os segredos nas linhas acrescentadas (`findSecrets`, com o arquivo e a linha nova) e manda o
+    diff (até 120 mil caracteres, o fim) ao `askOnce` (Haiku, 90 s) com um pedido de JSON
+    (`achados`), conferido pelo `parseReview`. O `reviewWarning` vira o `warning` do card (com o do
+    Jev, se houver), e um aviso segura o pedido como o do Jev: nada passa direto e o card vem com
+    `always: 'none'`. Uma falha da revisão também vira aviso; um push sem pasta conhecida não é
+    revisado;
+  - **o CI vermelho numa cópia** (`ci-fix.ts`, Fase 107): com `ciFixInCopy`, o clique na
+    notificação de um `ci-failed` do GitHub (que não seja de uma cópia aberta, Fase 111) chama o
+    `startCiFix`: o projeto pelo `projectRepos` (o mesmo das issues), um cartão `by: 'ci'` com o
+    endereço do PR no `issue` (um por PR enquanto não está Feito), e o `board.start` (modo Pedir).
+    Sem projeto, sem o git, no GitLab ou com o quadro cheio, o clique segue como antes (a aba com o
+    pedido de investigar);
   - **classificar em lote** (`mcp-classify.ts`, Fase 118): a `classify` do servidor `desktop` só é
     registrada com `decisions.provider` (o servidor monta as ferramentas a cada pedido, então ela
     some e volta com o Jev) e está no `ALWAYS_ASK`: o card (`ClassifyBody.tsx`, e no celular e no

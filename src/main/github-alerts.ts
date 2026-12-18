@@ -27,6 +27,11 @@ import { findProgram } from './programs'
 import { gitlabSnapshot, parseGitlab } from './gitlab'
 import { DATA_DIR } from './paths'
 import { copyInbox } from './worktrees-ipc'
+import { activeBoard } from './board'
+import { startCiFix } from './ci-fix'
+import type { CiFixDeps } from './ci-fix'
+import { listProjects } from './desktop'
+import { gitRunner } from './worktrees'
 import { join } from 'path'
 import { t } from '../shared/i18n'
 
@@ -44,6 +49,16 @@ export interface GithubAlerts {
 }
 
 export type AlertsListener = (alerts: GithubAlert[], verdicts: AlertVerdict[]) => void
+
+/** O que o CI vermelho numa cópia usa: o quadro, o git e as pastas de projeto (Fase 107). */
+function ciFixDeps(): CiFixDeps {
+  const git = findProgram('git', ['git'])
+  return {
+    board: activeBoard(),
+    git: git ? gitRunner(git) : null,
+    folders: () => listProjects(getConfig().projectRoots).map(({ caminho }) => caminho)
+  }
+}
 
 export function setupGithub(signals: Signals, chat: () => Chat | null): GithubAlerts {
   const { notify } = signals
@@ -95,16 +110,28 @@ export function setupGithub(signals: Signals, chat: () => Chat | null): GithubAl
       // O PR saiu de uma cópia com a aba aberta (Fase 111): o pedido vai para a conversa dela.
       const branch = 'pr' in alert ? alert.pr.branch : undefined
       const followUp = branch && copyInbox.has(branch) ? copyFollowUp(alert, branch) : null
+      // O CI vermelho corrigido numa cópia, pelo quadro (Fase 107), com a opção ligada.
+      const fixPr =
+        alert.kind === 'ci-failed' && !followUp && getConfig().ciFixInCopy ? alert.pr : null
       if (prompt && panel) {
         const action = followUp
           ? t('Clique para levar à conversa da cópia de onde o PR saiu.')
-          : alert.kind === 'review-requested'
-            ? t('Clique para revisar numa conversa.')
-            : t('Clique para investigar numa conversa.')
-        notify(title, `${body}\n${action}`, () => {
-          if (branch && followUp && copyInbox.draft(branch, followUp)) return
+          : fixPr
+            ? t('Clique para corrigir numa cópia do projeto, pelo quadro.')
+            : alert.kind === 'review-requested'
+              ? t('Clique para revisar numa conversa.')
+              : t('Clique para investigar numa conversa.')
+        const investigate = (): void => {
           panel.newConversation()
           panel.compose(prompt)
+        }
+        notify(title, `${body}\n${action}`, () => {
+          if (branch && followUp && copyInbox.draft(branch, followUp)) return
+          if (!fixPr) return investigate()
+          void startCiFix(fixPr, ciFixDeps()).then((result) => {
+            if (result === 'exists') panel.showView('board')
+            else if (!result) investigate()
+          })
         })
       } else {
         notify(title, body, () => void shell.openExternal(url))

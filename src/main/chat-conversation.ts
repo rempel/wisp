@@ -21,7 +21,10 @@ import type { MemoryScope } from './mcp-memory'
 import { memoryAccess, personalMemory } from './personal-memory'
 import { DATA_DIR, runtimeDir } from './paths'
 import { thumbnailOfBase64 } from './screenshot'
-import { copyPrompt } from './worktrees'
+import { copyPrompt, gitRunner } from './worktrees'
+import { askOnce } from './claude-once'
+import { findProgram } from './programs'
+import { REVIEW_TIMEOUT_MS, reviewPush } from './push-review'
 import { readSecret } from './secrets'
 import type { AttachmentPreview, OutgoingAttachment, PermissionMode, Provider } from '../shared/ipc'
 import { t } from '../shared/i18n'
@@ -185,6 +188,23 @@ export function conversationFactory(
         const { decisions } = getConfig()
         if (!decisions.provider || !decisions.outside) return null
         return (purpose, request) => decider().decide(purpose, request)
+      },
+      // A revisão antes do push (Fase 107): os commits que vão subir, antes do card do push.
+      reviewPush: () => {
+        const git = getConfig().pushReview ? findProgram('git', ['git']) : null
+        if (!git) return null
+        return (cwd) =>
+          reviewPush(cwd, {
+            git: gitRunner(git),
+            ask: (prompt, system, folder) =>
+              askOnce({
+                claudePath: getConfig().claudePath,
+                cwd: folder,
+                prompt,
+                system,
+                timeoutMs: REVIEW_TIMEOUT_MS
+              })
+          })
       },
       // Na pasta do pentester (Fase 99), o servidor MCP dele entra, com o escopo do engajamento.
       mcpConfig: mcpConfig ? () => mcpConfig(id, pentestServers(conversation.folder)) : undefined,

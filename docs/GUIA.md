@@ -1518,6 +1518,23 @@ Em **Configurações → Integrações**:
   investigar já na caixa (o PR, o link e como ler o log pelo `gh`), para você revisar e mandar. Pergunte "como estão meus PRs?".
   Num pedido de revisão (Fase 52), o clique abre a aba com o pedido de revisar o PR pelo `gh pr
 diff` e pelos comentários, sem baixar nada nem comentar no PR.
+- **Corrigir o CI vermelho numa cópia** (Fase 107, desligado por padrão): com ele, o clique no
+  aviso de um CI quebrado num PR de um repositório que está nas suas pastas de projetos (pelo
+  `origin`) põe um cartão "CI vermelho: …" no quadro e já o começa: uma conversa numa cópia do Git,
+  no modo Pedir, que traz o ramo do PR com outro nome (`gh pr checkout --branch wisp-ci-N`), lê o
+  log do que falhou, corrige, roda os testes e faz o commit, sem push (no fim, ela diz o comando
+  para mandar). Um segundo clique no mesmo PR com o cartão ainda aberto abre o quadro. Um PR que
+  saiu de uma cópia com a aba aberta segue pela conversa dela, como antes; um repositório fora das
+  pastas de projetos, ou o GitLab, abre a aba com o pedido de investigar.
+- **Revisar a segurança antes do push** (Fase 107, desligado por padrão): quando o Claude pede para
+  rodar um `git push`, a conversa diz "Revisando…" e o card espera uma revisão dos commits que vão
+  subir (os que nenhum remoto tem): os padrões de segredo (chaves da AWS, do GitHub, do Google, do
+  Stripe, da Anthropic, chaves privadas, senhas no código, um `.env`) nas linhas acrescentadas, e
+  uma leitura do Claude (Haiku, sem ferramentas, até 90 s) atrás de segredos, injeção e falhas de
+  autenticação. O que for achado vem no card, com o arquivo e a linha, e o "Permitir sempre" não
+  vale para esse push; sem nada, a conversa diz e o card vem como sempre. A revisão não decide: o
+  card continua sendo o seu clique. No modo Automático, o push só passa por ela quando o Claude Code
+  pede o card.
 - **Avisos do GitLab** (Fase 52, `gitlab`): o pipeline dos seus merge requests abertos, pelo
   `glab` já logado, a cada 3 minutos: falhou, ou passou depois de rodar. O clique num pipeline
   vermelho abre a aba com o pedido de investigar pelo `glab`.

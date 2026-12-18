@@ -314,6 +314,12 @@ O que mudou em cada versão do Wisp. O detalhe de cada fase (e o que ficou de fo
   `npm audit` e o `pip-audit`) roda nas suas pastas de projetos; só o que é novo avisa, com uma
   notificação e um cartão em A fazer para o Claude corrigir numa cópia (sem push). Desligado por
   padrão, com o Rodar agora e o que a última rodada achou nas configurações.
+- **O CI vermelho numa cópia e a revisão antes do push** (Fase 107): com a opção ligada, o clique
+  no aviso de um CI quebrado num PR de um dos seus projetos põe um cartão no quadro e começa a
+  correção numa cópia do Git (o log pelo gh, os testes, o commit, sem push). E, com a outra opção,
+  o card de um `git push` do Claude espera uma revisão dos commits que vão subir (os padrões de
+  segredo e uma leitura do Haiku atrás de segredos, injeção e falhas de autenticação), com o que
+  for achado no card e sem o "Permitir sempre". As duas desligadas por padrão.
 - **O clima para o Claude** (Fase 108): a ferramenta `weather` dá o agora e até sete dias, com a
   chance de chuva, para a sua cidade ou outra pelo nome (a Open-Meteo, sem conta). Uma tarefa
   agendada que responde só "NADA" não entrega nada, e assim "me avisa se for chover" só avisa quando

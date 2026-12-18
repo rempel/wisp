@@ -982,9 +982,7 @@ Fora do pentester, para o dia a dia.
   do escopo do engajamento.
 - **Fase 105, os utilitários (P):** feita; o detalhe está abaixo.
 - **Fase 106, o vigia das dependências (M):** feita; o detalhe está abaixo.
-- **Fase 107, o CI vermelho e a revisão antes do push (M):** com um CI quebrado, o Wisp lê o log e
-  propõe a correção numa cópia; e um hook opcional pede uma revisão de segurança do diff antes do
-  push (segredos, injeção, autenticação).
+- **Fase 107, o CI vermelho e a revisão antes do push (M):** feita; o detalhe está abaixo.
 
 ### Fase 105: os utilitários (P)
 
@@ -1029,6 +1027,33 @@ escolher quais projetos o vigia olha (são as pastas de projetos, até 40).
 
 **Status:** pronta, esperando validação (testes: `test/dependencias.test.ts` e
 `e2e/dependencias.mjs`).
+
+### Fase 107: o CI vermelho e a revisão antes do push (M)
+
+Duas opções em Configurações → Integrações, as duas desligadas por padrão.
+
+- **Corrigir o CI vermelho numa cópia:** o clique no aviso de um CI quebrado num PR seu, de um
+  repositório que está nas suas pastas de projetos (pelo `origin`, como as issues da Fase 112),
+  põe um cartão "CI vermelho: …" no quadro e o começa: uma conversa numa cópia do Git, no modo
+  Pedir, que traz o ramo do PR com outro nome local (`gh pr checkout N --branch wisp-ci-N`, porque
+  o ramo pode estar em uso na pasta original), lê o log do que falhou (`gh run view --log-failed`),
+  corrige, roda os mesmos testes e faz o commit; sem push, e no fim diz o comando para mandar.
+  Um cartão por PR enquanto não está Feito (o segundo clique abre o quadro). O PR que saiu de uma
+  cópia com a aba aberta segue pela conversa dela (Fase 111), e o resto (o GitLab, um repositório
+  fora das pastas) abre a aba com o pedido de investigar, como antes.
+- **Revisar a segurança antes do push:** quando o Claude pede um `git push` (também com `cd x &&`
+  ou `git -C pasta`), o card espera a revisão dos commits que nenhum remoto tem: os padrões de
+  segredo nas linhas acrescentadas (com o arquivo e a linha) e uma leitura do Haiku, sem
+  ferramentas e com até 90 s, atrás de segredos, injeção e falhas de autenticação, com a resposta
+  em JSON conferida. O que for achado vai no card, como aviso; esse push não passa direto (nem pelo
+  "Permitir sempre") e o card vem sem o "sempre". Sem nada, a conversa diz e o card vem como
+  sempre.
+
+Ficou de fora: no modo Automático, o push só passa pela revisão quando o Claude Code pede o card
+(forçar o card mudaria o hook do Bash para todos); e o CI vermelho do GitLab numa cópia.
+
+**Status:** pronta, esperando validação (testes: `test/push-ci.test.ts` e `e2e/revisao-push.mjs`).
+**Só o uso confirma:** o cartão do CI vermelho com um PR de verdade e o seu `gh`.
 
 ## Fase 108: o clima para o Claude (novembro de 2026)
 

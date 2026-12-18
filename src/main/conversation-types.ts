@@ -1,6 +1,7 @@
 // O que uma conversa (conversation.ts) recebe de quem a cria: para onde vão os eventos dela e as
 // opções de cada processo do Claude Code. Separado para o conversation.ts caber no limite.
 
+import type { PushReviewResult } from './push-review'
 import type { ClaudeOptions } from './claude'
 import type { Conversation } from './conversation'
 import type { OutsideDecide } from './outside-jev'
@@ -66,4 +67,9 @@ export interface ConversationOptions {
   demo?: () => boolean
   /** O Jev que lê o texto de fora (Fase 117), quando o uso está ligado; null: desligado. */
   decideOutside?: () => OutsideDecide | null
+  /**
+   * A revisão antes do push (Fase 107): com a opção ligada, o que revisa os commits que vão subir
+   * (a pasta do push); null com ela desligada.
+   */
+  reviewPush?: () => ((cwd: string) => Promise<PushReviewResult>) | null
 }
