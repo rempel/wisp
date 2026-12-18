@@ -159,6 +159,8 @@ export interface PreviewState {
   width?: number | null
   errors?: number
   picking?: boolean
+  /** As páginas estão numa janela à parte (Fase 123), e não na bancada. */
+  detached?: boolean
 }
 
 /** Uma linha do painel de uso (Fase 49): um dia, um projeto e um modelo. */

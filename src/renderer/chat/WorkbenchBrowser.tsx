@@ -1,6 +1,7 @@
 // O navegador da bancada (Fases 55 a 62): as abas, a barra (voltar, avançar, recarregar, o
 // endereço), a mira de apontar um elemento, a largura da página, os erros do console e o lugar
-// que a página ocupa (a vista isolada que o main põe por cima).
+// que a página ocupa (a vista isolada que o main põe por cima). Destacado numa janela à parte
+// (Fase 123), a barra continua aqui e o lugar da página diz onde ela está.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { FormEvent, JSX } from 'react'
 import {
@@ -11,6 +12,7 @@ import {
   GlobeIcon,
   PhoneIcon,
   PlusIcon,
+  PopOutIcon,
   ReloadIcon,
   ScreenshotIcon,
   TargetIcon
@@ -52,7 +54,8 @@ export function BrowserTab({
 
   // O main põe a página em cima deste lugar: ele sabe onde fica sempre que muda (a janela, a
   // divisória, as abas) e some quando algo do painel passa por cima (a paleta, um arquivo).
-  const shown = preview.open && !hidden
+  const detached = preview.open && !!preview.detached
+  const shown = preview.open && !hidden && !detached
   useLayoutEffect(() => {
     const element = place.current
     if (!element || !shown) return
@@ -250,6 +253,21 @@ export function BrowserTab({
         </button>
         <button
           type="button"
+          className={`icon-button workbench-detach${detached ? ' active' : ''}`}
+          disabled={!preview.open}
+          onClick={() => window.wisp.preview.detach(!detached)}
+          title={
+            detached
+              ? t('Trazer a página de volta para a bancada')
+              : t('Destacar numa janela à parte (para outro monitor, maior)')
+          }
+          aria-label={detached ? t('Trazer para a bancada') : t('Destacar numa janela')}
+          aria-pressed={detached}
+        >
+          <PopOutIcon />
+        </button>
+        <button
+          type="button"
           className="icon-button"
           disabled={!preview.open}
           onClick={() => window.wisp.preview.external()}
@@ -293,7 +311,33 @@ export function BrowserTab({
           {note}
         </small>
       )}
-      {preview.open ? (
+      {detached ? (
+        <div className="workbench-empty workbench-detached">
+          <PopOutIcon />
+          <strong>{t('A página está numa janela à parte')}</strong>
+          <span>
+            {t(
+              'A barra daqui continua valendo para ela: o endereço, voltar, recarregar, as abas, mostrar ao Claude. Fechar a janela traz a página de volta.'
+            )}
+          </span>
+          <div className="workbench-recent">
+            <button
+              type="button"
+              className="workbench-chip"
+              onClick={() => window.wisp.preview.detach(true)}
+            >
+              {t('Mostrar a janela')}
+            </button>
+            <button
+              type="button"
+              className="workbench-chip"
+              onClick={() => window.wisp.preview.detach(false)}
+            >
+              {t('Trazer para a bancada')}
+            </button>
+          </div>
+        </div>
+      ) : preview.open ? (
         <div className="workbench-page" ref={place} aria-hidden />
       ) : (
         <div className="workbench-empty">

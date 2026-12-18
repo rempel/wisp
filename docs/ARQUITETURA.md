@@ -45,6 +45,7 @@ src/
 │  ├─ conversation-types.ts # o que uma conversa recebe de quem a cria (Fase 46)
 │  ├─ preview.ts     # a pré-visualização: o que abrir e a vista isolada, no navegador da bancada (Fases 47 e 55)
 │  ├─ workbench.ts   # a bancada: o que ela guarda (aberta, a aba, a largura, os últimos) e o IPC (Fase 55)
+│  ├─ preview-window.ts # a janela à parte do navegador da bancada (Fase 123)
 │  ├─ http-repeater.ts # o repetidor HTTP: as requisições do navegador da bancada, o escopo e o reenvio (Fase 104)
 │  ├─ shells.ts      # os terminais da bancada: os seus e o do Claude, num pseudo-terminal (Fases 55 e 57)
 │  ├─ mcp-workbench.ts # as ferramentas do Claude para a bancada: preview_* e terminal_* (Fase 57)
@@ -1222,6 +1223,13 @@ add-json --scope user` ou `claude mcp remove --scope user` (com o mesmo ambiente
     pelo zoom do painel (`viewRect`) e posiciona a vista. `null` esconde a vista: outra aba da
     bancada, outra tela do painel, a paleta, um arquivo ou um Markdown por cima, um arraste. Se
     a página do painel recarrega, o lugar antigo deixa de valer até ela mandar o novo;
+  - **numa janela à parte (Fase 123):** o `PreviewTabs.detach` cria uma `BrowserWindow` vazia
+    (`preview-window.ts`: nada carrega nela, sem preload, no sandbox) e passa as vistas de todas
+    as abas para ela (`PreviewPage.rehome`: tira do `contentView` do painel, põe no dela). Lá, a
+    página à vista ocupa a janela toda (`fillRect`, sem o zoom do painel), e uma aba nova nasce
+    nela. O lugar que a bancada manda fica guardado para a volta. No `close` da janela (antes de
+    ela sumir, porque as vistas dentro iriam junto), as vistas voltam ao painel; sem o painel, as
+    páginas fecham. O `PreviewState.detached` faz a bancada trocar o lugar vazio pelo aviso;
   - **o histórico da página:** voltar e avançar pelo `navigationHistory`; o endereço mostrado é
     o da vista, se ele é dos que ela pode mostrar (`allowedNavigation`). Abrir no navegador do
     sistema usa o `shell.openExternal` (um endereço) ou o `shell.openPath` (um arquivo);

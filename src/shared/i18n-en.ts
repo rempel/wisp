@@ -4053,5 +4053,14 @@ export const EN: Record<string, string> = {
   'Bancada embaixo': 'Workbench at the bottom',
   'Bancada: embaixo': 'Workbench: at the bottom',
   'Bancada: à direita': 'Workbench: on the right',
-  'lado baixo posição layout dividir mover': 'side bottom position layout split move dock'
+  'lado baixo posição layout dividir mover': 'side bottom position layout split move dock',
+  'Trazer a página de volta para a bancada': 'Bring the page back to the workbench',
+  'Destacar numa janela à parte (para outro monitor, maior)':
+    'Pop out into its own window (for another monitor, bigger)',
+  'Trazer para a bancada': 'Bring back to the workbench',
+  'Destacar numa janela': 'Pop out into a window',
+  'A página está numa janela à parte': 'The page is in its own window',
+  'A barra daqui continua valendo para ela: o endereço, voltar, recarregar, as abas, mostrar ao Claude. Fechar a janela traz a página de volta.':
+    'The bar here still works on it: the address, back, reload, the tabs, show to Claude. Closing the window brings the page back.',
+  'Mostrar a janela': 'Show the window'
 }

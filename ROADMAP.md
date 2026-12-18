@@ -1357,7 +1357,7 @@ Os acabamentos que faltavam na bancada e nas abas, cada um pequeno. Feitos em de
 
 - **Fase 121, a busca e os links no terminal (P):** feita; o detalhe está abaixo.
 - **Fase 122, a bancada embaixo (P):** feita; o detalhe está abaixo.
-- **Fase 123, o navegador numa janela (P):** planejada.
+- **Fase 123, o navegador numa janela (P):** feita; o detalhe está abaixo.
 - **Fase 124, o modelo por projeto e as abas agrupadas (P):** planejada.
 - **Fase 125, editar o plano antes de aceitar (P):** planejada.
 
@@ -1394,6 +1394,22 @@ ocupa a altura que cabe), e a bancada à esquerda.
 
 **Status:** pronta, esperando validação (testes: `test/bancada.test.ts` e
 `e2e/bancada-embaixo.mjs`).
+
+### Fase 123: o navegador numa janela (P)
+
+Um botão na barra do navegador da bancada destaca as páginas numa janela só delas, para levar a
+outro monitor ou ver maior: as vistas de todas as abas saem da janela do painel e vão para a
+nova, e a que está à vista a ocupa toda. A barra da bancada continua valendo para ela (o
+endereço, voltar, recarregar, as abas, a largura de celular, apontar um elemento, Mostrar ao
+Claude) e as ferramentas do Claude também; uma aba nova nasce na janela. No lugar da página, a
+bancada diz onde ela está, com **Mostrar a janela** e **Trazer para a bancada**. A janela fica
+aberta com a bancada fechada; fechá-la (ou trazer de volta) devolve as páginas ao lugar delas,
+como estavam (o endereço, o histórico, o console).
+
+Ficou de fora: a janela lembrar o lugar e o tamanho, uma barra de endereço própria nela e
+destacar só uma das abas.
+
+**Status:** pronta, esperando validação (teste: `e2e/navegador-janela.mjs`).
 
 ## O que vem depois
 

@@ -342,6 +342,7 @@ const api: WispApi = {
     selectTab: (id) => ipcRenderer.send(IPC.previewTab, id, false),
     closeTab: (id) => ipcRenderer.send(IPC.previewTab, id, true),
     width: (px) => ipcRenderer.send(IPC.previewWidth, px),
+    detach: (on) => ipcRenderer.send(IPC.previewDetach, on),
     reload: () => ipcRenderer.send(IPC.previewReload),
     close: () => ipcRenderer.send(IPC.previewClose),
     get: () => ipcRenderer.invoke(IPC.previewGet),

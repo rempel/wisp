@@ -801,6 +801,11 @@ do Claude Desktop.
   barra tem voltar, avançar, recarregar (F5), **Mostrar ao Claude** (um print da página vai como
   anexo para a conversa em foco), abrir no navegador do sistema e fechar a página. Vazio, ele
   mostra os últimos endereços abertos. Sites da internet abrem também (`exemplo.com`); em Configurações → Conversas, **Páginas da internet no navegador da bancada** desliga isso e deixa só o que está nesta máquina.
+- **Numa janela à parte (Fase 123):** o botão de janela na barra do navegador destaca a página
+  numa janela só dela (para outro monitor, ou maior); as abas vão junto, e uma aba nova abre lá.
+  A barra da bancada continua valendo para ela (o endereço, voltar, recarregar, Mostrar ao
+  Claude), e a janela fica aberta mesmo com a bancada fechada. Fechar a janela (ou **Trazer para
+  a bancada**) devolve as páginas ao lugar delas, como estavam.
 - **Terminal:** o seu shell (o `$SHELL`; no Windows, o PowerShell), na pasta da conversa em foco
   (sem pasta, na sua pasta pessoal). O **+** abre outro (até 4), cada um numa abinha com o nome da
   pasta. Nos seus terminais é você quem digita: o Claude não lê nem escreve neles. **Seleção para a conversa** põe o texto marcado na caixa da conversa em

@@ -1537,6 +1537,16 @@ fazendo?`: a caixinha responde, e a resposta longa continua sem parar.
       e a janela alarga de novo.
 - [ ] Com a janela maximizada, o mesmo: embaixo, as conversas e a bancada dividem a altura.
 
+## O navegador numa janela à parte (Fase 123)
+
+- [ ] Abra o servidor de um projeto na bancada e clique no botão de janela da barra: a página vai
+      para uma janela própria; leve-a para outro monitor e aumente: ela acompanha.
+- [ ] Na bancada, abra outro endereço, use voltar e recarregar, e **Mostrar ao Claude**: tudo
+      vale para a página da janela.
+- [ ] Feche a bancada (Ctrl+Shift+B): a janela continua. Abra a bancada e feche a janela pelo X:
+      a página volta ao lugar dela, no mesmo endereço.
+- [ ] Com duas abas, destaque e troque de aba pela bancada: a janela mostra a escolhida.
+
 ## O clima para o Claude (Fase 108)
 
 - [ ] "Como vai estar o tempo amanhã?" responde com a previsão da sua cidade (pela `weather`, sem

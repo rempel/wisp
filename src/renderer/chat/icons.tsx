@@ -335,6 +335,14 @@ export const ExternalIcon = (): JSX.Element => (
   </Icon>
 )
 
+/** Destacar o navegador numa janela à parte (Fase 123): uma janela saindo de outra. */
+export const PopOutIcon = (): JSX.Element => (
+  <Icon>
+    <rect x="2" y="5.5" width="8" height="7.5" rx="1.5" />
+    <path d="M6 3.5h6.5A1.5 1.5 0 0 1 14 5v5.5" />
+  </Icon>
+)
+
 /** A mira de apontar um elemento da página (Fase 60). */
 export const TargetIcon = (): JSX.Element => (
   <Icon>

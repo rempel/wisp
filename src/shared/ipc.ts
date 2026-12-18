@@ -184,6 +184,8 @@ export const IPC = {
   previewTab: 'preview:tab',
   /** chat → main: a largura da página (Fase 61). Arg: px ou null. */
   previewWidth: 'preview:width',
+  /** chat → main: o navegador numa janela à parte, ou de volta à bancada (Fase 123). Arg: boolean. */
+  previewDetach: 'preview:detach',
   /** chat → main (invoke): a bancada (WorkbenchState). */
   workbenchGet: 'workbench:get',
   /** chat → main: abrir, fechar, trocar de aba ou a largura da bancada. Arg: WorkbenchChange. */
@@ -742,6 +744,8 @@ export interface WispApi {
     closeTab(id: number): void
     /** A largura da página: px, ou null para o lugar todo (Fase 61). */
     width(px: number | null): void
+    /** As páginas numa janela à parte (true) ou de volta à bancada (false), Fase 123. */
+    detach(on: boolean): void
     reload(): void
     close(): void
     get(): Promise<PreviewState>

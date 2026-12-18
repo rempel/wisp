@@ -331,6 +331,9 @@ O que mudou em cada versão do Wisp. O detalhe de cada fase (e o que ficou de fo
 - **A bancada embaixo** (Fase 122): um botão no cabeçalho da bancada (ou **Bancada: embaixo** na
   paleta) a passa para baixo das conversas, com a largura toda e sem alargar a janela; a divisória
   de cima ajusta a altura, e o lado fica guardado.
+- **O navegador numa janela à parte** (Fase 123): um botão na barra do navegador da bancada
+  leva as páginas para uma janela só delas (para outro monitor, ou maior), com a barra da bancada
+  ainda valendo; fechar a janela as devolve, como estavam.
 - **O clima para o Claude** (Fase 108): a ferramenta `weather` dá o agora e até sete dias, com a
   chance de chuva, para a sua cidade ou outra pelo nome (a Open-Meteo, sem conta). Uma tarefa
   agendada que responde só "NADA" não entrega nada, e assim "me avisa se for chover" só avisa quando

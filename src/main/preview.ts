@@ -6,7 +6,8 @@
 // baixar arquivos. Com as páginas da internet ligadas (`previewWeb`, Fase 58), sites abrem
 // também. Desde a Fase 59 há abas (uma página por aba), dá para apontar um elemento da página
 // (Fase 60), estreitar a página como num celular (Fase 61) e mandar os erros do console para a
-// conversa (Fase 62). O Markdown abre no próprio painel (o renderer o desenha).
+// conversa (Fase 62). Desde a Fase 123, as páginas podem ir para uma janela à parte (e voltar).
+// O Markdown abre no próprio painel (o renderer o desenha).
 
 import { workbenchCapture } from './pentest'
 import { ipcMain, session, shell, WebContentsView } from 'electron'
@@ -20,6 +21,7 @@ import { PICK_SCRIPT, pickedText, sanePick } from './preview-pick'
 import type { Picked } from './preview-pick'
 import { allowedNavigation, isLocalAddress, previewTarget } from './preview-target'
 import type { PreviewTarget } from './preview-target'
+import { detachedTitle, detachedWindow, fillRect } from './preview-window'
 import { thumbnailOf } from './screenshot'
 import { IPC } from '../shared/ipc'
 import type { DroppedFiles, PreviewResult, PreviewState, ViewBounds } from '../shared/ipc'
@@ -199,6 +201,21 @@ class PreviewPage {
     if (!view.webContents.isDestroyed()) view.webContents.close()
   }
 
+  /**
+   * A vista passa para outra janela (Fase 123): a janela à parte do navegador e, ao fechá-la, de
+   * volta à do painel. A página continua como estava (o endereço, o histórico, o console).
+   */
+  rehome(win: BrowserWindow): void {
+    const view = this.view
+    if (!view || this.home === win || win.isDestroyed()) return
+    if (this.home && !this.home.isDestroyed()) {
+      this.home.webContents.off('did-start-loading', this.forget)
+      this.home.contentView.removeChildView(view)
+    }
+    this.bind(win, view)
+    this.layout()
+  }
+
   /** A página do painel diz onde a vista fica (ou que ela some: outra aba, algo por cima). */
   place(bounds: ViewBounds | null): void {
     this.bounds = bounds
@@ -306,6 +323,8 @@ class PreviewPage {
     this.picking = true
     this.host.changed()
     try {
+      // Na janela à parte (Fase 123), ela vem para a frente: o clique vai direto na página.
+      if (this.home && !this.home.isDestroyed() && !this.home.isFocused()) this.home.focus()
       view.webContents.focus()
       const raw: unknown = await Promise.race([
         view.webContents.executeJavaScript(PICK_SCRIPT, true),
@@ -461,18 +480,23 @@ class PreviewPage {
     // Uma página sem fundo próprio (um SVG, um texto) fica legível nos dois temas.
     view.setBackgroundColor('#ffffff')
     view.setVisible(false)
+    this.view = view
+    this.bind(win, view)
+    return view
+  }
+
+  /** A vista entra numa janela; se ela fecha com a vista dentro, a página se vai junto. */
+  private bind(win: BrowserWindow, view: WebContentsView): void {
     win.contentView.addChildView(view)
     win.webContents.on('did-start-loading', this.forget)
     win.once('closed', () => {
-      if (this.view !== view) return
+      if (this.view !== view || this.home !== win) return
       this.view = null
       this.home = null
       this.target = null
       this.unwatch()
     })
-    this.view = view
     this.home = win
-    return view
   }
 
   /** Um arquivo recarrega quando a pasta dele muda (sem descer nas de dentro: um node_modules). */
@@ -511,11 +535,14 @@ class PreviewTabs {
   /** Onde a página do painel quer a vista, e a largura pedida (null: o lugar todo). */
   private bounds: ViewBounds | null = null
   private width: number | null = null
+  /** A janela à parte com as páginas (Fase 123; null: elas estão na bancada). */
+  private detached: BrowserWindow | null = null
 
   constructor(private readonly host: PreviewHost) {}
 
   private readonly pageHost: PageHost = {
-    window: () => this.host.window(),
+    // Com a janela à parte aberta, uma aba nova nasce nela.
+    window: () => this.detached ?? this.host.window(),
     web: () => this.host.web(),
     toggle: () => this.host.toggle(),
     changed: () => this.notify()
@@ -560,6 +587,48 @@ class PreviewTabs {
     this.pages.splice(index, 1)
     page.close()
     if (this.active === page) this.active = this.pages[index] ?? this.pages[index - 1] ?? null
+    // Sem nenhuma página, a janela à parte não tem o que mostrar.
+    if (!this.pages.length) this.detached?.close()
+    this.layout()
+    this.notify()
+  }
+
+  /**
+   * As páginas numa janela à parte (Fase 123), ou de volta à bancada. Destacar com a janela já
+   * aberta só a traz para a frente.
+   */
+  detach(on: boolean): void {
+    if (!on) {
+      this.detached?.close()
+      return
+    }
+    if (this.detached) {
+      this.detached.show()
+      this.detached.focus()
+      return
+    }
+    if (!this.active) return
+    const win = detachedWindow(this.bounds)
+    this.detached = win
+    for (const page of this.pages) page.rehome(win)
+    win.on('resize', () => this.layout())
+    // Antes de a janela sumir: as páginas voltam para a bancada (com elas dentro, iriam junto).
+    win.on('close', () => this.attachBack(win))
+    this.layout()
+    this.notify()
+  }
+
+  private attachBack(win: BrowserWindow): void {
+    if (this.detached !== win) return
+    this.detached = null
+    const panel = this.host.window()
+    if (panel && !panel.isDestroyed()) {
+      for (const page of this.pages) page.rehome(panel)
+    } else {
+      for (const page of this.pages) page.close()
+      this.pages = []
+      this.active = null
+    }
     this.layout()
     this.notify()
   }
@@ -577,8 +646,12 @@ class PreviewTabs {
   }
 
   private layout(): void {
+    // Na janela à parte, a página à vista ocupa a janela toda; o lugar da bancada fica guardado
+    // para quando ela voltar.
+    const detached = this.detached && !this.detached.isDestroyed() ? this.detached : null
+    const bounds = detached ? fillRect(detached) : this.bounds
     for (const page of this.pages) {
-      page.place(page === this.active && this.bounds ? narrowed(this.bounds, this.width) : null)
+      page.place(page === this.active && bounds ? narrowed(bounds, this.width) : null)
     }
   }
 
@@ -588,6 +661,7 @@ class PreviewTabs {
     return {
       ...current,
       width: this.width,
+      detached: this.detached !== null,
       tabs: this.pages.map((page) => {
         const state = page.state()
         return {
@@ -601,8 +675,12 @@ class PreviewTabs {
   }
 
   private notify(): void {
+    const state = this.state()
+    if (this.detached && !this.detached.isDestroyed()) {
+      this.detached.setTitle(detachedTitle(state.title || state.display))
+    }
     const win = this.host.window()
-    if (win && !win.isDestroyed()) win.webContents.send(IPC.previewState, this.state())
+    if (win && !win.isDestroyed()) win.webContents.send(IPC.previewState, state)
   }
 }
 
@@ -717,6 +795,10 @@ export function setupPreview(host: PreviewHost): PreviewControl {
   })
   ipcMain.on(IPC.previewWidth, (event, width: unknown) => {
     if (host.isSender(event.sender)) tabs.resize(previewWidth(width))
+  })
+  // O navegador numa janela à parte, ou de volta à bancada (Fase 123).
+  ipcMain.on(IPC.previewDetach, (event, on: unknown) => {
+    if (host.isSender(event.sender) && typeof on === 'boolean') tabs.detach(on)
   })
   ipcMain.handle(IPC.previewGet, (event): PreviewState => (from(event) ? tabs.state() : CLOSED))
   return {
