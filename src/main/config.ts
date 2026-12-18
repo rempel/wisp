@@ -243,6 +243,10 @@ export interface WispConfig {
   calendarAlertMinutes: number
   /** Guarda as contagens da semana (sem conteúdo) e mostra o resumo na segunda-feira. */
   weeklySummary: boolean
+  /** O vigia das dependências (Fase 106): roda os programas de auditoria uma vez por dia. */
+  depsWatch: boolean
+  /** A hora da rodada do dia (HH:MM). */
+  depsWatchTime: string
   /** Avisa ao passar de 80% e de 95% das janelas do plano (Fase 41). */
   usageAlerts: boolean
   /** No fim de cada resposta que editou arquivos, o card com o que mudou e o desfazer (Fase 42). */
@@ -378,6 +382,8 @@ function defaults(): WispConfig {
     calendarLinks: [],
     calendarAlertMinutes: 10,
     weeklySummary: true,
+    depsWatch: false,
+    depsWatchTime: '09:00',
     usageAlerts: true,
     turnReview: true,
     previewWeb: true,
@@ -576,6 +582,8 @@ const FIELDS: { [K in keyof WispConfig]: z.ZodType<WispConfig[K]> } = {
     .refine((links) => new Set(links.map((link) => link.id)).size === links.length),
   calendarAlertMinutes: z.number().int().min(0).max(240),
   weeklySummary: z.boolean(),
+  depsWatch: z.boolean(),
+  depsWatchTime: z.string().regex(TIME),
   usageAlerts: z.boolean(),
   turnReview: z.boolean(),
   previewWeb: z.boolean(),
@@ -759,6 +767,7 @@ const EXPECTED: Partial<Record<keyof WispConfig, string>> = {
   projectRoots: t('Uma pasta por linha.'),
   memoryExcludedFolders: t('Uma pasta por linha, até 50.'),
   heartbeatTimes: t('Horários HH:MM, sem repetir, até 12.'),
+  depsWatchTime: t('Um horário HH:MM.'),
   extraAllowedTools: t('Um nome de ferramenta por linha.'),
   enabledMcpServers: t('Os nomes dos servidores: letras, números, - e _.'),
   model: t('Só letras, números e . _ - : (um apelido como sonnet ou o nome completo).'),

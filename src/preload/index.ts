@@ -2,6 +2,7 @@ import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import type { IpcRendererEvent } from 'electron'
 import { IPC, IPC_HOME, IPC_PENTEST } from '../shared/ipc'
 import { IPC_DECIDE } from '../shared/ipc-decide'
+import { IPC_DEPS } from '../shared/ipc-deps'
 import type { AvatarName } from '../shared/avatars'
 import type { MascotAct } from '../shared/emotions'
 import type {
@@ -273,6 +274,10 @@ const api: WispApi = {
     clearTypesafeKey: () => ipcRenderer.invoke(IPC_DECIDE.clearKey),
     test: () => ipcRenderer.invoke(IPC_DECIDE.test),
     recent: () => ipcRenderer.invoke(IPC_DECIDE.recent)
+  },
+  deps: {
+    state: () => ipcRenderer.invoke(IPC_DEPS.state),
+    run: () => ipcRenderer.invoke(IPC_DEPS.run)
   },
   pentest: {
     state: () => ipcRenderer.invoke(IPC_PENTEST.state),

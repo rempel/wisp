@@ -196,6 +196,15 @@ Em resumo:
   tira a cópia e o cartão volta para **A fazer**. Vários cartões no mesmo projeto rodam ao mesmo
   tempo, cada um na sua cópia. Numa pasta sem Git, o cartão roda na própria pasta (e diz). Os
   cartões ficam em `quadro.json`, nos dados do Wisp.
+- **Vigia das dependências** (Fase 106): em **Configurações → Geral → Vigia das dependências**,
+  ligue e escolha a hora. Uma vez por dia (ou no **Rodar agora**), o Wisp roda o osv-scanner nas
+  suas pastas de projetos (sem ele, o `npm audit` onde há `package-lock.json` e o `pip-audit` onde
+  há `requirements.txt`) e avisa só o que é novo: uma notificação e, em cada projeto com aviso
+  novo, um cartão em **A fazer** para o Claude corrigir numa cópia (atualizar o mínimo, rodar os
+  testes, commit, sem push), que começa no modo Pedir quando você clica em **Começar**. A seção
+  mostra o que a última rodada achou. O Wisp não instala os programas; eles consultam os bancos de
+  vulnerabilidades (osv.dev, o registro do npm, o PyPI) com os nomes e as versões dos pacotes, e
+  por isso o vigia começa desligado.
 - **Revisar no fim da resposta** (Fase 42, `turnReview`): depois de cada resposta que editou
   arquivos, um card com cada arquivo (+N −M e o diff, de antes da resposta até agora), **Abrir** e
   **Desfazer**, um a um ou todos. Junto com o **Aceitar edições**, dá para deixar o Claude editar

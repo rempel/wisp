@@ -552,3 +552,11 @@
   opacity: 1;
   transform: none;
 }
+
+/* O vigia das dependências (Fase 106): o que a última rodada achou, por projeto. */
+.deps-projects {
+  margin: 4px 0 0;
+  padding-left: 18px;
+  font-size: 12.5px;
+  line-height: 1.6;
+}

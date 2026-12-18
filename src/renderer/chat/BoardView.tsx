@@ -338,6 +338,7 @@ export function BoardView({ onShow }: { onShow: () => void }): JSX.Element {
                     {card.copy ? ` · ${t('numa cópia')}` : ''}
                     {card.by === 'claude' ? ` · ${t('pelo Claude')}` : ''}
                     {card.by === 'task' ? ` · ${t('por uma tarefa')}` : ''}
+                    {card.by === 'deps' ? ` · ${t('pelo vigia das dependências')}` : ''}
                     {card.issue ? ` · ${t('de uma issue')}` : ''}
                   </small>
                   <p className="board-prompt">{card.prompt}</p>

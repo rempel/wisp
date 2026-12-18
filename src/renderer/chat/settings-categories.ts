@@ -18,7 +18,7 @@ export const SETTINGS_CATEGORIES: SettingsCategory[] = [
     id: 'geral',
     label: () => t('Geral'),
     hint: () => t('O modelo, o modo, as pastas e os projetos'),
-    sections: () => [t('Conversas'), t('Projetos')]
+    sections: () => [t('Conversas'), t('Projetos'), t('Vigia das dependências')]
   },
   {
     id: 'assistente',

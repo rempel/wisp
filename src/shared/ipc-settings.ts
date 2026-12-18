@@ -116,6 +116,8 @@ export interface Settings {
   calendarFiles: string[]
   calendarAlertMinutes: number
   weeklySummary: boolean
+  depsWatch: boolean
+  depsWatchTime: string
   usageAlerts: boolean
   turnReview: boolean
   previewWeb: boolean
@@ -195,6 +197,8 @@ export const SETTINGS_KEYS: readonly (keyof Settings)[] = [
   'calendarFiles',
   'calendarAlertMinutes',
   'weeklySummary',
+  'depsWatch',
+  'depsWatchTime',
   'usageAlerts',
   'turnReview',
   'previewWeb',

@@ -714,6 +714,8 @@ export interface WispApi {
   pentest: import('./ipc-pentest').PentestApi
   /** As decisões rápidas com o Jev (Fase 115). */
   decide: import('./decide').DecideApi
+  /** O vigia das dependências (Fase 106). */
+  deps: import('./ipc-deps').DepsApi
   agents: {
     list(folder: string | null): Promise<AgentInfo[]>
     preview(spec: AgentSpec, folder: string | null): Promise<AgentPreview | { error: string }>

@@ -56,7 +56,13 @@ export function describeCard(card: BoardCard): string {
     `- ${card.id}: "${card.title}" — ${COLUMN[card.column]} — ${tilde(card.folder)}` +
     (card.copy ? ` — numa cópia (${tilde(card.copy)})` : '') +
     (card.issue ? ` — da issue ${card.issue}` : '') +
-    (card.by === 'claude' ? ' — posto por você' : card.by === 'task' ? ' — de uma tarefa' : '')
+    (card.by === 'claude'
+      ? ' — posto por você'
+      : card.by === 'task'
+        ? ' — de uma tarefa'
+        : card.by === 'deps'
+          ? ' — do vigia das dependências'
+          : '')
   )
 }
 

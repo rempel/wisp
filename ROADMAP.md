@@ -981,9 +981,7 @@ Fora do pentester, para o dia a dia.
 - **Fase 104, o repetidor HTTP (M):** editar e reenviar uma requisição capturada na bancada, dentro
   do escopo do engajamento.
 - **Fase 105, os utilitários (P):** feita; o detalhe está abaixo.
-- **Fase 106, o vigia das dependências (M):** o osv-scanner, o `npm audit` e o `pip-audit` nos seus
-  projetos, numa tarefa agendada; avisa só o que é novo, e vira um cartão no quadro para corrigir
-  numa cópia.
+- **Fase 106, o vigia das dependências (M):** feita; o detalhe está abaixo.
 - **Fase 107, o CI vermelho e a revisão antes do push (M):** com um CI quebrado, o Wisp lê o log e
   propõe a correção numa cópia; e um hook opcional pede uma revisão de segurança do diff antes do
   push (segredos, injeção, autenticação).
@@ -1005,6 +1003,32 @@ antes delas.
 
 **Status:** pronta, esperando validação (testes: `test/utilitarios.test.ts`, `e2e/paleta.mjs` e
 `e2e/painel.mjs`).
+
+### Fase 106: o vigia das dependências (M)
+
+Em Configurações → Geral, **Vigia das dependências**: ligado e a hora (09:00 de começo). Uma vez
+por dia, na hora (ou quando o Wisp abre, se estava fechado nela), e no **Rodar agora**, o Wisp
+roda nas suas pastas de projetos o osv-scanner, que lê todos os arquivos de travamento de uma vez;
+sem ele, o `npm audit` onde há `package-lock.json` e o `pip-audit` onde há `requirements.txt`. O
+que cada um acha vira uma lista só (o pacote, a versão, o id, a gravidade e a versão que corrige),
+guardada no `dependencias.json`; só o que não estava na rodada anterior avisa: uma notificação (o
+clique abre o quadro) e, por projeto, um cartão em A fazer, "Corrigir N dependências vulneráveis
+em …", com o pedido de conferir, atualizar o mínimo, rodar os testes e fazer commit na cópia, sem
+push. O cartão começa no modo Pedir (como o de uma tarefa agendada), e há um só por projeto
+enquanto o anterior espera em A fazer.
+
+Os cuidados: o Wisp não instala nenhum programa (a seção diz quais achou e como instalar o
+osv-scanner); tudo roda por `execFile`, sem shell, com 3 minutos por programa; um programa que
+falha não apaga o que se sabia (para não avisar tudo de novo na rodada seguinte); e o texto do
+aviso (o resumo do banco) não entra no pedido do cartão, só os ids e as versões. Começa
+desligado, porque os programas consultam os bancos de vulnerabilidades com os nomes e as versões
+dos pacotes.
+
+Ficou de fora: outros ecossistemas sem o osv-scanner (o `cargo audit`, o `govulncheck`), e
+escolher quais projetos o vigia olha (são as pastas de projetos, até 40).
+
+**Status:** pronta, esperando validação (testes: `test/dependencias.test.ts` e
+`e2e/dependencias.mjs`).
 
 ## Fase 108: o clima para o Claude (novembro de 2026)
 

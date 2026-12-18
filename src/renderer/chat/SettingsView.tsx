@@ -4,6 +4,7 @@ import { MODEL_CHOICES, PERMISSION_MODES } from '../../shared/ipc'
 import type { Settings, SettingsResult, SettingsSnapshot } from '../../shared/ipc'
 import { PromptsSection, TasksSection } from './AutomationSection'
 import { HeartbeatSection } from './HeartbeatSection'
+import { DepsSection } from './DepsSection'
 import { DecisionsSection } from './DecisionsSection'
 import { MascotSection } from './MascotSection'
 import { McpSection } from './McpSection'
@@ -528,6 +529,8 @@ export function SettingsView({
         <Section title={t('Projetos')}>
           <ProjectsSection projects={values.projects} save={save} />
         </Section>
+
+        <DepsSection values={values} error={errors.depsWatchTime} save={save} />
 
         <Section title={t('Skills')}>
           <SkillsSection />

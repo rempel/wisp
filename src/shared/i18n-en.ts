@@ -3929,5 +3929,36 @@ export const EN: Record<string, string> = {
   'assinatura não conferida': 'signature not verified',
   'sem assinatura': 'unsigned',
   'binário, {n} bytes': 'binary, {n} bytes',
-  'binário, {n} bytes (em hex)': 'binary, {n} bytes (as hex)'
+  'binário, {n} bytes (em hex)': 'binary, {n} bytes (as hex)',
+  'Um horário HH:MM.': 'A time, HH:MM.',
+  'Corrigir 1 dependência vulnerável em {project}': 'Fix 1 vulnerable dependency in {project}',
+  'Corrigir {n} dependências vulneráveis em {project}':
+    'Fix {n} vulnerable dependencies in {project}',
+  'corrige em {version}': 'fixed in {version}',
+  'sem versão que corrige': 'no fixed version',
+  'O vigia das dependências do Wisp ({tools}) achou avisos novos neste projeto:':
+    "Wisp's dependency watch ({tools}) found new advisories in this project:",
+  '- e mais {n}.': '- and {n} more.',
+  'Confira cada um rodando o mesmo programa, atualize só o necessário (a menor versão que corrige; uma versão maior que quebra a API, só com o motivo), rode os testes do projeto e faça commit nesta cópia. Não faça push. No fim, diga o que foi atualizado, o que ficou de fora e por quê.':
+    "Check each one by running the same tool, update only what is needed (the smallest fixed version; a breaking major version only with a reason), run the project's tests and commit in this copy. Do not push. At the end, say what was updated, what was left out and why.",
+  'Dependências: {n} avisos novos': 'Dependencies: {n} new advisories',
+  '{name}: {n} (um cartão em A fazer)': '{name}: {n} (a card in To do)',
+  '{name}: {n}': '{name}: {n}',
+  'pelo vigia das dependências': 'by the dependency watch',
+  'Vigia das dependências': 'Dependency watch',
+  'Uma vez por dia, o Wisp roda o osv-scanner (ou o npm audit e o pip-audit) nas suas pastas de projetos e avisa só o que é novo: uma notificação e, por projeto, um cartão em A fazer para o Claude corrigir numa cópia. Os programas consultam os bancos de vulnerabilidades (osv.dev, o registro do npm, o PyPI) com os nomes e as versões dos pacotes.':
+    'Once a day, Wisp runs osv-scanner (or npm audit and pip-audit) in your project folders and only tells you what is new: a notification and, per project, a card in To do for Claude to fix in a copy. The tools query the vulnerability databases (osv.dev, the npm registry, PyPI) with the package names and versions.',
+  'Se o Wisp estiver fechado, roda quando abrir.': 'If Wisp is closed, it runs when it opens.',
+  'Procurando os programas…': 'Looking for the tools…',
+  'Nesta máquina: {tools}.': 'On this computer: {tools}.',
+  'Nenhum programa achado: instale o osv-scanner (go install github.com/google/osv-scanner/v2/cmd/osv-scanner@latest), ou tenha o npm e o pip-audit.':
+    'No tool found: install osv-scanner (go install github.com/google/osv-scanner/v2/cmd/osv-scanner@latest), or have npm and pip-audit.',
+  'Rodando…': 'Running…',
+  'Última rodada: {when}, {n} projetos olhados.': 'Last run: {when}, {n} projects checked.',
+  '{total} avisos ({fresh} novos)': '{total} advisories ({fresh} new)',
+  'nenhum aviso': 'no advisories',
+  'cartão em A fazer': 'card in To do',
+  'falhou: {tools}': 'failed: {tools}',
+  'Nenhum projeto com package-lock.json ou requirements.txt.':
+    'No project with package-lock.json or requirements.txt.'
 }

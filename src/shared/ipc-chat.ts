@@ -327,8 +327,9 @@ export interface BoardCard {
   note?: string
   /** A issue de onde ele veio (Fase 112): o endereço. */
   issue?: string
-  /** Quem o pôs, fora você: o Claude (Fase 113) ou uma tarefa agendada (Fase 114). */
-  by?: 'claude' | 'task'
+  /** Quem o pôs, fora você: o Claude (Fase 113), uma tarefa agendada (Fase 114) ou o vigia das
+   *  dependências (Fase 106). */
+  by?: 'claude' | 'task' | 'deps'
   /** O id da tarefa agendada que o pôs (Fase 114). */
   task?: string
   createdAt: number

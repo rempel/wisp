@@ -1477,6 +1477,19 @@ fazendo?`: a caixinha responde, e a resposta longa continua sem parar.
 - [ ] Editar o Início → Utilitários: cole um texto e veja as linhas; o botão de copiar de cada
       uma vira um ✓.
 
+## O vigia das dependências (Fase 106)
+
+- [ ] Com o osv-scanner instalado, Configurações → Geral → Vigia das dependências mostra "Nesta
+      máquina: osv-scanner".
+- [ ] Num projeto com uma dependência vulnerável conhecida (por exemplo, `lodash@4.17.15` num
+      `package-lock.json`), **Rodar agora**: a notificação diz quantos avisos novos e o cartão
+      "Corrigir N dependências vulneráveis em …" aparece em A fazer. **Começar** abre a cópia no
+      modo Pedir, e o Claude atualiza, roda os testes e faz commit, sem push.
+- [ ] **Rodar agora** de novo: nada de notificação nem de cartão novo.
+- [ ] Ligado, com a hora para daqui a uns minutos: a rodada acontece sozinha; com o Wisp fechado
+      na hora, ela roda quando ele abre.
+- [ ] Sem o osv-scanner, com o npm: o projeto com `package-lock.json` passa pelo `npm audit`.
+
 ## O clima para o Claude (Fase 108)
 
 - [ ] "Como vai estar o tempo amanhã?" responde com a previsão da sua cidade (pela `weather`, sem

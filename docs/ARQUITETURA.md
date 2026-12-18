@@ -97,6 +97,8 @@ src/
 │  ├─ usage-report.ts # o painel de uso: os .jsonl do Claude Code, os preços e o CSV (Fase 49)
 │  ├─ agents.ts      # os subagentes do Claude Code: listar, a prévia, gravar e apagar (Fase 50)
 │  ├─ board.ts       # o quadro de tarefas: os cartões, cada um numa cópia do Git (Fase 51)
+│  ├─ deps-scan.ts   # o vigia das dependências, a parte pura: o que rodar, o osv-scanner, o npm audit e o pip-audit lidos, o novo e o pedido (Fase 106)
+│  ├─ deps-watch.ts  # o vigia das dependências: a rodada do dia, o dependencias.json, o cartão e a notificação (Fase 106)
 │  ├─ board-issues.ts # as suas issues do GitHub viram cartões, pelo gh (Fase 112)
 │  ├─ tasks-copy.ts  # a tarefa agendada numa cópia: um cartão do quadro que cai em Revisar (Fase 114)
 │  ├─ gitlab.ts      # os avisos de CI do GitLab, pelo glab, no mesmo vigia do GitHub (Fase 52)
@@ -1294,6 +1296,18 @@ remove`, com a aba fechada antes). Um cartão que rodava quando o Wisp fechou vo
     (`by: 'task'`, com o id da tarefa) e o começa no modo Pedir; o `onReview` do quadro avisa
     quando ele cai em Revisar. Uma rodada não começa enquanto a anterior roda ou espera revisão. O
     `{pasta}` do prompt vira `.` (a conversa roda na cópia, e não na pasta original).
+  - **o vigia das dependências (Fase 106):** o `deps-watch.ts` confere de 10 em 10 minutos (e um
+    minuto depois de abrir) se passou da hora do dia (`depsWatchTime`) sem rodada depois dela
+    (`isDue`). A rodada olha até 40 pastas de projeto: com o osv-scanner, ele sozinho
+    (`scan source --format json -r`; se a saída não for o JSON, o jeito do 1.x); sem ele, o
+    `npm audit --json` onde há `package-lock.json` e o `pip-audit -r requirements.txt -f json`.
+    Tudo por `execFile`, sem shell, 3 minutos por programa; o código de saída não importa, só o
+    JSON. O `deps-scan.ts` lê os três formatos num `Advisory` (id, pacote, versão, ecossistema,
+    gravidade, a versão que corrige) e o `dependencias.json` guarda as chaves de cada pasta: o
+    novo é o que não estava na rodada anterior, e um programa que falhou não apaga o que se sabia.
+    Com novidade, um cartão em A fazer (`by: 'deps'`, que começa no modo Pedir; um só por projeto
+    enquanto o anterior espera) e uma notificação que abre o quadro. O pedido do cartão leva só o
+    pacote, a versão, o id e a correção: o resumo do banco de vulnerabilidades fica de fora;
 - **Os pequenos (Fase 52):**
   - **revisar um PR:** o pedido de revisão do GitHub ganhou o seu pedido pronto (o `gh pr diff` e
     os comentários), como o CI vermelho da Fase 41;

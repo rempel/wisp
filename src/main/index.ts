@@ -15,6 +15,7 @@ import type { Chat } from './chat'
 import { CONFIG_PATH, getConfig, loadConfig, notifyConfigChange, onConfigChange } from './config'
 import { openInEditor } from './desktop'
 import { setupGithub } from './github-alerts'
+import { depsHost, setupDepsWatch } from './deps-watch'
 import { deployRelay } from './hooks/install'
 import {
   APP_ID,
@@ -262,6 +263,11 @@ async function start(ready: (run: (command: WispCommand) => void) => void): Prom
   const away = new AwayTracker()
   // Os alertas do GitHub e a agenda (opcionais).
   const github = setupGithub(signals, () => chat)
+  // O vigia das dependências (Fase 106): uma vez por dia, desligado por padrão.
+  setupDepsWatch(
+    (sender) => chat?.isSender(sender) ?? false,
+    depsHost(notify, () => chat?.showView('board'))
+  )
   const calendar = setupAgenda(signals, () => chat)
 
   let desktop: DesktopServer | null = null
