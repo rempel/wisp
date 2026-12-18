@@ -4040,5 +4040,10 @@ export const EN: Record<string, string> = {
   '{ms} ms · {bytes} bytes': '{ms} ms · {bytes} bytes',
   'Cabeçalhos da resposta ({n})': 'Response headers ({n})',
   'Bancada: requisições': 'Workbench: requests',
-  'repetidor http reenviar rede pentest': 'repeater http resend network pentest'
+  'repetidor http reenviar rede pentest': 'repeater http resend network pentest',
+  '{n} de {total}': '{n} of {total}',
+  'Buscar no terminal': 'Search the terminal',
+  'Ctrl+clique abre {url} no navegador da bancada':
+    'Ctrl+click opens {url} in the workbench browser',
+  'Ctrl+clique abre {url} no navegador': 'Ctrl+click opens {url} in the browser'
 }

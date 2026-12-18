@@ -1174,7 +1174,10 @@ ir e voltar, com a resposta parada. No terminal continuam valendo:
 
 No terminal, as teclas são do Claude Code (o Esc interrompe, o Ctrl+C também), menos as das abas
 e da grade do Wisp: Ctrl+T, Ctrl+Tab, Ctrl+1…9, Ctrl+\\ e Alt+Shift+setas. Ctrl+Shift+C copia o
-que estiver selecionado, e Ctrl+Shift+V cola. A aba volta no modo terminal quando o Wisp abre de
+que estiver selecionado, e Ctrl+Shift+V cola. **Ctrl+Shift+F** busca no terminal (Fase 121), aqui e
+nos terminais da bancada: os achados ficam marcados em todo o histórico, Enter e Shift+Enter andam
+entre eles e Esc fecha. Os endereços na saída viram links: o **Ctrl+clique** abre um localhost no
+navegador da bancada e o resto no navegador do sistema. A aba volta no modo terminal quando o Wisp abre de
 novo, e o Claude Code sobe quando ela aparece.
 
 ### Pastas e skills
@@ -1690,6 +1693,8 @@ na bandeja e no botão direito do mascote.
 | Bancada        | F5, Ctrl+R (no navegador)       | Recarrega a página                                            |
 | Modo terminal  | Esc, Ctrl+C                     | Interrompe o Claude Code (as teclas são dele)                 |
 | Modo terminal  | Ctrl+Shift+C / Ctrl+Shift+V     | Copia a seleção / cola                                        |
+| Terminais      | Ctrl+Shift+F                    | Busca no terminal (Enter, Shift+Enter, Esc)                   |
+| Terminais      | Ctrl+clique num endereço        | Abre o localhost na bancada; o resto, no navegador            |
 
 ## O mascote
 

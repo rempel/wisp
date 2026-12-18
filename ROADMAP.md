@@ -1351,15 +1351,38 @@ se a prioridade sugerida bate com a que você daria.
 **Aceite:** uma issue com a etiqueta `bug` e "quebrou o login" no título vem antes de "melhorar o
 README", com "urgente"; sem o Jev, a lista vem como antes.
 
+## Fases 121 a 125: os pequenos da bancada (dezembro de 2026)
+
+Os acabamentos que faltavam na bancada e nas abas, cada um pequeno. Feitos em dezembro de 2026.
+
+- **Fase 121, a busca e os links no terminal (P):** feita; o detalhe está abaixo.
+- **Fase 122, a bancada embaixo (P):** planejada.
+- **Fase 123, o navegador numa janela (P):** planejada.
+- **Fase 124, o modelo por projeto e as abas agrupadas (P):** planejada.
+- **Fase 125, editar o plano antes de aceitar (P):** planejada.
+
+### Fase 121: a busca e os links no terminal (P)
+
+**Ctrl+Shift+F**, com o foco num terminal (o modo terminal de uma aba ou um terminal da bancada),
+abre uma barra por cima dele: o termo fica marcado em todo o histórico do xterm (as 5000 linhas),
+sem diferenciar maiúsculas, com "2 de 7" ao lado; Enter e Shift+Enter andam entre os achados (o
+atual fica selecionado, e o terminal rola até ele), e Esc fecha e devolve o foco ao terminal. O
+atalho não chega ao programa que roda nele.
+
+Os endereços `http` e `https` na saída viram links: passando o mouse, eles ficam sublinhados e a
+dica diz para onde vão; **Ctrl+clique** (Cmd no Mac) abre um endereço desta máquina (localhost,
+127.0.0.1, o servidor que o projeto acabou de subir) no navegador da bancada, e o resto no
+navegador do sistema. O clique sozinho continua selecionando texto.
+
+Ficou de fora: buscar com expressão regular ou diferenciando maiúsculas (o addon sabe; falta só a
+opção na barra) e os caminhos de arquivo na saída virando links para o visualizador.
+
+**Status:** pronta, esperando validação (testes: `test/terminal-links.test.ts` e
+`e2e/terminal-busca.mjs`).
+
 ## O que vem depois
 
 Propostas, sem ordem fechada. Cada uma vira uma fase, com o aceite dela, quando for a vez.
-
-**Para a bancada**
-
-- **Pequenos (P cada):** a busca e os links clicáveis no terminal; a bancada embaixo, e não só à
-  direita; destacar o navegador numa janela; o modelo por projeto e as abas agrupadas por
-  projeto (Fase 77); editar o plano antes de aceitar (Fase 76).
 
 **Para o assistente**
 

@@ -324,6 +324,10 @@ O que mudou em cada versão do Wisp. O detalhe de cada fase (e o que ficou de fo
   o card de um `git push` do Claude espera uma revisão dos commits que vão subir (os padrões de
   segredo e uma leitura do Haiku atrás de segredos, injeção e falhas de autenticação), com o que
   for achado no card e sem o "Permitir sempre". As duas desligadas por padrão.
+- **A busca e os links no terminal** (Fase 121): Ctrl+Shift+F num terminal (o modo terminal ou
+  um da bancada) abre a busca, com os achados marcados em todo o histórico e Enter e Shift+Enter
+  para andar entre eles. Os endereços na saída viram links: o Ctrl+clique abre um localhost no
+  navegador da bancada e o resto no navegador do sistema.
 - **O clima para o Claude** (Fase 108): a ferramenta `weather` dá o agora e até sete dias, com a
   chance de chuva, para a sua cidade ou outra pelo nome (a Open-Meteo, sem conta). Uma tarefa
   agendada que responde só "NADA" não entrega nada, e assim "me avisa se for chover" só avisa quando

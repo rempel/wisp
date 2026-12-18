@@ -1516,6 +1516,17 @@ fazendo?`: a caixinha responde, e a resposta longa continua sem parar.
 - [ ] Sem nada a subir (ou num commit limpo): a conversa diz que não achou nada, e o card vem
       como sempre.
 
+## A busca e os links no terminal (Fase 121)
+
+- [ ] Num terminal da bancada, rode algo que escreva bastante (`ls -la /usr/bin`), Ctrl+Shift+F,
+      digite um nome: os achados ficam marcados, com "1 de N"; Enter e Shift+Enter andam, e o
+      terminal rola até o atual. Esc fecha, e dá para digitar no shell de novo.
+- [ ] O mesmo no modo terminal de uma aba (o Claude Code): Ctrl+Shift+F abre a busca, e o Claude
+      Code não recebe a tecla.
+- [ ] Suba o servidor de um projeto (`npm run dev`): passando o mouse no endereço, ele fica
+      sublinhado; o clique sozinho não abre; o Ctrl+clique abre a página no navegador da bancada.
+- [ ] `echo https://github.com`: o Ctrl+clique abre no navegador do sistema.
+
 ## O clima para o Claude (Fase 108)
 
 - [ ] "Como vai estar o tempo amanhã?" responde com a previsão da sua cidade (pela `weather`, sem

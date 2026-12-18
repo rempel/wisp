@@ -249,7 +249,8 @@ src/
    │                 # as pílulas) e island/ os cartões (cards.tsx), os ícones e as contas
    ├─ chat/          # Chat.tsx (abas e painéis), Grid.tsx (a grade), Pane.tsx (uma conversa,
    │                 # com a edição da última mensagem e o rascunho), FindBar.tsx (o Ctrl+F),
-   │                 # TerminalView.tsx (o xterm.js do modo terminal), Markdown, cards, anexos,
+   │                 # TerminalView.tsx (o xterm.js do modo terminal, com a TerminalSearch.tsx
+   │                 # do Ctrl+Shift+F e os links do terminal-links.ts), Markdown, cards, anexos,
    │                 # pílulas do provedor, do modelo, do modo, do contexto e do custo, o menu da
    │                 # barra, histórico, aba Sessões, configurações (com o QR code do
    │                 # pareamento do celular), o Testar voz, o diagnóstico e os primeiros passos;
@@ -339,6 +340,14 @@ CONTRIBUTING.md        # o guia de contribuição
   linha de status traz o contexto (`context_window`) e os tokens; pela OpenRouter, o custo sai
   dos preços dela. A pasta de configuração da OpenRouter, que é do Wisp, já começa sem as
   boas-vindas e com a pasta da conversa confiável; a do Claude Code da assinatura não é tocada.
+- **A busca e os links no terminal (Fase 121):** o `TerminalView.tsx` (o do modo terminal e o dos
+  terminais da bancada) carrega, além do `FitAddon`, o `SearchAddon` e o `WebLinksAddon` do
+  xterm. O Ctrl+Shift+F fica no `attachCustomKeyEventHandler` (não chega ao processo) e abre o
+  `TerminalSearch.tsx` por cima, numa `.terminal-box` em volta do xterm; as marcas dos achados
+  são decorações do xterm, uma API ainda "proposta" (daí o `allowProposedApi`), e o
+  `onDidChangeResults` dá o "2 de 7". O `terminal-links.ts` decide o clique: só com Ctrl ou Cmd,
+  só `http` e `https`; um host local vai ao `openPreview` (o navegador da bancada) e o resto ao
+  `window.open`, que o main manda para o navegador do sistema.
 - **Contexto:** cada mensagem do assistente no stream traz o `usage` da chamada ao modelo; o que
   entrou (com o cache lido e o criado) mais o que saiu é o tamanho do contexto agora. O tamanho
   da janela vem do `modelUsage[modelo].contextWindow` do `result`. As mensagens dos subagentes

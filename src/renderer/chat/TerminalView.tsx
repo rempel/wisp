@@ -1,10 +1,16 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { JSX } from 'react'
 import { Terminal } from '@xterm/xterm'
 import { FitAddon } from '@xterm/addon-fit'
+import { SearchAddon } from '@xterm/addon-search'
+import { WebLinksAddon } from '@xterm/addon-web-links'
 import '@xterm/xterm/css/xterm.css'
+import { t } from '../../shared/i18n'
 import { highContrast, onAppearance } from '../common/appearance'
+import { openPreview } from './preview-store'
 import { cardWaiting, isCardShortcut, isWispTerminalShortcut } from './terminal-keys'
+import { linkTarget, opensLink } from './terminal-links'
+import { TerminalSearch } from './TerminalSearch'
 
 /**
  * As cores do terminal: sempre escuro, como o tema padrão do Claude Code (o tema dele pensa num
@@ -53,6 +59,8 @@ export function TerminalView({
 }): JSX.Element {
   const host = useRef<HTMLDivElement>(null)
   const term = useRef<Terminal | null>(null)
+  // A busca aberta (Ctrl+Shift+F): o addon do xterm desta tela, ou `null` com a barra fechada.
+  const [searching, setSearching] = useState<SearchAddon | null>(null)
   const ready = useRef(onTerminal)
   useEffect(() => {
     ready.current = onTerminal
@@ -68,19 +76,47 @@ export function TerminalView({
       lineHeight: 1.15,
       cursorBlink: true,
       scrollback: 5000,
-      allowProposedApi: false,
+      // As marcas da busca (Ctrl+Shift+F) usam as decorações do xterm, ainda uma API "proposta".
+      allowProposedApi: true,
       theme: theme()
     })
     const fit = new FitAddon()
     terminal.loadAddon(fit)
+    const search = new SearchAddon()
+    terminal.loadAddon(search)
+    // Ctrl+clique num endereço: o local vai para o navegador da bancada; o resto, para o sistema.
+    terminal.loadAddon(
+      new WebLinksAddon(
+        (event, uri) => {
+          if (!opensLink(event)) return
+          const where = linkTarget(uri)
+          if (where === 'bancada') void openPreview(uri, null)
+          else if (where === 'sistema') window.open(uri)
+        },
+        {
+          hover: (_event, uri) => {
+            element.title =
+              linkTarget(uri) === 'bancada'
+                ? t('Ctrl+clique abre {url} no navegador da bancada', { url: uri })
+                : t('Ctrl+clique abre {url} no navegador', { url: uri })
+          },
+          leave: () => element.removeAttribute('title')
+        }
+      )
+    )
     terminal.open(element)
     term.current = terminal
     ready.current?.(terminal)
-    // Os atalhos das abas e da grade continuam do Wisp; Ctrl+Shift+C copia a seleção.
+    // Os atalhos das abas e da grade continuam do Wisp; Ctrl+Shift+C copia a seleção e
+    // Ctrl+Shift+F abre a busca.
     terminal.attachCustomKeyEventHandler((event) => {
       if (event.type !== 'keydown') return true
       if (isWispTerminalShortcut(event)) return false
       if (isCardShortcut(event) && cardWaiting(element)) return false
+      if (event.ctrlKey && event.shiftKey && event.key.toLowerCase() === 'f') {
+        setSearching(search)
+        return false
+      }
       if (event.ctrlKey && event.shiftKey && event.key.toLowerCase() === 'c') {
         const selection = terminal.getSelection()
         if (selection) {
@@ -127,6 +163,7 @@ export function TerminalView({
       offAppearance()
       input.dispose()
       terminal.dispose()
+      setSearching(null)
       term.current = null
       ready.current?.(null)
     }
@@ -137,5 +174,15 @@ export function TerminalView({
     if (focused) term.current?.focus()
   }, [focused])
 
-  return <div className="terminal-view" ref={host} />
+  const closeSearch = (): void => {
+    setSearching(null)
+    term.current?.focus()
+  }
+
+  return (
+    <div className="terminal-box">
+      <div className="terminal-view" ref={host} />
+      {searching && <TerminalSearch search={searching} onClose={closeSearch} />}
+    </div>
+  )
 }
