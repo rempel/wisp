@@ -4045,5 +4045,13 @@ export const EN: Record<string, string> = {
   'Buscar no terminal': 'Search the terminal',
   'Ctrl+clique abre {url} no navegador da bancada':
     'Ctrl+click opens {url} in the workbench browser',
-  'Ctrl+clique abre {url} no navegador': 'Ctrl+click opens {url} in the browser'
+  'Ctrl+clique abre {url} no navegador': 'Ctrl+click opens {url} in the browser',
+  'Passar a bancada para a direita das conversas':
+    'Move the workbench to the right of the conversations',
+  'Passar a bancada para baixo das conversas': 'Move the workbench below the conversations',
+  'Bancada à direita': 'Workbench on the right',
+  'Bancada embaixo': 'Workbench at the bottom',
+  'Bancada: embaixo': 'Workbench: at the bottom',
+  'Bancada: à direita': 'Workbench: on the right',
+  'lado baixo posição layout dividir mover': 'side bottom position layout split move dock'
 }

@@ -13,6 +13,15 @@
   min-width: 0;
 }
 
+/* A bancada embaixo (Fase 122): as conversas em cima, ela no pé, com a mesma largura. */
+.workspace.dock-bottom {
+  flex-direction: column;
+}
+
+.workspace.dock-bottom > .panes {
+  min-height: 0;
+}
+
 .workbench {
   position: relative;
   flex: 0 1 auto;
@@ -42,6 +51,30 @@
   background: linear-gradient(to right, transparent 3px, var(--accent) 3px 4px, transparent 4px);
 }
 
+.workbench.dock-bottom {
+  min-width: 0;
+  max-width: none;
+  min-height: 160px;
+  max-height: calc(100% - 140px);
+  border-left: 0;
+  border-top: 1px solid var(--line);
+}
+
+.workbench.dock-bottom .workbench-divider {
+  top: -4px;
+  right: 0;
+  bottom: auto;
+  left: 0;
+  width: auto;
+  height: 7px;
+  cursor: row-resize;
+}
+
+.workbench.dock-bottom .workbench-divider:hover,
+.workbench.dock-bottom .workbench-divider:active {
+  background: linear-gradient(to bottom, transparent 3px, var(--accent) 3px 4px, transparent 4px);
+}
+
 .workbench-head {
   flex: none;
   display: flex;
@@ -52,7 +85,7 @@
   border-bottom: 1px solid var(--line);
 }
 
-.workbench-close {
+.workbench-dock {
   margin-left: auto;
 }
 

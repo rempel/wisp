@@ -149,6 +149,8 @@ export default function Chat(): JSX.Element {
   const [bus] = useState(() => new PaneBus())
   // A bancada (Fase 55): o navegador e o terminal ao lado das conversas.
   const workbench = useWorkbench()
+  // A bancada embaixo das conversas (Fase 122), e não à direita.
+  const dockBottom = workbench?.open === true && workbench.dock === 'bottom'
   const workbenchRef = useRef(workbench)
   useEffect(() => {
     workbenchRef.current = workbench
@@ -650,6 +652,7 @@ export default function Chat(): JSX.Element {
         toggleWorkbench(workbench, tab)
       },
       workbenchOpen: workbench?.open ? workbench.tab : null,
+      workbenchDock: workbench?.dock,
       setView,
       find: (id) => {
         toConversation()
@@ -786,7 +789,7 @@ export default function Chat(): JSX.Element {
             ) : view === 'board' ? (
               <BoardView onShow={() => setView('chat')} />
             ) : view === 'pentest' ? (
-              <div className="workspace pentest-workspace">
+              <div className={`workspace pentest-workspace${dockBottom ? ' dock-bottom' : ''}`}>
                 <PentestView
                   onView={setView}
                   onSession={setPentestSession}
@@ -824,7 +827,7 @@ export default function Chat(): JSX.Element {
                 {tabs.tabs.length > 0 && (
                   <TabBar state={tabs} statuses={statuses} onDragTab={setDraggingTab} />
                 )}
-                <div className="workspace">
+                <div className={`workspace${dockBottom ? ' dock-bottom' : ''}`}>
                   <div className="panes">
                     <Grid layout={tabs.layout} renderPane={renderPane} draggingTab={draggingTab} />
                   </div>

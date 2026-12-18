@@ -1356,7 +1356,7 @@ README", com "urgente"; sem o Jev, a lista vem como antes.
 Os acabamentos que faltavam na bancada e nas abas, cada um pequeno. Feitos em dezembro de 2026.
 
 - **Fase 121, a busca e os links no terminal (P):** feita; o detalhe está abaixo.
-- **Fase 122, a bancada embaixo (P):** planejada.
+- **Fase 122, a bancada embaixo (P):** feita; o detalhe está abaixo.
 - **Fase 123, o navegador numa janela (P):** planejada.
 - **Fase 124, o modelo por projeto e as abas agrupadas (P):** planejada.
 - **Fase 125, editar o plano antes de aceitar (P):** planejada.
@@ -1379,6 +1379,21 @@ opção na barra) e os caminhos de arquivo na saída virando links para o visual
 
 **Status:** pronta, esperando validação (testes: `test/terminal-links.test.ts` e
 `e2e/terminal-busca.mjs`).
+
+### Fase 122: a bancada embaixo (P)
+
+Um botão no cabeçalho da bancada, ao lado do ×, a passa para baixo das conversas (também
+**Bancada: embaixo** na paleta): ela fica com a largura toda, e a janela, que alarga para a
+bancada à direita, não muda (ao passar para baixo, ela volta à largura de antes). A divisória fica
+em cima e ajusta a altura (duplo clique volta aos 320 px de começo), deixando ao menos 200 px para
+as conversas. O lado e a altura ficam guardados com o resto da bancada, e o mesmo botão (ou
+**Bancada: à direita**) a devolve.
+
+Ficou de fora: a janela crescer para baixo, como cresce para o lado (ao lado do mascote ela já
+ocupa a altura que cabe), e a bancada à esquerda.
+
+**Status:** pronta, esperando validação (testes: `test/bancada.test.ts` e
+`e2e/bancada-embaixo.mjs`).
 
 ## O que vem depois
 

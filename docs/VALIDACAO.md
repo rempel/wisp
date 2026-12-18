@@ -1527,6 +1527,16 @@ fazendo?`: a caixinha responde, e a resposta longa continua sem parar.
       sublinhado; o clique sozinho não abre; o Ctrl+clique abre a página no navegador da bancada.
 - [ ] `echo https://github.com`: o Ctrl+clique abre no navegador do sistema.
 
+## A bancada embaixo (Fase 122)
+
+- [ ] Abra a bancada (Ctrl+Shift+B) e clique no botão ao lado do ×: ela vai para baixo das
+      conversas, com a largura toda, e a janela volta à largura de antes.
+- [ ] Abra uma página no navegador dela: a página ocupa a largura toda; arraste a divisória de
+      cima: a bancada cresce, e as conversas nunca somem.
+- [ ] Feche e abra o Wisp: ela volta embaixo, com a altura de antes. O botão a devolve à direita,
+      e a janela alarga de novo.
+- [ ] Com a janela maximizada, o mesmo: embaixo, as conversas e a bancada dividem a altura.
+
 ## O clima para o Claude (Fase 108)
 
 - [ ] "Como vai estar o tempo amanhã?" responde com a previsão da sua cidade (pela `weather`, sem

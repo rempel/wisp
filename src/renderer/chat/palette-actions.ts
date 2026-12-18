@@ -10,6 +10,7 @@ import type {
   Provider,
   SettingsSnapshot,
   TabInfo,
+  WorkbenchDock,
   WorkbenchTab
 } from '../../shared/ipc'
 import { promptPreview } from '../../shared/prompts'
@@ -39,6 +40,8 @@ export interface PaletteContext {
   workbench(tab: WorkbenchTab): void
   /** A aba da bancada à vista (null: fechada). */
   workbenchOpen: WorkbenchTab | null
+  /** Onde a bancada fica (Fase 122): à direita ou embaixo das conversas. */
+  workbenchDock?: WorkbenchDock
   setView(view: PaletteView): void
   find(conversation: string): void
   exportMarkdown(conversation: string): void
@@ -253,6 +256,14 @@ export function paletteActions(ctx: PaletteContext): PaletteItem[] {
       run: () => ctx.workbench(tab)
     })
   }
+  const dock: WorkbenchDock = ctx.workbenchDock === 'bottom' ? 'right' : 'bottom'
+  items.push({
+    id: 'workbench-dock',
+    group: 'action',
+    title: dock === 'bottom' ? t('Bancada: embaixo') : t('Bancada: à direita'),
+    keywords: t('lado baixo posição layout dividir mover'),
+    run: () => window.wisp.workbench.set({ open: true, dock })
+  })
   if (ctx.sound !== null) {
     items.push({
       id: 'sound',

@@ -8,6 +8,11 @@ export const WORKBENCH_TABS: WorkbenchTab[] = ['browser', 'terminal', 'changes',
 
 /** A largura da bancada na janela (px, antes do zoom do painel). */
 export const WORKBENCH_WIDTH = { min: 300, initial: 520, max: 2400 }
+/** Onde a bancada fica na janela (Fase 122): à direita das conversas ou embaixo delas. */
+export type WorkbenchDock = 'right' | 'bottom'
+/** A altura da bancada embaixo (px, antes do zoom do painel). */
+export const WORKBENCH_HEIGHT = { min: 160, initial: 320, max: 2000 }
+
 /** Quantos terminais a bancada tem, no máximo. */
 export const MAX_SHELLS = 4
 
@@ -27,6 +32,9 @@ export interface WorkbenchState {
   open: boolean
   tab: WorkbenchTab
   width: number
+  /** À direita (o padrão, a janela alarga para ela caber) ou embaixo (a janela fica como está). */
+  dock: WorkbenchDock
+  height: number
   /** Os últimos endereços e arquivos abertos no navegador (o mais novo primeiro). */
   recent: string[]
   terminals: ShellInfo[]
@@ -37,6 +45,8 @@ export interface WorkbenchChange {
   open?: boolean
   tab?: WorkbenchTab
   width?: number
+  dock?: WorkbenchDock
+  height?: number
 }
 
 /** Onde o navegador aparece na página do painel (px da página, antes do zoom). */
@@ -53,8 +63,16 @@ export function workbenchWidth(value: unknown): number {
   return Math.round(Math.min(WORKBENCH_WIDTH.max, Math.max(WORKBENCH_WIDTH.min, value)))
 }
 
+/** A altura que vale: um número inteiro dentro dos limites (senão, a de começo). */
+export function workbenchHeight(value: unknown): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return WORKBENCH_HEIGHT.initial
+  return Math.round(Math.min(WORKBENCH_HEIGHT.max, Math.max(WORKBENCH_HEIGHT.min, value)))
+}
+
 /** O menor espaço que sobra para as conversas quando a divisória é arrastada (px). */
 const PANES_MIN = 320
+/** E, com a bancada embaixo, a menor altura que sobra para elas (px). */
+const PANES_MIN_HEIGHT = 200
 
 /**
  * A largura da bancada com a divisória arrastada até `x`: `right` é a borda direita dela e
@@ -63,6 +81,15 @@ const PANES_MIN = 320
 export function draggedWidth(right: number, x: number, total: number): number {
   const most = Math.max(WORKBENCH_WIDTH.min, total - PANES_MIN)
   return Math.round(Math.min(most, Math.max(WORKBENCH_WIDTH.min, right - x)))
+}
+
+/**
+ * A altura da bancada embaixo com a divisória arrastada até `y`: `bottom` é a borda de baixo
+ * dela e `total`, a altura do que ela divide com as conversas.
+ */
+export function draggedHeight(bottom: number, y: number, total: number): number {
+  const most = Math.max(WORKBENCH_HEIGHT.min, total - PANES_MIN_HEIGHT)
+  return Math.round(Math.min(most, Math.max(WORKBENCH_HEIGHT.min, bottom - y)))
 }
 
 /** Quantas abas o navegador da bancada tem, no máximo (Fase 59). */

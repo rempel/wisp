@@ -13,32 +13,51 @@ import { shellEnv, shellLaunch, shellProgram, Shells, wslFolder } from '../src/m
 import { restoreWorkbench, withRecent } from '../src/main/workbench'
 import { lastLocalhost, terminalFailure } from '../src/renderer/chat/preview-store'
 import {
+  draggedHeight,
   draggedWidth,
   MAX_SHELLS,
   nextPreviewWidth,
   previewWidth,
   SHELL_LANGUAGES,
   shellSnippet,
+  WORKBENCH_HEIGHT,
   WORKBENCH_WIDTH,
+  workbenchHeight,
   workbenchWidth
 } from '../src/shared/ipc-workbench'
 
 const unixOnly = { skip: process.platform === 'win32' && 'o roteiro usa o bash' }
 
 test('bancada: o que estava guardado volta conferido', () => {
-  assert.deepEqual(restoreWorkbench(null), {
+  const fresh = {
     open: false,
     tab: 'browser',
     width: WORKBENCH_WIDTH.initial,
+    dock: 'right',
+    height: WORKBENCH_HEIGHT.initial,
     recent: []
-  })
+  }
+  assert.deepEqual(restoreWorkbench(null), fresh)
   assert.deepEqual(
     restoreWorkbench({ open: true, tab: 'terminal', width: 700.4, recent: ['localhost:3000', 7] }),
-    { open: true, tab: 'terminal', width: 700, recent: ['localhost:3000'] }
+    { ...fresh, open: true, tab: 'terminal', width: 700, recent: ['localhost:3000'] }
   )
+  // A bancada embaixo (Fase 122) volta embaixo, com a altura dela.
+  assert.deepEqual(restoreWorkbench({ dock: 'bottom', height: 410.6 }), {
+    ...fresh,
+    dock: 'bottom',
+    height: 411
+  })
   // Um arquivo de outra versão (ou mexido à mão): o que não vale volta ao começo.
-  const odd = restoreWorkbench({ open: 'sim', tab: 'editor', width: 'larga', recent: 'x' })
-  assert.deepEqual(odd, { open: false, tab: 'browser', width: WORKBENCH_WIDTH.initial, recent: [] })
+  const odd = restoreWorkbench({
+    open: 'sim',
+    tab: 'editor',
+    width: 'larga',
+    dock: 'esquerda',
+    height: -5,
+    recent: 'x'
+  })
+  assert.deepEqual(odd, { ...fresh, height: WORKBENCH_HEIGHT.min })
   assert.equal(restoreWorkbench({ recent: ['a', 'b', 'c', 'd', 'e', 'f', 'g'] }).recent.length, 5)
 })
 
@@ -65,6 +84,21 @@ test('bancada: a divisória arrastada deixa espaço para as conversas', () => {
   assert.equal(draggedWidth(1200, 1190, 1200), WORKBENCH_WIDTH.min)
   // Numa janela estreita, a bancada nunca some.
   assert.equal(draggedWidth(500, 100, 500), WORKBENCH_WIDTH.min)
+})
+
+test('bancada embaixo: a altura e a divisória deixam espaço para as conversas', () => {
+  assert.equal(workbenchHeight(400), 400)
+  assert.equal(workbenchHeight(20), WORKBENCH_HEIGHT.min)
+  assert.equal(workbenchHeight(99999), WORKBENCH_HEIGHT.max)
+  assert.equal(workbenchHeight(undefined), WORKBENCH_HEIGHT.initial)
+  // A borda de baixo em 900, a área com 860: o cursor em 600 dá 300 de bancada.
+  assert.equal(draggedHeight(900, 600, 860), 300)
+  // Para cima demais: as conversas ficam com o mínimo delas (200).
+  assert.equal(draggedHeight(900, 40, 860), 660)
+  // Para baixo demais: a bancada fica com o mínimo dela.
+  assert.equal(draggedHeight(900, 895, 860), WORKBENCH_HEIGHT.min)
+  // Numa janela baixa, ela nunca some.
+  assert.equal(draggedHeight(300, 10, 300), WORKBENCH_HEIGHT.min)
 })
 
 test('bancada: o lugar da vista do navegador acompanha o zoom do painel', () => {

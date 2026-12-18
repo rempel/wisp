@@ -1,7 +1,8 @@
 // A bancada (Fase 55): o navegador (a pré-visualização da Fase 47) e os terminais ao lado da
 // conversa, na mesma janela. Aqui fica o que ela guarda (aberta ou não, a aba, a largura e os
 // últimos endereços, em bancada.json) e o IPC dela; a página desenha e manda os pedidos. A
-// janela ao lado do mascote alarga quando a bancada abre, como faz com os painéis da grade.
+// janela ao lado do mascote alarga quando a bancada abre à direita, como faz com os painéis da
+// grade; embaixo (Fase 122), a janela fica como está e a bancada divide a altura com as conversas.
 
 import { ipcMain } from 'electron'
 import type { BrowserWindow, IpcMainEvent, IpcMainInvokeEvent, WebContents } from 'electron'
@@ -16,7 +17,7 @@ import type { PreviewControl } from './preview'
 import { Shells } from './shells'
 import { IPC } from '../shared/ipc'
 import type { DroppedFiles, LaunchConfig, WorkbenchChange, WorkbenchState } from '../shared/ipc'
-import { WORKBENCH_TABS, workbenchWidth } from '../shared/ipc-workbench'
+import { WORKBENCH_TABS, workbenchHeight, workbenchWidth } from '../shared/ipc-workbench'
 import { t } from '../shared/i18n'
 
 const FILE = join(DATA_DIR, 'bancada.json')
@@ -59,7 +60,7 @@ export interface WorkbenchControl {
   terminalRead(conversation: string | undefined, lines: number): string | null
 }
 
-type Saved = Pick<WorkbenchState, 'open' | 'tab' | 'width' | 'recent'>
+type Saved = Pick<WorkbenchState, 'open' | 'tab' | 'width' | 'dock' | 'height' | 'recent'>
 
 /** O que estava guardado, conferido (um arquivo estragado ou de outra versão não derruba nada). */
 export function restoreWorkbench(saved: unknown): Saved {
@@ -69,6 +70,8 @@ export function restoreWorkbench(saved: unknown): Saved {
     open: value.open === true,
     tab: WORKBENCH_TABS.find((tab) => tab === value.tab) ?? 'browser',
     width: workbenchWidth(value.width),
+    dock: value.dock === 'bottom' ? 'bottom' : 'right',
+    height: workbenchHeight(value.height),
     recent: recent
       .filter((item): item is string => typeof item === 'string' && item.length <= 4096)
       .slice(0, MAX_RECENT)
@@ -91,7 +94,9 @@ export function setupWorkbench(host: WorkbenchHost): {
     // Primeira vez (ou um arquivo estragado): a bancada começa fechada.
   }
   let state = restoreWorkbench(saved)
-  if (state.open) host.sideWidth(state.width, true)
+  /** O quanto a janela alarga por causa da bancada: só aberta e à direita. */
+  const side = (value: Saved): number => (value.open && value.dock === 'right' ? value.width : 0)
+  if (side(state)) host.sideWidth(side(state), true)
 
   const send = (): void => {
     const win = host.window()
@@ -129,10 +134,15 @@ export function setupWorkbench(host: WorkbenchHost): {
       ...state,
       open: typeof change.open === 'boolean' ? change.open : state.open,
       tab: WORKBENCH_TABS.find((tab) => tab === change.tab) ?? state.tab,
-      width: change.width === undefined ? state.width : workbenchWidth(change.width)
+      width: change.width === undefined ? state.width : workbenchWidth(change.width),
+      dock: change.dock === 'bottom' || change.dock === 'right' ? change.dock : state.dock,
+      height: change.height === undefined ? state.height : workbenchHeight(change.height)
     }
-    if (state.open !== before.open) host.sideWidth(state.open ? state.width : 0, true)
-    else if (state.open && state.width !== before.width) host.sideWidth(state.width, false)
+    // Abrir, fechar ou mudar de lado alarga ou estreita a janela; a divisória só muda a divisão.
+    const now = side(state)
+    const was = side(before)
+    if ((now === 0) !== (was === 0)) host.sideWidth(now, true)
+    else if (now !== was) host.sideWidth(now, false)
     changed()
   }
 

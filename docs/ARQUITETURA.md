@@ -1210,6 +1210,12 @@ add-json --scope user` ou `claude mcp remove --scope user` (com o mesmo ambiente
     abrir e fechar alarga e estreita a janela (os painéis ficam como estavam); arrastar a
     divisória só muda a divisão; solta ou maximizada, a janela não muda. O tamanho mínimo da
     janela conta com ela;
+  - **embaixo (Fase 122):** o estado ganhou `dock` (`right` ou `bottom`) e `height`. O `side`
+    que o main passa ao `PanelPlacement` é a largura só com ela aberta e à direita: mudar para
+    baixo estreita a janela de volta, como fechar, e mudar para a direita alarga. Na página, a
+    `.workspace` vira uma coluna (`.dock-bottom`), e a divisória fica em cima, na horizontal
+    (`draggedHeight` deixa ao menos 200 px para as conversas). O navegador não muda nada: o
+    lugar vazio dele manda os limites novos, como em qualquer mudança de tamanho;
   - **o navegador na página:** a `WebContentsView` é filha do `contentView` da janela do painel.
     A página do painel desenha um lugar vazio (`.workbench-page`) e manda os limites dele
     (`preview:bounds`, do `getBoundingClientRect`, a cada mudança de tamanho); o main multiplica

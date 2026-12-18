@@ -302,6 +302,14 @@ export const WorkbenchIcon = (): JSX.Element => (
   </Icon>
 )
 
+/** A bancada embaixo (Fase 122): a janela com um painel no pé. */
+export const DockBottomIcon = (): JSX.Element => (
+  <Icon>
+    <rect x="2" y="3" width="12" height="10" rx="1.8" />
+    <path d="M2 9h12" />
+  </Icon>
+)
+
 export const GlobeIcon = (): JSX.Element => (
   <Icon>
     <circle cx="8" cy="8" r="5.5" />

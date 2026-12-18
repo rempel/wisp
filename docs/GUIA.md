@@ -792,6 +792,10 @@ do Claude Desktop.
   navegador** e **Bancada: terminal** na paleta de comandos. Ao lado do mascote, a janela alarga
   para a bancada caber; solta ou maximizada, ela reparte o espaço com as conversas. A divisória se
   arrasta (duplo clique volta ao tamanho de começo). A bancada volta como estava ao abrir o Wisp.
+- **Embaixo ou à direita (Fase 122):** o botão ao lado do **×** da bancada (ou **Bancada:
+  embaixo** na paleta) a passa para baixo das conversas, com a largura toda; a janela não alarga,
+  e a divisória de cima ajusta a altura. O mesmo botão a devolve à direita. O lado e a altura
+  ficam guardados.
 - **Navegador:** escreva o endereço (`localhost:5173`, ou só `5173`) ou o arquivo (HTML, PDF,
   imagem) e Enter; o `/preview` e os botões **Pré-visualizar** dos cards abrem aqui também. A
   barra tem voltar, avançar, recarregar (F5), **Mostrar ao Claude** (um print da página vai como

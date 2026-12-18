@@ -8,12 +8,14 @@ import type { Terminal } from '@xterm/xterm'
 import { useFileTarget } from './fileView'
 import {
   CloseIcon,
+  DockBottomIcon,
   GlobeIcon,
   PencilIcon,
   PlanIcon,
   PlusIcon,
   RouteIcon,
-  TerminalIcon
+  TerminalIcon,
+  WorkbenchIcon
 } from './icons'
 import { lastLocalhost, openPreview, terminalFailure, useMarkdown } from './preview-store'
 import { LaunchRow } from './LaunchRow'
@@ -25,7 +27,13 @@ import { RequestsTab } from './WorkbenchRequests'
 import type { Item } from './state'
 import type { TerminalLink } from './TerminalView'
 import { askedForWorkbench, wasAsked } from './workbench-store'
-import { draggedWidth, MAX_SHELLS, WORKBENCH_WIDTH } from '../../shared/ipc'
+import {
+  draggedHeight,
+  draggedWidth,
+  MAX_SHELLS,
+  WORKBENCH_HEIGHT,
+  WORKBENCH_WIDTH
+} from '../../shared/ipc'
 import type { ShellInfo, WorkbenchState, WorkbenchTab } from '../../shared/ipc'
 import { t } from '../../shared/i18n'
 
@@ -238,7 +246,7 @@ function TerminalTab({
 }
 
 /**
- * A bancada, à direita das conversas. `covered`: algo do painel está por cima da janela toda (a
+ * A bancada, à direita das conversas ou embaixo delas (Fase 122). `covered`: algo do painel está por cima da janela toda (a
  * paleta, um arraste), e a página do navegador sai da frente. `folder`: a pasta da conversa em
  * foco. `onCompose`: um texto para a caixa dela.
  */
@@ -262,34 +270,39 @@ export function Workbench({
   onCompose: (text: string) => void
 }): JSX.Element {
   const root = useRef<HTMLElement>(null)
-  /** A largura durante o arraste da divisória (null: a guardada). */
-  const [dragWidth, setDragWidth] = useState<number | null>(null)
+  /** O tamanho (a largura, ou a altura embaixo) durante o arraste da divisória (null: o guardado). */
+  const [dragSize, setDragSize] = useState<number | null>(null)
   // Um arquivo ou um Markdown aberto cobrem o painel inteiro.
   const file = useFileTarget()
   const markdown = useMarkdown()
   const overlay = file !== null || markdown !== null
-  const width = dragWidth ?? state.width
+  const bottom = state.dock === 'bottom'
+  const saved = bottom ? state.height : state.width
+  const size = dragSize ?? saved
 
   const onDivider = (event: ReactPointerEvent<HTMLDivElement>): void => {
     const aside = root.current
-    const total = aside?.parentElement?.clientWidth
+    const parent = aside?.parentElement
+    const total = bottom ? parent?.clientHeight : parent?.clientWidth
     if (!aside || !total || event.button !== 0) return
     event.preventDefault()
-    const right = aside.getBoundingClientRect().right
-    let last = state.width
+    const box = aside.getBoundingClientRect()
+    let last = saved
     const move = (ev: PointerEvent): void => {
-      last = draggedWidth(right, ev.clientX, total)
-      setDragWidth(last)
+      last = bottom
+        ? draggedHeight(box.bottom, ev.clientY, total)
+        : draggedWidth(box.right, ev.clientX, total)
+      setDragSize(last)
     }
     const up = (): void => {
       window.removeEventListener('pointermove', move)
       window.removeEventListener('pointerup', up)
-      setDragWidth(null)
-      window.wisp.workbench.set({ width: last })
+      setDragSize(null)
+      window.wisp.workbench.set(bottom ? { height: last } : { width: last })
     }
     window.addEventListener('pointermove', move)
     window.addEventListener('pointerup', up)
-    setDragWidth(state.width)
+    setDragSize(saved)
   }
 
   const tabs: [WorkbenchTab, string, JSX.Element][] = [
@@ -301,18 +314,22 @@ export function Workbench({
   ]
   return (
     <aside
-      className="workbench"
+      className={`workbench${bottom ? ' dock-bottom' : ''}`}
       ref={root}
-      style={{ width }}
+      style={bottom ? { height: size } : { width: size }}
       aria-label={t('Bancada: navegador e terminal')}
     >
       <div
         className="workbench-divider"
         role="separator"
-        aria-orientation="vertical"
+        aria-orientation={bottom ? 'horizontal' : 'vertical'}
         title={t('Arraste para ajustar (duplo clique volta ao tamanho de começo)')}
         onPointerDown={onDivider}
-        onDoubleClick={() => window.wisp.workbench.set({ width: WORKBENCH_WIDTH.initial })}
+        onDoubleClick={() =>
+          window.wisp.workbench.set(
+            bottom ? { height: WORKBENCH_HEIGHT.initial } : { width: WORKBENCH_WIDTH.initial }
+          )
+        }
       />
       <div className="workbench-head">
         <div className="view-toggle" role="tablist" aria-label={t('Bancada')}>
@@ -335,6 +352,19 @@ export function Workbench({
         </div>
         <button
           type="button"
+          className="icon-button workbench-dock"
+          onClick={() => window.wisp.workbench.set({ dock: bottom ? 'right' : 'bottom' })}
+          title={
+            bottom
+              ? t('Passar a bancada para a direita das conversas')
+              : t('Passar a bancada para baixo das conversas')
+          }
+          aria-label={bottom ? t('Bancada à direita') : t('Bancada embaixo')}
+        >
+          {bottom ? <WorkbenchIcon /> : <DockBottomIcon />}
+        </button>
+        <button
+          type="button"
           className="icon-button workbench-close"
           onClick={() => window.wisp.workbench.set({ open: false })}
           title={t('Fechar a bancada (Ctrl+Shift+B); os terminais continuam rodando')}
@@ -346,7 +376,7 @@ export function Workbench({
       {state.tab === 'browser' ? (
         <BrowserTab
           folder={folder}
-          hidden={covered || overlay || dragWidth !== null}
+          hidden={covered || overlay || dragSize !== null}
           recent={state.recent}
         />
       ) : state.tab === 'plan' ? (
